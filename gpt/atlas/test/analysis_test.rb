@@ -34,6 +34,7 @@ class AnalysisTest < ActiveSupport::TestCase
       assert_equal 20, scope.count
       assert_equal a.id, result.body.fetch("assigned_to")
       assert_equal 177, b.reload.cartons
+      assert_empty service.candidates
       assert_equal "Combined", result.body["notes"].first["text"]
       raise ActiveRecord::Rollback
     end

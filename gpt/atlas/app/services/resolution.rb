@@ -7,9 +7,12 @@ class Resolution
     return [] unless @member.workspace.tenant.name == "Northstar Logistics"
     aliases = CSV.read(Rails.root.join("config/fixtures/aliases.csv"), headers: true)
     codes = Entity.where(kind: "warehouse", group_primary_id: nil, code: aliases["warehouse_code"]).pluck(:code)
+    closed = Artifact.where(kind: "resolution").heads.where(title: %w[Rejected Split]).pluck(:body)
+      .map { |body| body.fetch("codes").sort }.to_set
     aliases.select { |r| codes.include?(r["warehouse_code"]) }
       .group_by { |r| r["alias"].delete_prefix("W").to_i }.values
       .flat_map { |rows| rows.combination(2).map { |a, b| [ a.to_h, b.to_h ] } }
+      .reject { |pair| closed.include?(pair.pluck("warehouse_code").sort) }
   end
 
   def decide(primary, secondary, reason, approved)

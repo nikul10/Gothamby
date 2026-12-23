@@ -148,6 +148,34 @@ test("Keyboard and responsive inventory", async ({ page }) => {
     .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
     .analyze();
   expect(results.violations.map((v) => [v.id, v.nodes[0].target])).toEqual([]);
+  await page.getByRole("link", { name: "Command center" }).click();
+  await expect(page.getByText("2,100", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Inspect I03/ })).toHaveCount(
+    0,
+  );
+  await page.getByRole("button", { name: /Inspect S01/ }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".inspector")).toContainText("West transfer");
+  await page.keyboard.press("Control+k");
+  await page.getByLabel("Search records").fill("I03");
+  await expect(
+    page.getByText("No matching records in this view."),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  for (const width of [1440, 1280, 768, 360]) {
+    await page.setViewportSize({ width, height: 820 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    if ([1440, 360].includes(width)) {
+      const audit = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      expect(audit.violations.map((v) => [v.id, v.nodes[0].target])).toEqual(
+        [],
+      );
+    }
+  }
 });
 
 test("Coordinate table remains available without WebGL", async ({ page }) => {
@@ -244,10 +272,16 @@ test("Review, annotate, split and keep document publication separate from its so
   await publisher.goto("/tools/deck");
   await publisher.getByText("Approve and publish").click();
   await expect(publisher.getByText("published", { exact: true })).toBeVisible();
+  const file = publisher.waitForEvent("download");
+  await publisher.getByText("Download HTML").click();
+  const exported = readFileSync(await (await file).path(), "utf8");
+  expect(exported).toContain("North ramp");
+  expect(exported).not.toContain("I03");
   const viewer = await browser.newPage();
   await login(viewer, "reader");
   await sandbox(viewer);
   await viewer.goto("/tools/deck");
+  await expect(viewer.getByText("Download HTML")).toHaveCount(0);
   await viewer.getByText("Follow presenter", { exact: true }).click();
   await viewer.getByText("Pan east").click();
   await expect(viewer.locator(".scene svg")).toHaveAttribute(

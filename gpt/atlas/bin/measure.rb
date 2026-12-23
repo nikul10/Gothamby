@@ -12,7 +12,7 @@ clients.each do |db|
     SELECT set_config('atlas.tenant', tenant_id::text, false),
       set_config('atlas.workspace', workspace_id::text, false),
       set_config('atlas.actor', user_id::text, false)
-    FROM memberships JOIN workspaces ON workspaces.id=memberships.workspace_id
+    FROM memberships JOIN workspaces ON workspaces.id=memberships.workspace_id WHERE memberships.role='reader'
   SQL
 end
 queries = {
@@ -55,6 +55,7 @@ require_relative "../config/environment"
 abort unless Rails.env.test?
 ActiveRecord::Base.establish_connection(ActiveRecord::Base.connection_db_config.configuration_hash.merge(database: target, pool: 14))
 abort unless ApplicationRecord.connection.current_database == target && Workspace.count == 1
+report[:db_preparation_ms] = (Benchmark.realtime { WebDatabase.prepare! } * 1000).round(2)
 space = Workspace.first.id
 sessions = Array.new(10) do
   client = ActionDispatch::Integration::Session.new(Rails.application)
@@ -99,6 +100,24 @@ report[:rails_in_process] = samples.first.keys.to_h do |key|
     first_per_session_ms: first.map { |v| v.round(2) },
     warm: { n: warm.size, p50_ms: warm[49].round(2), p95_ms: warm[94].round(2) } } ]
 end
+# Include a real commit and reconciliation. No queue wait or UI polling is included.
+observer = Membership.find_by!(role: "analyst")
+observer.within { WatchDelivery.new(observer).save(title: "Capacity", minimum: 500, status: "enabled") }
+updates = 20.times.map do |index|
+  elapsed = Benchmark.realtime do
+    observer.within do |workspace|
+      workspace.lock!
+      site = Entity.find(ids.first)
+      site.update!(cartons: index.even? ? 501 : 450, revision: site.revision + 1)
+      workspace.increment!(:watermark)
+      WatchDelivery.capture!(workspace, observer.user_id, [ site.id ])
+    end
+    ReconcileJob.perform_now(space)
+  end
+  observer.within { raise "Watch mismatch" unless Artifact.where(kind: "alert").count == index + 1 }
+  elapsed * 1000
+end.sort
+report[:watch_in_process] = { n: updates.size, p50_ms: updates[9].round(2), p95_ms: updates[18].round(2) }
 report[:rails_peak] = File.readlines("/proc/self/status").grep(/^VmHWM/).first&.strip
 report[:cpu_model] = File.readlines("/proc/cpuinfo").grep(/^model name/).first&.split(":")&.last&.strip
 report[:recorded] = Time.now.utc.iso8601

@@ -11,6 +11,8 @@ INSERT INTO tenants (name) VALUES ('Volume fixture');
 INSERT INTO workspaces(tenant_id,name) SELECT id,'Study' FROM tenants;
 INSERT INTO users(email,password_digest,created_at,updated_at) VALUES('volume@example.invalid',crypt(:'generated',gen_salt('bf',4)),now(),now());
 INSERT INTO memberships(user_id,workspace_id,role) SELECT users.id,workspaces.id,'reader' FROM users CROSS JOIN workspaces;
+INSERT INTO users(email,password_digest,created_at,updated_at) VALUES('observer@example.invalid',crypt(:'generated',gen_salt('bf',4)),now(),now());
+INSERT INTO memberships(user_id,workspace_id,role) SELECT users.id,workspaces.id,'analyst' FROM users CROSS JOIN workspaces WHERE email='observer@example.invalid';
 CREATE TEMP TABLE inputs AS SELECT n,gen_random_uuid() AS id FROM generate_series(1,100000) AS n;
 CREATE UNIQUE INDEX ON inputs(n);
 ANALYZE inputs;

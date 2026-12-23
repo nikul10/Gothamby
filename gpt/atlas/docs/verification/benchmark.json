@@ -3,13 +3,13 @@
   "edges": 500000,
   "sessions": 10,
   "cpus": 5,
-  "client_peak": "VmHWM:\t   34628 kB",
+  "client_peak": "VmHWM:\t   34636 kB",
   "timeouts": 0,
   "results": {
     "profile": {
       "n": 200,
-      "p50_ms": 2.23,
-      "p95_ms": 7.43,
+      "p50_ms": 3.08,
+      "p95_ms": 9.65,
       "plan": [
         "Result  (cost=25.12..33.14 rows=1 width=185)",
         "  One-Time Filter: ((InitPlan 1).col1 = (InitPlan 6).col1)",
@@ -44,16 +44,16 @@
         "          InitPlan 11",
         "            ->  Result  (cost=0.00..0.02 rows=1 width=16)",
         "  ->  Index Scan using index_entities_on_tenant_id_and_workspace_id_and_id on entities  (cost=25.12..33.14 rows=1 width=185)",
-        "        Index Cond: ((tenant_id = (InitPlan 5).col1) AND (workspace_id = (InitPlan 6).col1) AND (id = '37d52c1f-e74c-4641-a7e7-367bfa38d929'::uuid))",
+        "        Index Cond: ((tenant_id = (InitPlan 5).col1) AND (workspace_id = (InitPlan 6).col1) AND (id = 'd949ac40-3595-44a9-ba5a-2859e5bdfeb1'::uuid))",
         "        Filter: ((InitPlan 4).col1 AND (InitPlan 9).col1 AND ((NOT finance) OR (InitPlan 12).col1))"
       ]
     },
     "filter": {
       "n": 200,
-      "p50_ms": 2.17,
-      "p95_ms": 4.7,
+      "p50_ms": 3.1,
+      "p95_ms": 7.25,
       "plan": [
-        "Limit  (cost=25.12..76.23 rows=50 width=27)",
+        "Limit  (cost=25.12..76.42 rows=50 width=27)",
         "  InitPlan 1",
         "    ->  Result  (cost=0.00..0.02 rows=1 width=16)",
         "  InitPlan 4",
@@ -84,17 +84,17 @@
         "            ->  Result  (cost=0.00..0.02 rows=1 width=16)",
         "          InitPlan 11",
         "            ->  Result  (cost=0.00..0.02 rows=1 width=16)",
-        "  ->  Result  (cost=0.42..10334.48 rows=10109 width=27)",
+        "  ->  Result  (cost=0.42..10334.48 rows=10071 width=27)",
         "        One-Time Filter: ((InitPlan 1).col1 = (InitPlan 6).col1)",
-        "        ->  Index Scan using index_entities_on_workspace_id_and_code_and_id on entities  (cost=0.42..10334.48 rows=10109 width=27)",
+        "        ->  Index Scan using index_entities_on_workspace_id_and_code_and_id on entities  (cost=0.42..10334.48 rows=10071 width=27)",
         "              Index Cond: (workspace_id = (InitPlan 6).col1)",
         "              Filter: ((InitPlan 4).col1 AND (InitPlan 9).col1 AND ((NOT finance) OR (InitPlan 12).col1) AND (cartons >= 100) AND (tenant_id = (InitPlan 5).col1) AND ((kind)::text = 'warehouse'::text) AND ((region)::text = 'West'::text))"
       ]
     },
     "graph": {
       "n": 200,
-      "p50_ms": 2.96,
-      "p95_ms": 6.86,
+      "p50_ms": 3.56,
+      "p95_ms": 8.29,
       "plan": [
         "Limit  (cost=50.24..73.39 rows=1 width=23)",
         "  InitPlan 1",
@@ -161,7 +161,7 @@
         "        One-Time Filter: (((InitPlan 1).col1 = (InitPlan 6).col1) AND ((InitPlan 13).col1 = (InitPlan 18).col1))",
         "        ->  Nested Loop  (cost=0.84..23.99 rows=1 width=23)",
         "              ->  Index Scan using index_links_on_workspace_id_and_origin_id on links l  (cost=0.42..15.54 rows=1 width=16)",
-        "                    Index Cond: ((workspace_id = (InitPlan 6).col1) AND (origin_id = '37d52c1f-e74c-4641-a7e7-367bfa38d929'::uuid))",
+        "                    Index Cond: ((workspace_id = (InitPlan 6).col1) AND (origin_id = 'd949ac40-3595-44a9-ba5a-2859e5bdfeb1'::uuid))",
         "                    Filter: ((InitPlan 4).col1 AND (InitPlan 9).col1 AND ((NOT finance) OR (InitPlan 12).col1) AND (tenant_id = (InitPlan 5).col1))",
         "              ->  Index Scan using index_entities_on_tenant_id_and_workspace_id_and_id on entities e  (cost=0.42..8.44 rows=1 width=23)",
         "                    Index Cond: ((tenant_id = (InitPlan 17).col1) AND (workspace_id = (InitPlan 18).col1) AND (id = l.target_id))",
@@ -169,75 +169,81 @@
       ]
     }
   },
+  "db_preparation_ms": 289.87,
   "rails_in_process": {
     "profile": {
       "n": 110,
-      "p50_ms": 202.74,
-      "p95_ms": 413.33,
+      "p50_ms": 147.75,
+      "p95_ms": 223.55,
       "first_per_session_ms": [
-        237.65,
-        381.61,
-        395.72,
-        403.28,
-        409.42,
-        413.33,
-        415.71,
-        416.25,
-        417.33,
-        417.34
+        151.74,
+        153.7,
+        154.59,
+        160.75,
+        160.77,
+        160.96,
+        162.81,
+        163.27,
+        169.66,
+        171.38
       ],
       "warm": {
         "n": 100,
-        "p50_ms": 194.34,
-        "p95_ms": 274.07
+        "p50_ms": 146.39,
+        "p95_ms": 223.55
       }
     },
     "filter": {
       "n": 110,
-      "p50_ms": 223.08,
-      "p95_ms": 388.07,
+      "p50_ms": 226.14,
+      "p95_ms": 348.8,
       "first_per_session_ms": [
-        211.69,
-        218.4,
-        230.74,
-        241.48,
-        242.1,
-        249.0,
-        255.17,
-        256.74,
-        263.34,
-        265.01
+        181.46,
+        193.81,
+        273.73,
+        294.71,
+        333.97,
+        342.37,
+        348.8,
+        349.46,
+        350.7,
+        362.55
       ],
       "warm": {
         "n": 100,
-        "p50_ms": 221.15,
-        "p95_ms": 388.07
+        "p50_ms": 223.01,
+        "p95_ms": 313.82
       }
     },
     "graph": {
       "n": 110,
-      "p50_ms": 206.67,
-      "p95_ms": 347.19,
+      "p50_ms": 156.61,
+      "p95_ms": 315.15,
       "first_per_session_ms": [
-        179.49,
-        180.76,
-        181.71,
-        182.18,
-        190.5,
-        194.77,
-        195.88,
-        206.67,
-        210.93,
-        240.3
+        148.65,
+        149.45,
+        150.87,
+        155.17,
+        156.61,
+        176.64,
+        214.2,
+        218.95,
+        283.86,
+        289.01
       ],
       "warm": {
         "n": 100,
-        "p50_ms": 209.98,
-        "p95_ms": 347.19
+        "p50_ms": 156.31,
+        "p95_ms": 315.15
       }
     }
   },
-  "rails_peak": "VmHWM:\t  141040 kB",
+  "watch_in_process": {
+    "n": 20,
+    "p50_ms": 48.84,
+    "p95_ms": 59.78
+  },
+  "rails_peak": "VmHWM:\t  141156 kB",
   "cpu_model": "AMD EPYC 9V74 80-Core Processor",
-  "recorded": "2026-12-23T13:11:36Z"
+  "recorded": "2026-12-23T13:14:51Z"
 }
