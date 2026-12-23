@@ -288,6 +288,11 @@ test("Review, annotate, split and keep document publication separate from its so
     "viewBox",
     "10 0 300 150",
   );
+  await viewer.getByText("Follow presenter", { exact: true }).click();
+  await expect(viewer.locator(".scene svg")).toHaveAttribute(
+    "viewBox",
+    "0 0 300 150",
+  );
   await expect(publisher.locator(".scene svg")).toHaveAttribute(
     "viewBox",
     "0 0 300 150",

@@ -24,7 +24,7 @@ class Publication
       body["state"] = "draft"
     when "branch"
       return Artifact.append!(@member, "branch", item.title,
-        { parent: item.id, stream: item.stream_id, text: content(input), source: body["source"] }, personal: true, finance: item.finance)
+        { parent: item.id, base_text: body["text"], stream: item.stream_id, text: content(input), source: body["source"] }, personal: true, finance: item.finance)
     when "merge"
       branch = Artifact.where(kind: "branch", private_to: @member.user_id).find(input["branch"])
       raise ActiveRecord::StaleObjectError.new(item, "merge") unless branch.body["parent"] == item.id
@@ -35,12 +35,19 @@ class Publication
         parent: item.id, stream: item.stream_id, source: body["source"], text: content(input),
         region: input["region"].to_s.first(80)
       }, finance: item.finance)
+    when "reattach"
+      original = Artifact.where(kind: "comment").heads.find(input["comment"])
+      raise Pundit::NotAuthorizedError unless original.body["stream"] == item.stream_id && original.author_id == @member.user_id
+      region = input["region"].to_s.strip
+      raise WarehouseImport::Invalid, "Choose the new section or scene" unless region.size.between?(1, 80)
+      moved = original.body.merge("parent" => item.id, "region" => region, "previous_anchor" => original.body["parent"])
+      return Artifact.append!(@member, "comment", item.title, moved, previous: original, finance: item.finance)
     when "slide"
       raise WarehouseImport::Invalid, "Choose an editable deck" unless item.kind == "deck" && scenes.size < 50
       warehouse = Entity.where(kind: "warehouse").find(input["warehouse"])
       raise Pundit::NotAuthorizedError if warehouse.finance
       scenes << { "id" => SecureRandom.uuid, "text" => content(input), "record" => RecordView.summary(warehouse),
-        "time" => Time.current, "projection" => "EPSG:4326", "style" => "schematic-v1", "zoom" => 12, "bounds" => [ 71.95, 22.95, 72.25, 23.25 ] }
+        "time" => Time.current, "label_policy" => "warehouse_code", "inspection" => warehouse.inspection, "projection" => "EPSG:4326", "style" => "schematic-v1", "zoom" => 12, "bounds" => [ 71.95, 22.95, 72.25, 23.25 ] }
       body["state"] = "draft"
     when "move", "present"
       index = scenes.index { |scene| scene["id"] == input["scene"] }

@@ -46,7 +46,7 @@ class StudioController < WorkspaceController
 
   def revise
     authorize @workspace, :publish?
-    input = params.permit(:days, :currency, :previous, :deviations, :version, :cost, :name, :assumptions, :option, :method, :rationale, :outcome,
+    input = params.permit(:comment, :days, :currency, :previous, :deviations, :version, :cost, :name, :assumptions, :option, :method, :rationale, :outcome,
       :text, :region, :scene, :warehouse, :branch, :status, :minimum).to_h
     write("studio.revised") do
       item = Artifact.where(kind: TYPES).heads.find(params[:id])
@@ -81,6 +81,10 @@ class StudioController < WorkspaceController
       return unless Entity.where(id: rows).count == rows.size
     end
     return if %w[deck dossier].include?(item.kind) && @member.role == "reader" && body["state"] != "published"
+    if item.kind == "comment" && @member.role == "reader"
+      parent = Artifact.where(kind: %w[deck dossier], stream_id: body["stream"]).find_by(id: body["parent"])
+      return unless parent && parent.body["state"] == "published"
+    end
     return if item.kind == "alert" && body["epoch"] != @member.epoch
     ids = [ body["source"], *body.fetch("positions", []).pluck("id"), *body.fetch("scenes", []).map { |s| s.dig("record", "id") } ].compact.uniq
     return if ids.any? && Entity.where(id: ids).count != ids.size

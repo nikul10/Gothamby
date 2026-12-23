@@ -95,7 +95,11 @@ class StudioTest < ActiveSupport::TestCase
       note = service.revise(deck, "comment", "text" => "Clarify", "region" => "Caption")
       revision = service.revise(deck, "slide", "text" => "Reference", "warehouse" => row.id)
       assert_raises(ActiveRecord::StaleObjectError) { service.revise(revision, "merge", "branch" => private_copy.id) }
-      assert_equal deck.id, note.body["parent"]
+      linked = service.revise(revision, "reattach", "comment" => note.id, "region" => "Scene 1")
+      assert_equal revision.id, linked.body["parent"]
+      assert_equal deck.id, linked.body["previous_anchor"]
+      assert_equal "Baseline", private_copy.body["base_text"]
+      assert_equal deck.id, note.reload.body["parent"]
       row.update!(cartons: 15)
       assert_equal 10, revision.reload.body.dig("scenes", 0, "record", "cartons")
       assert_equal "My edit", private_copy.reload.body["text"]

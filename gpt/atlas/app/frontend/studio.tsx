@@ -35,6 +35,7 @@ type Body = {
   source_revision?: number;
   text?: string;
   snapshot?: Item;
+  base_text?: string;
   parent?: string;
   stream?: string;
   region?: string;
@@ -329,8 +330,12 @@ function Cases(ctx: Detail) {
     </>
   );
 }
-function FrozenMap({ scene }: { scene: Scene }) {
-  const [pan, move] = useState(0);
+function FrozenMap({ scene, detach }: { scene: Scene; detach: () => void }) {
+  const [pan, setPan] = useState(0);
+  function move(next: number) {
+    detach();
+    setPan(next);
+  }
   if (!scene.record.point) return null;
   if (!scene.bounds || scene.style !== "schematic-v1")
     return <p>Captured map style unavailable</p>;
@@ -384,6 +389,7 @@ function FrozenMap({ scene }: { scene: Scene }) {
 function Slides(ctx: Detail) {
   const { scenes, active } = ctx.item.body;
   const [local, detach] = useState<string | undefined>(() => scenes[0]?.id);
+  const [resetView, reset] = useState(0);
   const scene = scenes.find((s) => s.id === local) || scenes[active];
   return (
     <>
@@ -392,7 +398,11 @@ function Slides(ctx: Detail) {
           <div className="scene">
             <small>FROZEN · {new Date(scene.time).toLocaleString()}</small>
             <h2>{scene.text}</h2>
-            <FrozenMap scene={scene} key={scene.id} />
+            <FrozenMap
+              scene={scene}
+              key={scene.id + resetView}
+              detach={() => detach(scene.id)}
+            />
             <strong>
               {scene.record.code} · {number(scene.record.cartons)} cartons
             </strong>
@@ -405,7 +415,10 @@ function Slides(ctx: Detail) {
           <div className="row wrap">
             <button
               aria-pressed={!local}
-              onClick={() => detach(local ? undefined : scene.id)}
+              onClick={() => {
+                if (local) reset(resetView + 1);
+                detach(local ? undefined : scene.id);
+              }}
             >
               {local ? "Follow presenter" : "Following presenter · detach"}
             </button>
@@ -523,7 +536,22 @@ function Document(ctx: Detail) {
                 <summary>
                   Private draft · {new Date(b.created_at).toLocaleString()}
                 </summary>
-                <p>{b.body.text}</p>
+                <div className="workgrid">
+                  <section>
+                    <h4>Original</h4>
+                    <p className="prose">
+                      {b.body.base_text ?? "See revision history"}
+                    </p>
+                  </section>
+                  <section>
+                    <h4>Current</h4>
+                    <p className="prose">{doc.text}</p>
+                  </section>
+                  <section>
+                    <h4>Private</h4>
+                    <p className="prose">{b.body.text}</p>
+                  </section>
+                </div>
                 {b.body.parent === item.id ? (
                   <Change
                     ctx={ctx}
@@ -532,10 +560,23 @@ function Document(ctx: Detail) {
                     fields={{ branch: b.id }}
                   />
                 ) : (
-                  <p>
-                    Base changed. Compare against the current text before
-                    editing.
-                  </p>
+                  <div className="flow">
+                    <p className="warn">
+                      The shared revision changed. Resolve differences in a new
+                      private copy.
+                    </p>
+                    <Change ctx={ctx} op="branch" label="Save compared draft">
+                      <label>
+                        Resolved text
+                        <textarea
+                          name="text"
+                          rows={5}
+                          defaultValue={b.body.text}
+                          required
+                        />
+                      </label>
+                    </Change>
+                  </div>
                 )}
               </details>
             ))}
@@ -565,12 +606,27 @@ function Document(ctx: Detail) {
       {all
         .filter((v) => v.kind === "comment" && v.body.stream === item.stream_id)
         .map((c) => (
-          <p key={c.id}>
+          <section key={c.id} className="card pad">
             {c.body.region} · {c.body.text}{" "}
             {c.body.parent !== item.id && (
-              <small>Earlier revision · reattach manually</small>
+              <>
+                <small>Earlier revision · original anchor preserved</small>
+                {ctx.edit && c.author_id === ctx.account.user_id && (
+                  <Change
+                    ctx={ctx}
+                    op="reattach"
+                    label="Reattach comment"
+                    fields={{ comment: c.id }}
+                  >
+                    <label>
+                      New section or scene
+                      <input name="region" maxLength={80} required />
+                    </label>
+                  </Change>
+                )}
+              </>
             )}
-          </p>
+          </section>
         ))}
     </>
   );
