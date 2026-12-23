@@ -9,7 +9,7 @@ class RecordView
     return unless entity.batch_id
     batch = Batch.find(entity.batch_id)
     row = CSV.parse(batch.source, headers: true)[entity.ordinal - 2]
-    { row: entity.ordinal, cells: row.to_h, digest: batch.digest, mapping: batch.mapping,
+    { row: entity.ordinal, cells: row.to_h, digest: batch.source_digest || batch.digest, format: batch.source_format, mapping: batch.mapping,
       warnings: batch.warnings.select { |warning| warning["row"] == entity.ordinal } }
   end
 

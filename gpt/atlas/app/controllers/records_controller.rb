@@ -51,7 +51,7 @@ class RecordsController < WorkspaceController
     authorize @workspace, :import?
     write("batch.published") do
       receipt = importer.publish
-      if @workspace.name == "Sandbox" && input == Fixture.csv(remap: true) && receipt[:added] == 20
+      if @workspace.name == "Sandbox" && !params[:file] && input == Fixture.csv(remap: true) && receipt[:added] == 20
         Fixture.link_shipment(@workspace)
       end
       receipt
@@ -114,7 +114,8 @@ class RecordsController < WorkspaceController
     columns = params.fetch(:mapping, {})
     raise WarehouseImport::Invalid, "Expected field mapping" unless columns.is_a?(ActionController::Parameters)
     mapping = columns.permit(*WarehouseImport::FIELDS).to_h
-    WarehouseImport.new(@workspace, input, mapping)
+    file = InputFile.new(params[:file], params[:format_name]) if params[:file]
+    WarehouseImport.new(@workspace, file ? file.csv : input, mapping, file: file)
   end
 
 end

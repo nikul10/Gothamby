@@ -43,6 +43,7 @@ export type Dataset = {
 export type Evidence = {
   row: number;
   digest: string;
+  format: string;
   cells: Record<string, string>;
   mapping: Record<string, string>;
   warnings: { field: string }[];

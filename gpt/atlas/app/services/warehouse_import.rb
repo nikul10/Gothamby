@@ -6,7 +6,8 @@ class WarehouseImport
   REQUIRED = FIELDS.first(4)
   POINT = RGeo::Geographic.spherical_factory(srid: 4326)
 
-  def initialize(workspace, source, mapping = {})
+  def initialize(workspace, source, mapping = {}, file: nil)
+    @file = file
     @scope = workspace.scope_ids
     @source = source.dup.force_encoding("UTF-8").delete_prefix("\uFEFF")
     raise Invalid, "Use a UTF-8 CSV under 25 MiB" unless @source.valid_encoding? && @source.bytesize <= 25.megabytes && !@source.include?("\0")
@@ -26,11 +27,13 @@ class WarehouseImport
   def publish
     raise Invalid, "Map all required columns" unless (REQUIRED.map { |f| @mapping[f] } - @headers).empty? && @mapping.values.uniq.size == FIELDS.size
     digest = Digest::SHA256.hexdigest([ @mapping, @source ].to_json)
+    digest = Digest::SHA256.hexdigest(digest + @file.bytes) if @file
     previous = Batch.find_by(**@scope, digest: digest)
     return receipt(previous, 0) if previous
 
     warnings = []
-    batch = Batch.create!(**@scope, digest: digest, source: @source, mapping: @mapping)
+    batch = Batch.create!(**@scope, digest: digest, source: @source, mapping: @mapping,
+      original: @file&.bytes, source_digest: Digest::SHA256.hexdigest(@file&.bytes || @source), source_format: @file&.format || "csv")
     seen = Set.new
     added = 0
     existing = Entity.where(**@scope, kind: "warehouse").index_by(&:code)

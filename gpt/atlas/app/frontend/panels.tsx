@@ -58,7 +58,7 @@ export function Importer({
   refresh: () => void;
   close: () => void;
 }) {
-  const [csv, setCsv] = useState("");
+  const [source, setSource] = useState<Record<string, string>>({});
   const [preview, setPreview] = useState<Preview>();
   const [receipt, setReceipt] = useState<Receipt>();
   const [error, setError] = useState("");
@@ -78,14 +78,24 @@ export function Importer({
     run(async () => {
       if (file && file.size > 25 * 1024 * 1024)
         throw Error("File exceeds 25 MiB");
-      const csv = file
-        ? new TextDecoder("utf-8", { fatal: true }).decode(
-            await file.arrayBuffer(),
-          )
-        : (await api<{ csv: string }>("fixture" + (extra ? "?extra=1" : "")))
-            .csv;
-      setCsv(csv);
-      setPreview(await api<Preview>("imports/preview", { csv }));
+      let input: Record<string, string>;
+      if (file) {
+        const encoded = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result).split(",")[1]);
+          reader.onerror = () => reject(Error("Unable to read file"));
+          reader.readAsDataURL(file);
+        });
+        input = {
+          file: encoded,
+          format_name: file.name.split(".").pop()!.toLowerCase(),
+        };
+      } else
+        input = await api<{ csv: string }>(
+          "fixture" + (extra ? "?extra=1" : ""),
+        );
+      setSource(input);
+      setPreview(await api<Preview>("imports/preview", input));
     });
   }
   return (
@@ -172,7 +182,7 @@ export function Importer({
                   setReceipt(
                     await api<Receipt>(
                       "imports",
-                      { csv, mapping: preview.mapping },
+                      { ...source, mapping: preview.mapping },
                       revision,
                     ),
                   );
@@ -186,14 +196,17 @@ export function Importer({
         </>
       ) : (
         <>
-          <p>Use a generated UTF-8 CSV with a header row. Maximum 25 MiB.</p>
+          <p>
+            Use generated CSV, JSON, GeoJSON points or single-sheet XLSX files.
+            Maximum 25 MiB.
+          </p>
           <label className="upload">
             <FileUp />
-            Select CSV file
+            Select data file
             <input
               disabled={busy}
               type="file"
-              accept=".csv"
+              accept=".csv,.json,.geojson,.xlsx"
               onChange={(e) => load(e.target.files?.[0])}
             />
           </label>
@@ -366,7 +379,9 @@ export function Profile({
                   </div>
                 ))}
               </dl>
-              <small className="hash">Batch SHA-256 · {evidence.digest}</small>
+              <small className="hash">
+                {evidence.format.toUpperCase()} · SHA-256 · {evidence.digest}
+              </small>
             </>
           )}
         </>
