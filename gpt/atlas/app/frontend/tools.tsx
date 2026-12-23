@@ -1,3 +1,4 @@
+import { Media, Research } from "./resources";
 import { Studio, sections } from "./studio";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -394,6 +395,8 @@ export function Tools({ tool, ...props }: ToolProps & { tool?: string }) {
   const links: Record<string, string> = {
     explore: "Explore",
     ...sections,
+    media: "Media",
+    lookup: "Sources",
     ...(props.account.role === "steward" ? { resolve: "Resolve" } : {}),
   };
   const active = tool && links[tool] ? tool : "explore";
@@ -410,7 +413,11 @@ export function Tools({ tool, ...props }: ToolProps & { tool?: string }) {
           </Link>
         ))}
       </nav>
-      {sections[active] ? (
+      {active === "media" ? (
+        <Media {...props} />
+      ) : active === "lookup" ? (
+        <Research {...props} />
+      ) : sections[active] ? (
         <Studio kind={active} {...props} />
       ) : active === "resolve" ? (
         <Resolve {...props} />

@@ -2,6 +2,11 @@ Rails.application.routes.draw do
   get "/up" => "rails/health#show"
   get "/ready" => "shell#ready"
   scope "/api/v1" do
+    post "/lookup" => "resources#lookup"
+    post "/offline" => "resources#offline"
+    get "/media" => "resources#media"
+    post "/media" => "resources#segment"
+    get "/media/:id" => "resources#media"
     get "/studio" => "studio#index"
     get "/studio/:id/history" => "studio#versions"
     post "/studio" => "studio#create"

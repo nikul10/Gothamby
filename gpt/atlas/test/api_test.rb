@@ -70,4 +70,17 @@ class ApiTest < ActionDispatch::IntegrationTest
     get "/api/v1/objects", headers: @headers, as: :json
     assert_equal 0, response.parsed_body.fetch("watermark")
   end
+
+  test "T18 authorized byte ranges, bounded clips and reader export denial" do
+    skip "Generate training media with bin/media" unless MediaSample.original.file?
+    sign_in("analyst")
+    get "/api/v1/media", headers: @headers.merge("Range" => "bytes=5-20")
+    assert_response :partial_content
+    assert_equal 16, response.body.bytesize
+    get "/api/v1/media", headers: @headers.merge("Range" => "bytes=999999999-")
+    assert_equal 416, response.status
+    sign_in("reader")
+    get "/api/v1/media/#{SecureRandom.uuid}", headers: @headers
+    assert_response :forbidden
+  end
 end

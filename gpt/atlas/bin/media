@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -eu
+cd "$(dirname "$0")/.."
+umask 077
+mkdir -p storage/demo
+if [[ ! -s storage/demo/review.mp4 ]]; then
+  command -v ffmpeg >/dev/null || { echo "Install ffmpeg for the optional media demo"; exit 0; }
+  scratch=$(mktemp -d storage/demo/render.XXXXXX)
+  ffmpeg -v error -nostdin -f lavfi -i testsrc2=size=640x360:rate=12:duration=10 -c:v libx264 -threads 2 -crf 28 -pix_fmt yuv420p -movflags +faststart "$scratch/review.mp4"
+  mv "$scratch/review.mp4" storage/demo/
+  rmdir "$scratch"
+fi
+cd storage/demo
+if command -v ffmpeg >/dev/null; then
+  for ((start=0;start<10;start++)); do
+    for ((end=start+1;end<=10;end++)); do
+      file="clip-$start-$end.mp4"
+      if [[ ! -s $file ]]; then
+        ffmpeg -v error -nostdin -i review.mp4 -ss "$start" -t "$((end-start))" -c:v libx264 -threads 2 -crf 28 -pix_fmt yuv420p -movflags +faststart "$file"
+      fi
+    done
+  done
+fi
