@@ -1,0 +1,86 @@
+{
+  "objects": 100000,
+  "edges": 500000,
+  "sessions": 10,
+  "cpus": 5,
+  "client_peak": "VmHWM:\t   34368 kB",
+  "timeouts": 0,
+  "results": {
+    "profile": {
+      "n": 200,
+      "p50_ms": 1.94,
+      "p95_ms": 5.77,
+      "plan": [
+        "Index Scan using entities_pkey on entities  (cost=0.42..24.83 rows=1 width=185)",
+        "  Index Cond: (id = '45e42c60-0b35-48a8-b30a-618650582a9d'::uuid)",
+        "  Filter: ((tenant_id = (NULLIF(current_setting('atlas.tenant'::text, true), ''::text))::uuid) AND (workspace_id = (NULLIF(current_setting('atlas.workspace'::text, true), ''::text))::uuid) AND (ANY (workspace_id = (hashed SubPlan 2).col1)) AND EXISTS(SubPlan 3))",
+        "  SubPlan 2",
+        "    ->  Bitmap Heap Scan on memberships m  (cost=4.18..11.34 rows=1 width=16)",
+        "          Recheck Cond: (user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid)",
+        "          Filter: (active AND (NOT denied) AND ((expires_at IS NULL) OR (expires_at > statement_timestamp())))",
+        "          ->  Bitmap Index Scan on index_memberships_on_user_id  (cost=0.00..4.18 rows=3 width=0)",
+        "                Index Cond: (user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid)",
+        "  SubPlan 3",
+        "    ->  Index Scan using index_memberships_on_workspace_id_and_user_id on memberships m_1  (cost=0.16..8.19 rows=1 width=0)",
+        "          Index Cond: ((workspace_id = entities.workspace_id) AND (user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid))",
+        "          Filter: (active AND ((NOT entities.finance) OR finance) AND ((role)::text = ANY ('{reader,analyst,publisher,steward}'::text[])))"
+      ]
+    },
+    "filter": {
+      "n": 200,
+      "p50_ms": 1.98,
+      "p95_ms": 3.93,
+      "plan": [
+        "Limit  (cost=0.43..8198.69 rows=50 width=27)",
+        "  ->  Index Scan using index_entities_on_workspace_id_and_kind_and_code on entities  (cost=0.43..1648342.49 rows=10053 width=27)",
+        "        Index Cond: ((workspace_id = (NULLIF(current_setting('atlas.workspace'::text, true), ''::text))::uuid) AND ((kind)::text = 'warehouse'::text))",
+        "        Filter: ((cartons >= 100) AND ((region)::text = 'West'::text) AND (tenant_id = (NULLIF(current_setting('atlas.tenant'::text, true), ''::text))::uuid) AND (ANY (workspace_id = (hashed SubPlan 2).col1)) AND EXISTS(SubPlan 3))",
+        "        SubPlan 2",
+        "          ->  Bitmap Heap Scan on memberships m  (cost=4.18..11.34 rows=1 width=16)",
+        "                Recheck Cond: (user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid)",
+        "                Filter: (active AND (NOT denied) AND ((expires_at IS NULL) OR (expires_at > statement_timestamp())))",
+        "                ->  Bitmap Index Scan on index_memberships_on_user_id  (cost=0.00..4.18 rows=3 width=0)",
+        "                      Index Cond: (user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid)",
+        "        SubPlan 3",
+        "          ->  Index Scan using index_memberships_on_workspace_id_and_user_id on memberships m_1  (cost=0.16..8.19 rows=1 width=0)",
+        "                Index Cond: ((workspace_id = entities.workspace_id) AND (user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid))",
+        "                Filter: (active AND ((NOT entities.finance) OR finance) AND ((role)::text = ANY ('{reader,analyst,publisher,steward}'::text[])))"
+      ]
+    },
+    "graph": {
+      "n": 200,
+      "p50_ms": 2.43,
+      "p95_ms": 4.13,
+      "plan": [
+        "Limit  (cost=0.84..131.32 rows=1 width=23)",
+        "  ->  Nested Loop  (cost=0.84..131.32 rows=1 width=23)",
+        "        ->  Index Scan using index_links_on_origin_id_and_target_id_and_kind on links l  (cost=0.42..106.48 rows=1 width=16)",
+        "              Index Cond: (origin_id = '45e42c60-0b35-48a8-b30a-618650582a9d'::uuid)",
+        "              Filter: ((tenant_id = (NULLIF(current_setting('atlas.tenant'::text, true), ''::text))::uuid) AND (workspace_id = (NULLIF(current_setting('atlas.workspace'::text, true), ''::text))::uuid) AND (ANY (workspace_id = (hashed SubPlan 2).col1)) AND EXISTS(SubPlan 3))",
+        "              SubPlan 2",
+        "                ->  Bitmap Heap Scan on memberships m  (cost=4.18..11.34 rows=1 width=16)",
+        "                      Recheck Cond: (user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid)",
+        "                      Filter: (active AND (NOT denied) AND ((expires_at IS NULL) OR (expires_at > statement_timestamp())))",
+        "                      ->  Bitmap Index Scan on index_memberships_on_user_id  (cost=0.00..4.18 rows=3 width=0)",
+        "                            Index Cond: (user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid)",
+        "              SubPlan 3",
+        "                ->  Index Scan using index_memberships_on_workspace_id_and_user_id on memberships m_1  (cost=0.16..8.19 rows=1 width=0)",
+        "                      Index Cond: ((workspace_id = l.workspace_id) AND (user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid))",
+        "                      Filter: (active AND ((NOT l.finance) OR finance) AND ((role)::text = ANY ('{reader,analyst,publisher,steward}'::text[])))",
+        "        ->  Index Scan using entities_pkey on entities e  (cost=0.42..24.83 rows=1 width=23)",
+        "              Index Cond: (id = l.target_id)",
+        "              Filter: ((tenant_id = (NULLIF(current_setting('atlas.tenant'::text, true), ''::text))::uuid) AND (workspace_id = (NULLIF(current_setting('atlas.workspace'::text, true), ''::text))::uuid) AND (ANY (workspace_id = (hashed SubPlan 5).col1)) AND EXISTS(SubPlan 6))",
+        "              SubPlan 5",
+        "                ->  Bitmap Heap Scan on memberships m_2  (cost=4.18..11.34 rows=1 width=16)",
+        "                      Recheck Cond: (user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid)",
+        "                      Filter: (active AND (NOT denied) AND ((expires_at IS NULL) OR (expires_at > statement_timestamp())))",
+        "                      ->  Bitmap Index Scan on index_memberships_on_user_id  (cost=0.00..4.18 rows=3 width=0)",
+        "                            Index Cond: (user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid)",
+        "              SubPlan 6",
+        "                ->  Index Scan using index_memberships_on_workspace_id_and_user_id on memberships m_3  (cost=0.16..8.19 rows=1 width=0)",
+        "                      Index Cond: ((workspace_id = e.workspace_id) AND (user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid))",
+        "                      Filter: (active AND ((NOT e.finance) OR finance) AND ((role)::text = ANY ('{reader,analyst,publisher,steward}'::text[])))"
+      ]
+    }
+  }
+}

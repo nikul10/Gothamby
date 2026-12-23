@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+source "$(dirname "$0")/isolated-db"
+started=$SECONDS
+work=$(mktemp -d tmp/drill.XXXXXXXX)
+export DRILL_KEY
+DRILL_KEY=$(openssl rand -hex 32)
+archive() { openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:DRILL_KEY "$@"; }
+# A one-use encrypted rehearsal backup, never a production recovery key.
+fingerprint() {
+  sql "$1" <<'SQL'
+SELECT count(*),sum(watermark) FROM workspaces;
+SELECT count(*),sum(cartons),sum(revision) FROM entities;
+SELECT count(*),sum(revision) FROM stock_counts;
+SELECT count(*),sum(watermark) FROM events;
+SELECT count(*),sum(revision) FROM artifacts;
+SELECT count(*) FROM links;
+SELECT encode(sha256(convert_to(source,'UTF8')), 'hex') FROM batches ORDER BY id;
+SELECT count(*) FROM memberships WHERE denied OR NOT active;
+SQL
+}
+baseline=$(fingerprint atlas_test)
+dbexec pg_dump -U postgres -Fc --exclude-table-data=sessions --exclude-table-data='solid_queue_*' atlas_test | archive -out "$work/db.enc"
+tar -cf - -C storage demo | archive -out "$work/files.enc"
+mkdir "$work/restored"
+archive -d -in "$work/files.enc" | tar -xf - -C "$work/restored"
+diff -qr storage/demo "$work/restored/demo"
+verify_drill
+archive -d -in "$work/db.enc" | dbexec pg_restore -U postgres -d "$target" -e
+unset DRILL_KEY
+test "$baseline" = "$(fingerprint "$target")"
+sql "$target" <<'SQL'
+REINDEX TABLE entities;
+REINDEX TABLE links;
+DO $check$
+BEGIN
+  IF NOT EXISTS(SELECT FROM pg_extension WHERE extname='postgis') OR
+     EXISTS(SELECT FROM pg_roles WHERE rolname='atlas_app' AND (rolsuper OR rolbypassrls)) OR
+     EXISTS(SELECT FROM pg_class WHERE relname IN ('entities','links','stock_counts','artifacts','events','batches') AND NOT relforcerowsecurity)
+    THEN RAISE EXCEPTION 'Security checks failed'; END IF;
+END $check$;
+SELECT m.id AS member,m.user_id AS actor,w.id AS space,w.tenant_id AS tenant FROM memberships m JOIN workspaces w ON w.id=m.workspace_id
+WHERE m.role='reader' AND w.name='Showcase' \gset
+SET ROLE atlas_app;
+SELECT set_config('atlas.actor', :'actor',false), set_config('atlas.workspace', :'space',false), set_config('atlas.tenant', :'tenant',false) \gset
+DO $check$
+BEGIN
+  IF (SELECT count(*) FROM entities WHERE kind='warehouse')<>20 OR
+     (SELECT count(*) FROM entities WHERE kind='invoice')<>2 OR
+     (SELECT count(*) FROM entities JOIN batches ON entities.batch_id=batches.id)<>20 THEN
+    RAISE EXCEPTION 'Evidence mismatch'; END IF;
+END $check$;
+RESET ROLE;
+UPDATE memberships SET denied=true WHERE id=:'member';
+SET ROLE atlas_app;
+DO $check$
+BEGIN
+  IF EXISTS(SELECT FROM entities) THEN RAISE EXCEPTION 'Revocation not applied'; END IF;
+END $check$;
+SQL
+# Only remove the directory made by this script under the private drill prefix.
+if [[ "$work" =~ ^tmp/drill\.[a-zA-Z0-9]{8}$ ]]; then
+  find "$work" -depth -delete
+fi
+printf '{"status":"verified","elapsed_seconds":%d,"lost_fixture_rows":0,"completed":"%s"}\n' "$((SECONDS-started))" "$(date -u +%FT%TZ)" | tee tmp/restore.json

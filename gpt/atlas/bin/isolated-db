@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Used only by the local rehearsal scripts. All target names are generated here.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+umask 077
+mkdir -p tmp
+dbexec() { docker compose exec -T db "$@"; }
+sql() { dbexec psql -XqAt -v ON_ERROR_STOP=1 -U postgres -d "$@"; }
+dbexec pg_isready -U postgres
+token=$(openssl rand -hex 12)
+target="atlas_drill_$token"
+dbexec createdb -U postgres "$target"
+sql postgres -c "COMMENT ON DATABASE $target IS '$token'"
+verify_drill() {
+  [[ "$target" =~ ^atlas_drill_[a-f0-9]{24}$ ]] &&
+  [[ "$(sql postgres -c "SELECT shobj_description(oid,'pg_database') FROM pg_database WHERE datname='$target' AND datdba=(SELECT oid FROM pg_roles WHERE rolname='postgres')")" == "$token" ]]
+}
+cleanup_drill() {
+  if verify_drill; then dbexec dropdb -U postgres "$target"; else echo "Ownership check failed. Preserved drill database" >&2; exit 1; fi
+}
+trap cleanup_drill EXIT
+verify_drill

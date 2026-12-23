@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+source "$(dirname "$0")/isolated-db"
+dbexec pg_dump -U postgres -Fc --schema-only atlas_test | dbexec pg_restore -U postgres -e -d "$target"
+verify_drill
+sql "$target" <<'SQL'
+INSERT INTO tenants (name) VALUES ('Volume fixture');
+INSERT INTO workspaces(tenant_id,name) SELECT id,'Study' FROM tenants;
+INSERT INTO users(email,password_digest,created_at,updated_at) VALUES('volume@example.invalid','disabled',now(),now());
+INSERT INTO memberships(user_id,workspace_id,role) SELECT users.id,workspaces.id,'reader' FROM users CROSS JOIN workspaces;
+CREATE TEMP TABLE inputs AS SELECT n,gen_random_uuid() AS id FROM generate_series(1,100000) AS n;
+CREATE UNIQUE INDEX ON inputs(n);
+ANALYZE inputs;
+INSERT INTO entities (tenant_id,workspace_id,id,kind,code,name,cartons,region,created_at,updated_at)
+SELECT tenant_id,w.id,i.id,'warehouse',lpad(i.n::text,6,'0'),'Facility '||i.n,i.n%500,CASE WHEN i.n%2=0 THEN 'East' ELSE 'West' END,now(),now() FROM inputs i CROSS JOIN workspaces w;
+INSERT INTO links(tenant_id,workspace_id,origin_id,target_id,kind,created_at,updated_at)
+SELECT w.tenant_id,w.id,i.id,j.id,'route',now(),now() FROM inputs i CROSS JOIN generate_series(0,4) k JOIN inputs j ON j.n=1+((i.n+k)%100000) CROSS JOIN workspaces w;
+ANALYZE entities;
+ANALYZE links;
+SQL
+export DRILL_TARGET="$target"
+docker compose run -T --rm --no-deps -e DRILL_TARGET web bundle exec ruby bin/measure.rb | tee tmp/benchmark.json
