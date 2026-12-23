@@ -255,7 +255,7 @@ function App() {
       identify(u);
       return u;
     },
-    refetchInterval: 30000,
+    refetchInterval: 10000,
   });
   if (me.isPending) return <p className="pad">Opening ATLAS…</p>;
   if (me.error || !me.data) return <Login />;

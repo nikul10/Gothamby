@@ -40,6 +40,37 @@ class ApiTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "T02 T09 scenario 08 export permission removed while rendering blocks the response" do
+    sign_in("analyst")
+    author = member
+    author.within do
+      site = Entity.find_by!(code: "W01")
+      report = Artifact.append!(author, "report", "Restricted at delivery", { rows: [ RecordView.summary(site) ] })
+      changed = false
+      revoke = lambda do |*args|
+        next if changed || !args.last[:identifier].to_s.end_with?("publication.html.erb")
+        changed = true
+        member("administrator").within do
+          Membership.connection.execute("SELECT set_config('atlas.manage', 'yes', true)")
+          author.update!(can_export: false, epoch: author.epoch + 1)
+        end
+        author.within { nil }
+      end
+      old = author.epoch
+      ActiveSupport::Notifications.subscribed(revoke, "render_template.action_view") do
+        get "/api/v1/exports/#{report.id}", headers: @headers
+      end
+      assert changed
+      assert_response :forbidden
+      refute_includes response.body, report.title
+      get "/api/v1/objects", headers: @headers.merge("X-Access-Epoch" => old.to_s)
+      assert_response :conflict
+      assert_equal (old + 1).to_s, response.headers["X-Access-Epoch"]
+      refute_includes response.body, "W01"
+      raise ActiveRecord::Rollback
+    end
+  end
+
   test "T19 audit reads are logged, paged and filtered without exposing command payloads" do
     sign_in("auditor")
     auditor = member("auditor")

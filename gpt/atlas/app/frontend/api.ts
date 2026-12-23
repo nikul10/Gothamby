@@ -101,10 +101,16 @@ export async function api<T>(
         document.querySelector<HTMLMetaElement>("meta[name=csrf-token]")!
           .content,
       "X-Workspace": user?.workspace || "",
+      ...(user ? { "X-Access-Epoch": String(user.epoch) } : {}),
       "Idempotency-Key": crypto.randomUUID(),
       ...(revision === undefined ? {} : { "If-Match": '"' + revision + '"' }),
     },
   });
+  const epoch = response.headers.get("X-Access-Epoch");
+  if (epoch && user && epoch !== String(user.epoch)) {
+    location.reload();
+    throw new Error("Permissions changed. Refreshing access.");
+  }
   if (response.status === 204) return undefined as T;
   if (response.status === 401 && user) location.replace("/sign-in");
   const data = await response.json().catch(() => null);

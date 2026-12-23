@@ -7,8 +7,11 @@ class WorkspaceController < ApplicationController
   def in_workspace
     @member.within do |ws|
       @workspace = ws
+      response.set_header("X-Access-Epoch", @member.epoch.to_s)
       if request.headers["X-Workspace"] != ws.id
         problem("Workspace changed. Reload this page.", 409)
+      elsif request.headers["X-Access-Epoch"].present? && request.headers["X-Access-Epoch"] != @member.epoch.to_s
+        problem("Permissions changed. Refresh the workspace.", 409)
       else
         yield
       end
@@ -19,7 +22,8 @@ class WorkspaceController < ApplicationController
     key = request.headers["Idempotency-Key"]
     return problem("Missing command key", 428) unless key&.match?(/\A[\w-]{1,100}\z/)
     @workspace.lock!
-    raise Pundit::NotAuthorizedError unless @member.reload.permitted?
+    original = @member.epoch
+    raise Pundit::NotAuthorizedError unless @member.reload.permitted? && @member.epoch == original
     identity = @workspace.scope_ids.merge(actor_id: @member.user_id, command: "#{request.path}:#{key}")
     digest = Digest::SHA256.hexdigest(request.raw_post)
     if (previous = Event.find_by(**identity))
