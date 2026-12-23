@@ -6,7 +6,7 @@ class RecordsController < WorkspaceController
 
   def index
     authorize @workspace, :read?
-    records = Entity.order(:code).limit(1001).to_a
+    records = Entity.where(group_primary_id: nil).order(:code).limit(1001).to_a
     visible = records.first(1000)
     ids = visible.map(&:id).to_set
     links = RecordView.graph.select { |l| ids.include?(l["origin_id"]) && ids.include?(l["target_id"]) }
@@ -76,7 +76,7 @@ class RecordsController < WorkspaceController
     write("report.published") do
       ids = params.require(:ids)
       raise WarehouseImport::Invalid, "Select up to 1,000 warehouses" unless ids.is_a?(Array) && ids.size.between?(1, 1000)
-      rows = Entity.where(kind: "warehouse", id: ids).order(:code).map { |e| RecordView.summary(e) }
+      rows = Entity.where(kind: "warehouse", group_primary_id: nil, id: ids).order(:code).map { |e| RecordView.summary(e) }
       raise ActiveRecord::RecordNotFound unless rows.size == ids.size
       report = Artifact.create!(**@workspace.scope_ids, title: params.require(:title).to_s.strip.first(90),
         author_id: @member.user_id, kind: "report", watermark: @workspace.watermark, body: { rows: rows })

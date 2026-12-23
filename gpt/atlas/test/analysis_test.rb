@@ -1,0 +1,37 @@
+require_relative "test_helper"
+
+class AnalysisTest < ActiveSupport::TestCase
+  test "04 approved pair, combined note, independent edit and assigned split" do
+    reviewer = member("steward")
+    reviewer.within do
+      a, b = %w[W07 W17].map { |code| Entity.find_by!(code: code) }
+      service = Resolution.new(reviewer)
+      scope = Entity.where(kind: "warehouse", group_primary_id: nil)
+      assert_equal 20, scope.count
+      group = service.decide(a.id, b.id, "verified", true)
+      assert_equal 19, scope.count
+      assert_raises(WarehouseImport::Invalid) { service.decide(a.id, b.id, "again", true) }
+      annotated = service.revise(group.id, note: "Combined")
+      b.reload.correct!(cartons: 177, actor: reviewer.user, effective_on: Date.current, reason: "count")
+      assert_raises(ActiveRecord::RecordNotFound) { service.revise(group.id, assignment: a.id) }
+      result = service.revise(annotated.id, assignment: a.id)
+      assert_equal 20, scope.count
+      assert_equal a.id, result.body.fetch("assigned_to")
+      assert_equal 177, b.reload.cartons
+      assert_equal "Combined", result.body["notes"].first["text"]
+      raise ActiveRecord::Rollback
+    end
+  end
+
+  test "02 03 T12 aggregates and spatial filters preserve units and distinct shipments" do
+    analyst = member
+    analyst.within do
+      data = Exploration.new(analyst, {}).call
+      assert_equal 1, data[:shipments]
+      assert_equal 2100, data[:buckets].sum { |bucket| bucket[:sum] }
+      assert_equal 55, data[:buckets].find { |b| b[:label] == "West" }[:median]
+      assert_equal 4, Exploration.new(analyst, minimum: 150, bbox: "72,23,73,24").call[:rows].size
+      assert_equal 1, Exploration.new(analyst, grain: "month").call[:buckets].find { |b| b[:label] == "Unknown" }[:count]
+    end
+  end
+end

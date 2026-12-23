@@ -863,3 +863,25 @@ nav {
     flex-shrink: 0;
   }
 }
+.suite {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.suite a {
+  background: #fff;
+  border: 1px solid #dce2eb;
+  color: #315073;
+  padding: 8px 12px;
+  margin: 0;
+}
+.suite a.chosen,
+.suite a:hover {
+  background: #244469;
+  color: white;
+}
+.flow input,
+.flow select {
+  max-width: 100%;
+}

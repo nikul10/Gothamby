@@ -1,0 +1,44 @@
+class Exploration
+  def initialize(member, input)
+    @member = member
+    @input = input
+  end
+
+  def call
+    scope = Entity.where(kind: "warehouse", group_primary_id: nil)
+    region = @input[:region]
+    scope = scope.where(region: region) if region.present?
+    if @input[:search].present?
+      term = ApplicationRecord.sanitize_sql_like(@input[:search].to_s.first(120))
+      scope = scope.where("name ILIKE :s OR code ILIKE :s", s: "%#{term}%")
+    end
+    minimum = Integer(@input[:minimum].presence || 0)
+    scope = scope.where(cartons: minimum..)
+    if @input[:bbox].present?
+      west, south, east, north = @input[:bbox].to_s.split(",").map { |s| Float(s) }
+      raise ArgumentError unless south && north && [ west, east ].all? { |v| v&.between?(-180, 180) } && south.between?(-90, 90) && north.between?(south, 90)
+      windows = west <= east ? [ [ west, east ] ] : [ [ west, 180 ], [ -180, east ] ]
+      scope = windows.map do |a, b|
+        scope.where("ST_Intersects(location, ST_MakeEnvelope(?, ?, ?, ?, 4326)::geography)", a, south, b, north)
+      end.reduce(:or)
+    end
+    mode = @input[:grain] || "region"
+    key = { "region" => "region", "month" => "to_char(inspection, 'YYYY-MM')", "day" => "inspection" }.fetch(mode)
+    buckets = scope.group(Arel.sql(key)).pluck(Arel.sql(key), Arel.sql("COUNT(*), SUM(cartons), COUNT(location), percentile_cont(0.5) within group(order by cartons)"))
+    offset = 0
+    stamp = [ @member.id, @member.epoch, @member.workspace.watermark, region, minimum, mode, @input[:search], @input[:bbox] ]
+    signer = Rails.application.message_verifier(:inventory)
+    if @input[:cursor].present?
+      payload = signer.verified(@input[:cursor], purpose: stamp.to_json)
+      raise WarehouseImport::Invalid, "Selection expired. Refresh the query." unless payload
+      offset = payload
+    end
+    page = scope.order(:code, :id).offset(offset).limit(51).to_a
+    cursor = signer.generate(offset + 50, purpose: stamp.to_json, expires_in: 10.minutes) if page.size > 50
+    { buckets: buckets.map { |label, count, sum, plotted, median| { label: label || "Unknown", count: count, sum: sum, plotted: plotted, median: median } },
+      rows: page.first(50).map { |row| RecordView.summary(row) }, next_cursor: cursor,
+      shipments: Entity.where(id: Link.where(origin_id: scope.select(:id)).select(:target_id), kind: "shipment").distinct.count }
+  rescue ArgumentError, KeyError, TypeError
+    raise WarehouseImport::Invalid, "Check grain, stock and bounding box"
+  end
+end

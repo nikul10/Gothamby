@@ -1,3 +1,4 @@
+import { Tools } from "../tools";
 import { Access, Catalog } from "../governance";
 import { createRoot } from "react-dom/client";
 import { useState, useMemo, useCallback, useRef, useEffect } from "react";
@@ -200,6 +201,7 @@ const nav = [
   ["/maps", "Map", MapIcon],
   ["/reports", "Reports", FileText],
   ["/catalog", "Catalog", Layers3],
+  ["/tools", "Analysis", ChartColumn],
 ] as const;
 function Workspace({ account }: { account: Account }) {
   const navigate = useNavigate();
@@ -363,6 +365,14 @@ function Workspace({ account }: { account: Account }) {
             <Access account={account} />
           ) : !data || failed ? (
             <p>Checking access…</p>
+          ) : view === "tools" ? (
+            <Tools
+              key={id}
+              tool={id}
+              account={account}
+              revision={data.watermark}
+              refresh={() => refetch()}
+            />
           ) : view === "catalog" ? (
             <Catalog
               account={account}
