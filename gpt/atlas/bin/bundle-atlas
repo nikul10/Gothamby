@@ -1,0 +1,11 @@
+#!/usr/bin/env ruby
+require "bundler"
+require "bundler/cli"
+require "bundler/fetcher/base"
+
+# In restricted Cloud environments RubyGems also serves its compact index
+# on the main HTTPS origin. Keep the same TLS and artifact checks.
+if ENV["ATLAS_DIRECT_INDEX"] == "1"
+  Bundler::Fetcher::Base.prepend(Module.new { def fetch_uri = remote_uri })
+end
+Bundler::CLI.start(ARGV)

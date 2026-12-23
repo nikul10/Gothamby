@@ -3,14 +3,18 @@ class Membership < ApplicationRecord
   belongs_to :user
 
   def within
-    ApplicationRecord.transaction do
-      reload
-      raise Pundit::NotAuthorizedError unless active?
-      db = self.class.connection
-      { tenant: workspace.tenant_id, workspace: workspace_id, actor: user_id }.each do |key, value|
-        db.execute("SELECT set_config('atlas.#{key}', #{db.quote(value)}, true)")
+    ApplicationRecord.uncached do
+      ApplicationRecord.transaction do
+        reload
+        raise Pundit::NotAuthorizedError unless active?
+        # The SQL query cache does not include transaction-local RLS context.
+        self.class.connection.exec_query(<<~SQL, "Bind workspace", [ workspace.tenant_id, workspace_id, user_id ])
+          SELECT set_config('atlas.tenant', $1, true),
+                 set_config('atlas.workspace', $2, true),
+                 set_config('atlas.actor', $3, true)
+        SQL
+        yield workspace
       end
-      ApplicationRecord.uncached { yield workspace }
     end
   end
 end

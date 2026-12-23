@@ -1,6 +1,6 @@
 require_relative "boot"
 require "rails"
-%w[active_model active_job active_record action_controller action_view action_cable rails/test_unit].each { |lib| require "#{lib}/railtie" unless lib == "action_cable" }
+%w[active_model active_job active_record action_controller action_view rails/test_unit].each { |lib| require "#{lib}/railtie" }
 require "action_cable/engine"
 Bundler.require(*Rails.groups)
 

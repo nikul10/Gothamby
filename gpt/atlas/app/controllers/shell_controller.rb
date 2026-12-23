@@ -1,5 +1,6 @@
 class ShellController < ApplicationController
   def index
+    ViteRuby.instance.manifest.refresh
   end
 
   def ready

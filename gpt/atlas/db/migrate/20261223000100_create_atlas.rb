@@ -7,8 +7,8 @@ class CreateAtlas < ActiveRecord::Migration[8.1]
       t.references :tenant, type: :uuid, null: false, foreign_key: true
       t.string :name, null: false
       t.bigint :watermark, null: false, default: 0
-      t.index [:tenant_id, :id], unique: true
-      t.index [:tenant_id, :name], unique: true
+      t.index [ :tenant_id, :id ], unique: true
+      t.index [ :tenant_id, :name ], unique: true
     end
     create_table :users, id: :uuid do |t|
       t.string :email, null: false, index: { unique: true }
@@ -26,7 +26,7 @@ class CreateAtlas < ActiveRecord::Migration[8.1]
       t.string :role, null: false
       t.boolean :finance, null: false, default: false
       t.boolean :active, null: false, default: true
-      t.index [:workspace_id, :user_id], unique: true
+      t.index [ :workspace_id, :user_id ], unique: true
     end
 
     scoped :batches do |t|
@@ -35,7 +35,7 @@ class CreateAtlas < ActiveRecord::Migration[8.1]
       t.jsonb :mapping, null: false
       t.jsonb :warnings, default: []
       t.text :source, null: false
-      t.index [:workspace_id, :digest], unique: true
+      t.index [ :workspace_id, :digest ], unique: true
     end
     scoped :entities do |t|
       t.string :kind, null: false
@@ -47,7 +47,7 @@ class CreateAtlas < ActiveRecord::Migration[8.1]
       t.date :inspection
       t.uuid :batch_id
       t.integer :ordinal
-      t.index [:workspace_id, :kind, :code], unique: true
+      t.index [ :workspace_id, :kind, :code ], unique: true
       t.index :location, using: :gist
       t.check_constraint "cartons >= 0"
     end
@@ -56,7 +56,7 @@ class CreateAtlas < ActiveRecord::Migration[8.1]
       t.uuid :origin_id, null: false
       t.uuid :target_id, null: false
       t.string :kind, null: false
-      t.index [:origin_id, :target_id, :kind], unique: true
+      t.index [ :origin_id, :target_id, :kind ], unique: true
     end
     reference :links, :origin_id, :entities
     reference :links, :target_id, :entities
@@ -74,7 +74,7 @@ class CreateAtlas < ActiveRecord::Migration[8.1]
       t.string :command
       t.string :fingerprint
       t.bigint :watermark, null: false
-      t.index [:workspace_id, :actor_id, :command], unique: true
+      t.index [ :workspace_id, :actor_id, :command ], unique: true
     end
     execute "REVOKE UPDATE, DELETE ON events, artifacts FROM atlas_app"
     execute "REVOKE INSERT, UPDATE, DELETE ON memberships, tenants, users, schema_migrations FROM atlas_app"
@@ -91,10 +91,10 @@ class CreateAtlas < ActiveRecord::Migration[8.1]
       t.boolean :finance, default: false, null: false
       t.bigint :revision, default: 1, null: false
       t.timestamps
-      t.index [:tenant_id, :workspace_id, :id], unique: true
+      t.index [ :tenant_id, :workspace_id, :id ], unique: true
       yield t
     end
-    add_foreign_key name, :workspaces, column: [:tenant_id, :workspace_id], primary_key: [:tenant_id, :id]
+    add_foreign_key name, :workspaces, column: [ :tenant_id, :workspace_id ], primary_key: [ :tenant_id, :id ]
     rule = <<~SQL
       tenant_id = nullif(current_setting('atlas.tenant',true),'')::uuid AND
       workspace_id = nullif(current_setting('atlas.workspace',true),'')::uuid AND
@@ -110,6 +110,6 @@ class CreateAtlas < ActiveRecord::Migration[8.1]
   end
 
   def reference(table, key, parent)
-    add_foreign_key table, parent, column: [:tenant_id, :workspace_id, key], primary_key: [:tenant_id, :workspace_id, :id]
+    add_foreign_key table, parent, column: [ :tenant_id, :workspace_id, key ], primary_key: [ :tenant_id, :workspace_id, :id ]
   end
 end

@@ -8,5 +8,5 @@ mount=()
 if [ -n "${ATLAS_CA_BUNDLE:-}" ]; then
   mount=(-v "$ATLAS_CA_BUNDLE:/etc/ssl/certs/ca-certificates.crt:ro")
 fi
-docker compose run -T --rm --no-deps "${mount[@]}" web bash -c 'bundle check || bundle install'
+docker compose run -T --rm --no-deps "${mount[@]}" -e ATLAS_DIRECT_INDEX web bash -c 'bundle check || bin/bundle-atlas install'
 bin/db

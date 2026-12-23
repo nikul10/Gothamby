@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+npm run lint
+npm run typecheck
+npm test
+npm run build
+RAILS_ENV=test bin/demo
+RAILS_ENV=test docker compose run --rm -T web bash -ec '
+  bundle exec rubocop
+  bin/rails zeitwerk:check
+  bin/rails test
+  bundle exec brakeman -q --no-pager
+  bundle exec bundle-audit check --update
+'
+npm audit --audit-level=high

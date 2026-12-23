@@ -1,7 +1,7 @@
 class RecordView
   def self.summary(entity)
     entity.slice(:id, :code, :kind, :name, :region, :cartons, :inspection, :revision).merge(
-      point: entity.location && [entity.location.x, entity.location.y]
+      point: entity.location && [ entity.location.x, entity.location.y ]
     )
   end
 

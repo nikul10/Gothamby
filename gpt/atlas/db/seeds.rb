@@ -4,9 +4,10 @@ roles = %w[analyst reader publisher steward auditor administrator]
 unless file.exist?
   File.write(file, roles.index_with { SecureRandom.urlsafe_base64(18) }.to_json, mode: "wx", perm: 0600)
 end
+File.chown(Rails.root.stat.uid, Rails.root.stat.gid, file) if Process.uid.zero?
 credentials = JSON.parse(file.read)
 ApplicationRecord.transaction do
-  { "Northstar Logistics" => %w[Showcase Sandbox], "Cedar Test" => ["Cedar"] }.each do |name, spaces|
+  { "Northstar Logistics" => %w[Showcase Sandbox], "Cedar Test" => [ "Cedar" ] }.each do |name, spaces|
     tenant = Tenant.find_or_create_by!(name: name)
     spaces.each do |space|
       ws = Workspace.find_or_create_by!(tenant: tenant, name: space)

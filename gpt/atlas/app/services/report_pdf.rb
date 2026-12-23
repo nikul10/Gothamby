@@ -17,7 +17,7 @@ class ReportPdf
         doc.text "#{row['code'].to_s.encode('Windows-1252', undef: :replace).encode('UTF-8').truncate(18)}       #{row['cartons']}      #{row['id']} / #{row['revision']}", size: 10
       end
     end
-    doc.number_pages "<page> / <total>", at: [450, 0]
+    doc.number_pages "<page> / <total>", at: [ 450, 0 ]
     doc.render
   end
 end

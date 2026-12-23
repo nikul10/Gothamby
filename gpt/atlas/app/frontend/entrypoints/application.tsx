@@ -1,0 +1,113 @@
+import {createRoot} from "react-dom/client"
+import {useState,useMemo,useCallback,useRef,useEffect} from "react"
+import {QueryClient,QueryClientProvider,useQuery} from "@tanstack/react-query"
+import {BrowserRouter,useLocation,useNavigate,Link} from "react-router-dom"
+import {ArrowRight,Boxes,ChevronRight,FileText,Globe2,Layers3,LogOut,Map as MapIcon,Network,PanelLeft,Search,Table2,Upload,Warehouse,MapPin,ShieldCheck,ArrowUpDown,ChartColumn,PackageOpen,BriefcaseBusiness} from "lucide-react"
+import {api,identify,number,total,selectRows,type Account,type Dataset,type Item} from "../api"
+import {Importer,Publish,Profile,Snapshot} from "../panels"
+import {MapView,NetworkView} from "../visuals"
+import "maplibre-gl/dist/maplibre-gl.css"
+import "../style.css"
+
+const client=new QueryClient({defaultOptions:{queries:{retry:false,refetchOnWindowFocus:true,gcTime:0}}})
+function Brand(){return <strong className="brand"><svg width="30" height="30" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M1 28 15 3h3l-4 10-8 15zM11 28l8-18 12 18h-6l-5-8-4 8z"/></svg>ATLAS</strong>}
+function Login(){
+ const [error,setError]=useState("")
+ const [busy,setBusy]=useState(false)
+ return <main className="login"><section className="hero"><Brand/>
+ <svg viewBox="0 0 600 700" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
+ {Array.from({length:45},(_,i)=><ellipse key={i} cx={460-i*3} cy={260+i*5} rx={120+i*7} ry={80+i*4} transform={`rotate(${-30+i} 420 300)`} fill="none" stroke="#86d2cb" strokeOpacity=".25"/>)}
+ <path d="M80 340 205 212 380 276 510 155" stroke="#79e3da" strokeWidth="2" fill="none" strokeDasharray="6 5"/>
+ {[[80,340],[205,212],[380,276],[510,155]].map(([x,y])=><g key={x}><circle cx={x} cy={y} r="15" fill="#52ccbe" fillOpacity=".3"/><circle cx={x} cy={y} r="5" fill="#94fff2"/></g>)}</svg>
+ <div><small>NORTHSTAR LOGISTICS</small><h1>Inventory intelligence</h1><p>Trace stock counts, shipments and invoices back to their sources.</p></div></section>
+ <section className="signin"><form onSubmit={async e=>{
+ e.preventDefault();setBusy(true)
+ try{await api("session",Object.fromEntries(new FormData(e.currentTarget)));location.replace("/browse")}
+ catch(e){setError((e as Error).message);setBusy(false)}}}>
+ <Brand/><h1>Sign in</h1><p>Access your ATLAS workspace.</p>
+ <label>Email address<input name="email" autoComplete="username" type="email" required placeholder="name@example.invalid"/></label>
+ <label>Password<input name="password" type="password" autoComplete="current-password" required/></label>
+ {error&&<p role="alert">{error}</p>}
+ <button className="primary" disabled={busy}>Sign in <ArrowRight size={17}/></button>
+ <p className="row"><ShieldCheck size={16}/>Invite-only access · Local demo</p></form></section></main>
+}
+function App(){
+ const me=useQuery({queryKey:["me"],queryFn:async()=>{const u=await api<Account>("me");identify(u);return u},refetchInterval:30000})
+ if(me.isPending)return <p className="pad">Opening ATLAS…</p>
+ if(me.error||!me.data)return <Login/>
+ return <Workspace key={me.data.workspace} account={me.data}/>
+}
+const nav=[["/browse","Inventory",Boxes],["/graph","Graph",Network],["/maps","Map",MapIcon],["/reports","Reports",FileText]] as const
+function Workspace({account}:{account:Account}){
+ const navigate=useNavigate()
+ const {pathname}=useLocation()
+ const [path,id]=pathname.slice(1).split("/")
+ const [collapsed,collapse]=useState(false)
+ const [search,searchFor]=useState("")
+ const [region,filter]=useState("")
+ const [minimum,setMinimum]=useState("")
+ const [sort,order]=useState(0)
+ const [selection,select]=useState<string[]>([])
+ const [modal,setModal]=useState("")
+ const [error,setError]=useState("")
+ const input=useRef<HTMLInputElement>(null)
+ const allowed=["analyst","steward","reader","publisher"].includes(account.role)
+ const canImport=["analyst","steward"].includes(account.role)
+ const canPublish=["analyst","publisher"].includes(account.role)
+ const {data,error:failed,refetch}=useQuery({queryKey:["data",account.workspace],queryFn:()=>api<Dataset>("objects"),enabled:allowed,refetchInterval:15000})
+ const current=account.workspaces.find(w=>w.id===account.workspace)!
+ const rows=useMemo(()=>{const list=selectRows(data?.objects||[],search,region,minimum)
+ return sort?list.sort((a,b)=>(a.cartons-b.cartons)*sort):list},[data,search,region,minimum,sort])
+ const visible=useMemo(()=>selection.length?rows.filter(r=>selection.includes(r.id)):rows,[rows,selection])
+ const open=useCallback((id:string)=>navigate("/objects/"+id,{state:{from:location.pathname}}),[navigate])
+ const state=useLocation().state
+ const view=path==="objects"?state?.from?.split("/")[1]||"browse":path
+ useEffect(()=>{function focus(e:KeyboardEvent){if((e.ctrlKey||e.metaKey)&&e.key==="k"&&!document.querySelector("dialog")){e.preventDefault();input.current?.focus()}}
+ window.addEventListener("keydown",focus);return()=>window.removeEventListener("keydown",focus)},[])
+ function reset(){select([]);searchFor("");filter("");setMinimum("")}
+ async function switchTo(workspace?:string){
+ try{if(workspace)await api("workspace-switches",{workspace});else await api("session",undefined,undefined,"DELETE")
+ location.replace(workspace?"/browse":"/sign-in")}catch(e){setError((e as Error).message)}
+ }
+ return <div className={"layout "+(collapsed?"compact":"")}><aside><Brand/><small>WORKSPACE</small>
+ <nav>{nav.map(([href,label,Icon])=><Link title={label} key={href} to={href} className={href==="/"+view?"active":""}><Icon size={18}/><span>{label}</span></Link>)}</nav>
+ <div className="bottom"><div className="user"><b>{account.role[0].toUpperCase()}</b><div><strong>{account.role}</strong><small>{account.email}</small></div></div><button title="Sign out" onClick={()=>switchTo()}><LogOut size={16}/><span>Sign out</span></button></div></aside>
+ <main><header className="bar row"><button title="Toggle navigation" onClick={()=>collapse(!collapsed)}><PanelLeft size={17}/></button>
+ <span className="tenant">{current.tenant}</span><ChevronRight className="tenant" size={14}/>
+ <select aria-label="Workspace" value={account.workspace} onChange={e=>switchTo(e.target.value)}>{account.workspaces.map(w=><option value={w.id} key={w.id}>{w.name}</option>)}</select>
+ <small className="status"><i/>{failed?"Disconnected":"Local workspace"}</small></header>
+ <div className="page">
+ {(error||failed)&&<p role="alert">{error||failed?.message} <button onClick={()=>location.reload()}>Reload</button></p>}
+ {!allowed?<p>Evidence access requires an authorized reader role.</p>:!data||failed?<p>Checking access…</p>:view==="reports"||path==="documents"?<>
+ <h1>Published reports</h1><p>Frozen inventory snapshots for this workspace.</p>
+ <section className="card pad">{!data.reports.length&&<p>No published reports yet.</p>}{data.reports.map(r=><button className="relation" key={r.id} onClick={()=>navigate("/documents/"+r.id)}><FileText size={17}/>{r.title}<small>Revision {r.watermark}</small><ChevronRight size={16}/></button>)}</section>
+ {id&&<Snapshot id={id} canExport={canPublish} close={()=>navigate("/reports")}/>}</>:<>
+ <div className="row spread wrap heading"><div><small className="eyebrow">OPERATIONS / INVENTORY</small><h1>Warehouse inventory</h1></div><div className="row wrap">
+ {canImport&&<button onClick={()=>setModal("import")}><Upload size={16}/>Import CSV</button>}
+ {canPublish&&<button className="primary" disabled={!visible.length||data.partial} onClick={()=>setModal("publish")}><FileText size={16}/>Publish report</button>}</div></div>
+ {data.partial&&<p role="alert">Partial view · first 1,000 records only</p>}
+ <Metrics items={visible}/>
+ <section className="card"><div className="tabs row">{[[Table2,"Table","browse"],[Network,"Graph","graph"],[Globe2,"Map","maps"]].map(([Icon,label,target])=><Link key={String(target)} className={view===target?"chosen":""} to={"/"+target}><Icon size={16}/>{String(label)}</Link>)}
+ <small className="live"><i/>Live · v{data.watermark}</small></div>
+ <div className="tools row wrap"><label className="find"><Search size={16}/><input type="search" ref={input} placeholder="Search warehouses" aria-label="Search warehouses" value={search} onChange={e=>{select([]);searchFor(e.target.value)}}/></label>
+ <select aria-label="Region" value={region} onChange={e=>{select([]);filter(e.target.value)}}><option value="">All regions</option>{[...new Set(data.objects.map(o=>o.region).filter(Boolean))].sort().map(r=><option key={r}>{r}</option>)}</select>
+ <input type="number" min="0" aria-label="Minimum cartons" placeholder="Min cartons" value={minimum} onChange={e=>{select([]);setMinimum(e.target.value)}}/>
+ {(selection.length||region||search||minimum)?<button onClick={reset}>Clear</button>:null}</div>
+ {!rows.length?<div className="empty"><PackageOpen/><h3>{data.objects.length?"No matching warehouses":"No warehouses yet"}</h3><p>{data.objects.length?"Try a different filter.":"Import a generated CSV to start exploring."}</p></div>:view==="graph"?<NetworkView rows={visible} objects={data.objects} links={data.links} open={open}/>:view==="maps"?<MapView rows={visible} open={open}/>:<div className="scroll">
+ <table><thead><tr><th><input type="checkbox" aria-label="Select all results" checked={selection.length===rows.length} onChange={e=>select(e.target.checked?rows.map(r=>r.id):[])}/></th><th>Warehouse</th><th>Region</th><th><button className="link" onClick={()=>order(sort===1?-1:1)}>Stock (cartons)<ArrowUpDown size={13}/></button></th><th>Location</th><th>Last inspection</th><th/></tr></thead>
+ <tbody>{rows.map(r=><tr key={r.id} className={selection.includes(r.id)?"selected":""}>
+ <td><input type="checkbox" aria-label={"Select "+r.code} checked={selection.includes(r.id)} onChange={e=>select(e.target.checked?[...selection,r.id]:selection.filter(i=>i!==r.id))}/></td>
+ <td><button className="link" onClick={()=>open(r.id)}><span className="code">{r.code}</span>{r.name}</button></td><td>{r.region||"—"}</td><td><div className="stock">{number(r.cartons)}<span><b style={{width:(100*r.cartons/Math.max(1,...rows.map(x=>x.cartons)))+"%"}}/></span></div></td>
+ <td><span className={r.point?"mapped":"muted"}><MapPin size={13}/>{r.point?"Plotted":"Unplotted"}</span></td><td>{r.inspection||"—"}</td><td><button title={"Inspect "+r.code} className="link" onClick={()=>open(r.id)}><ChevronRight size={16}/></button></td></tr>)}</tbody></table></div>}
+ <div className="pad muted">{selection.length?selection.length+" selected":rows.length+" warehouses"} · {number(total(visible))} cartons</div></section>
+ {path==="objects"&&id&&<Profile id={id} data={data} open={open} close={()=>navigate("/"+view)}/>}
+ {modal==="import"&&<Importer revision={data.watermark} refresh={()=>{reset();refetch()}} close={()=>setModal("")}/>}
+ {modal==="publish"&&<Publish revision={data.watermark} close={()=>setModal("")} rows={visible} done={id=>{setModal("");refetch();navigate("/documents/"+id)}}/>}
+ </>}</div></main></div>
+}
+function Metrics({items}:{items:Item[]}){
+ const mapped=items.filter(r=>r.point).length
+ const stats=[[Warehouse,"Warehouses",items.length],[BriefcaseBusiness,"Total cartons",number(total(items))],[Layers3,"Regions",new Set(items.map(r=>r.region).filter(Boolean)).size],[ChartColumn,"Mapped",mapped+" / "+items.length]] as const
+ return <section className="metrics">{stats.map(([Icon,label,value])=><div key={label}><span><Icon size={19}/></span><div><small>{label}</small><strong>{value}</strong></div></div>)}</section>
+}
+createRoot(document.getElementById("root")!).render(<QueryClientProvider client={client}><BrowserRouter><App/></BrowserRouter></QueryClientProvider>)

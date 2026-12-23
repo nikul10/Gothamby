@@ -4,8 +4,8 @@ class Fixture
       csv << WarehouseImport::FIELDS.map { |f| remap && f == "stock_cartons" ? "inventory" : f }
       range.each do |i|
         suffix = format("%02d", i)
-        csv << ["W#{suffix}", "Depot #{suffix}", i <= 10 ? "West" : "East", i * 10,
-          ("72.#{suffix}" if i <= 18), ("23.#{suffix}" if i <= 18), i == 8 ? "2026-02-30" : "2026-01-01"]
+        csv << [ "W#{suffix}", "Depot #{suffix}", i <= 10 ? "West" : "East", i * 10,
+          ("72.#{suffix}" if i <= 18), ("23.#{suffix}" if i <= 18), i == 8 ? "2026-02-30" : "2026-01-01" ]
       end
     end
   end

@@ -25,7 +25,7 @@ class WarehouseImport
 
   def publish
     raise Invalid, "Map all required columns" unless (REQUIRED.map { |f| @mapping[f] } - @headers).empty? && @mapping.values.uniq.size == FIELDS.size
-    digest = Digest::SHA256.hexdigest([@mapping, @source].to_json)
+    digest = Digest::SHA256.hexdigest([ @mapping, @source ].to_json)
     previous = Batch.find_by(**@scope, digest: digest)
     return receipt(previous, 0) if previous
 
@@ -39,7 +39,7 @@ class WarehouseImport
       fail_row = ->(message) { raise Invalid, "Row #{number} · #{message}" }
       fail_row.call("Invalid columns or formula") if row.size != @headers.size || row.fields.compact.any? { |v| v.bytesize > 32768 || v.lstrip.match?(/\A[=+@]|\A-(?!\d)/) }
       code, name, region, count, lon, lat, date = FIELDS.map { |key| row[@mapping[key]]&.strip }
-      fail_row.call("Missing or duplicate identity") if [code, name, region].any?(&:blank?) || !seen.add?(code)
+      fail_row.call("Missing or duplicate identity") if [ code, name, region ].any?(&:blank?) || !seen.add?(code)
       fail_row.call("Invalid stock") unless count&.match?(/\A\d+\z/) && count.to_i <= 2147483647
       point = nil
       if lon.present? || lat.present?

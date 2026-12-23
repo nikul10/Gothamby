@@ -1,0 +1,24 @@
+export type Space = {id:string;name:string;tenant:string}
+export type Account = {email:string;role:string;workspace:string;workspaces:Space[];csrf:string}
+export type Item = {id:string; kind:string; name:string; code:string; cartons:number; region:string; point:[number,number]|null; inspection:string; revision:number}
+export type Edge = {origin_id:string;target_id:string;kind:string}
+export type Report = {id:string;title:string;watermark:number;created_at:string}
+export type Dataset = {objects:Item[];links:Edge[];reports:Report[];watermark:number;partial:boolean}
+export type Evidence = {row:number;digest:string;cells:Record<string,string>;mapping:Record<string,string>;warnings:{field:string}[]}
+export type Preview = {fields:string[];headers:string[];count:number;rows:Record<string,string>[];mapping:Record<string,string>}
+export type Receipt = {id:string;added:number;unchanged:number;warnings:{code:string;field:string}[]}
+export const total = (rows:Item[]) => rows.reduce((s,r)=>s+r.cartons,0)
+export const number = (n:number) => n.toLocaleString("en-US")
+export const selectRows = (objects:Item[],search:string,region:string,minimum:string) => objects.filter(o=>o.kind==="warehouse"&&(!region||region===o.region)&&o.cartons>=Number(minimum)&&[o.name,o.code].join(" ").toLowerCase().includes(search.toLowerCase().trim()))
+let user:Account|undefined
+export function identify(account:Account){user=account}
+export async function api<T>(path:string,body?:unknown,revision?:number,method=body?"POST":"GET"):Promise<T>{
+  const response=await fetch("/api/v1/"+path,{method,body:JSON.stringify(body),headers:{
+   "Content-Type":"application/json",Accept:"application/json","X-CSRF-Token":user?.csrf||document.querySelector<HTMLMetaElement>("meta[name=csrf-token]")!.content,
+   "X-Workspace":user?.workspace||"","Idempotency-Key":crypto.randomUUID(),...(revision===undefined?{}:{"If-Match":'"'+revision+'"'})}})
+  if(response.status===204)return undefined as T
+  if(response.status===401&&user)location.replace("/sign-in")
+  const data=await response.json().catch(()=>null)
+  if(!response.ok||!data)throw new Error(data?.error?.message||"Unable to load data. Try again.")
+  return data
+}
