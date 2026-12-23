@@ -12,6 +12,8 @@ class ImportJob < ActiveJob::Base
       next unless run && run.epoch == member.epoch
       begin
         ImportRun.transaction(requires_new: true) { run.process!(ws) }
+      rescue WarehouseImport::Rejected => e
+        run.reload.update!(status: "rejected", failure: e.message.first(200), receipt: { rejects: e.report[:rejects] })
       rescue WarehouseImport::Invalid => e
         run.reload.update!(status: "rejected", failure: e.message.first(200))
       end

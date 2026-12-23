@@ -39,6 +39,16 @@ test("01, 02, 03, 06, 07 • import, inspect, publish and compare two readers", 
   await page.getByText("Import CSV").click();
   await page.getByText("20 warehouses", { exact: true }).click();
   await page.getByLabel("stock_cartons").selectOption("inventory");
+  await page.getByText("Validate all rows").click();
+  await expect(page.getByText(/20 new.*1 warnings?/)).toBeVisible();
+  await page.getByLabel("Mapping name").fill("Depot counts");
+  await page.getByText("Save version").click();
+  await expect(page.getByText("Saved Depot counts · v1")).toBeVisible();
+  await page.getByLabel("stock_cartons").selectOption("");
+  await page
+    .getByLabel("Private mappings")
+    .selectOption({ label: "Depot counts · v1" });
+  await expect(page.getByLabel("stock_cartons")).toHaveValue("inventory");
   await page.getByText("Publish import").click();
   await expect(page.getByText(/20 added.*1 warning/)).toBeVisible();
   await page.getByText("View inventory").click();

@@ -57,6 +57,53 @@ export function Modal({
   );
 }
 
+type Rejection = { row: number; message: string };
+type Validation = {
+  added: number;
+  corrected: number;
+  unchanged: number;
+  warnings: { row: number; field: string }[];
+  rejects: Rejection[];
+};
+type Mapping = {
+  id: string;
+  revision: number;
+  title: string;
+  body: Pick<Preview, "mapping" | "headers">;
+};
+
+function RejectList({ rows }: { rows: Rejection[] }) {
+  if (!rows.length) return null;
+  function download() {
+    // Only server-generated reason codes and source ordinals are exported.
+    const csv = [
+      "Source row,Reason",
+      ...rows.map((r) => r.row + ',"' + r.message.replaceAll('"', '""') + '"'),
+    ].join("\r\n");
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(
+      new Blob([csv], { type: "text/csv;charset=utf-8" }),
+    );
+    link.download = "rejected-rows.csv";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+  return (
+    <details open>
+      <summary>{rows.length} rejected · Batch blocked</summary>
+      <button type="button" onClick={download}>
+        <Download size={15} /> Download all rejected rows
+      </button>
+      {rows.slice(0, 25).map((r) => (
+        <p key={r.row}>
+          Row {r.row} · {r.message}
+        </p>
+      ))}
+      {rows.length > 25 && <p>Download the CSV to see the remaining rows.</p>}
+    </details>
+  );
+}
+
 export function Importer({
   steward,
   revision,
@@ -75,13 +122,20 @@ export function Importer({
     status: string;
     created_at: string;
     failure?: string;
-    receipt?: Receipt;
+    receipt?: Receipt & { rejects?: Rejection[] };
   };
   const jobs = useQuery({
     queryKey: ["my-imports"],
     queryFn: () => api<{ watermark: number; runs: Run[] }>("runs"),
     refetchInterval: 2500,
   });
+  const library = useQuery({
+    queryKey: ["mapping-library", revision],
+    queryFn: () => api<Mapping[]>("mappings"),
+  });
+  const [mappingName, nameMapping] = useState("");
+  const [saved, status] = useState("");
+  const [validation, review] = useState<Validation>();
   const [source, setSource] = useState<Record<string, string>>({});
   const [preview, setPreview] = useState<Preview>();
   const [receipt, setReceipt] = useState<Receipt>();
@@ -100,6 +154,9 @@ export function Importer({
   }
   function load(file?: File, extra = false) {
     change(false);
+    review(undefined);
+    status("");
+    nameMapping("");
     explain("");
     run(async () => {
       if (file && file.size > 25 * 1024 * 1024)
@@ -172,6 +229,67 @@ export function Importer({
             </table>
           </div>
           <h3>Match source columns</h3>
+          <div className="row wrap pad">
+            <label>
+              Private mappings
+              <select
+                disabled={busy}
+                value=""
+                onChange={(e) => {
+                  const selected = library.data?.find(
+                    (m) => m.id === e.target.value,
+                  );
+                  if (!selected) return;
+                  nameMapping(selected.title);
+                  status(
+                    "Applied " + selected.title + " · v" + selected.revision,
+                  );
+                  review(undefined);
+                  setPreview({ ...preview, mapping: selected.body.mapping });
+                }}
+              >
+                <option value="">Choose a version</option>
+                {library.data?.map((m) => (
+                  <option
+                    key={m.id}
+                    value={m.id}
+                    disabled={
+                      !m.body.headers.every((h) => preview.headers.includes(h))
+                    }
+                  >
+                    {m.title} · v{m.revision}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Mapping name
+              <input
+                value={mappingName}
+                maxLength={80}
+                onChange={(e) => nameMapping(e.target.value)}
+              />
+            </label>
+            <button
+              disabled={busy || !mappingName.trim()}
+              onClick={() =>
+                run(async () => {
+                  const version = await api<{ revision: number }>(
+                    "mappings",
+                    { ...source, mapping: preview.mapping, title: mappingName },
+                    revision,
+                  );
+                  status("Saved " + mappingName + " · v" + version.revision);
+                  await library.refetch();
+                  refresh();
+                })
+              }
+            >
+              Save version
+            </button>
+            {saved && <span role="status">{saved}</span>}
+            {library.error && <span role="alert">{library.error.message}</span>}
+          </div>
           <div className="mapping">
             {preview.fields.map((field, i) => (
               <label key={field}>
@@ -183,15 +301,18 @@ export function Importer({
                       ? preview.mapping[field]
                       : ""
                   }
-                  onChange={(e) =>
+                  disabled={busy}
+                  onChange={(e) => {
+                    review(undefined);
+                    status("");
                     setPreview({
                       ...preview,
                       mapping: {
                         ...preview.mapping,
                         [field]: e.target.value || field,
                       },
-                    })
-                  }
+                    });
+                  }}
                 >
                   <option value="">Choose column</option>
                   {preview.headers.map((h) => (
@@ -207,7 +328,11 @@ export function Importer({
                 <input
                   type="checkbox"
                   checked={replacement}
-                  onChange={(e) => change(e.target.checked)}
+                  disabled={busy}
+                  onChange={(e) => {
+                    change(e.target.checked);
+                    review(undefined);
+                  }}
                 />
                 Replace existing stock counts effective today
               </label>
@@ -225,10 +350,45 @@ export function Importer({
               )}
             </>
           )}
-          <footer>
-            <button onClick={() => setPreview(undefined)}>Back</button>
+          <div className="pad">
             <button
-              disabled={busy || replacement}
+              disabled={busy}
+              onClick={() =>
+                run(async () => {
+                  review(
+                    await api<Validation>("imports/validate", {
+                      ...source,
+                      mapping: preview.mapping,
+                      replace_stock: replacement,
+                    }),
+                  );
+                })
+              }
+            >
+              Validate all rows
+            </button>
+            {validation && (
+              <>
+                <p role="status">
+                  {validation.added} new · {validation.corrected} corrections ·{" "}
+                  {validation.unchanged} unchanged ·{" "}
+                  {validation.warnings.length} warnings
+                </p>
+                <RejectList rows={validation.rejects} />
+                {validation.warnings.slice(0, 10).map((w) => (
+                  <p key={w.row}>
+                    Row {w.row} · Check {w.field}
+                  </p>
+                ))}
+              </>
+            )}
+          </div>
+          <footer>
+            <button disabled={busy} onClick={() => setPreview(undefined)}>
+              Back
+            </button>
+            <button
+              disabled={busy || replacement || !!validation?.rejects.length}
               onClick={() =>
                 run(async () => {
                   await api(
@@ -246,7 +406,7 @@ export function Importer({
             </button>
             <button
               className="primary"
-              disabled={busy}
+              disabled={busy || !!validation?.rejects.length}
               onClick={() =>
                 run(async () => {
                   setReceipt(
@@ -282,7 +442,10 @@ export function Importer({
                 {new Date(job.created_at).toLocaleString()} · {job.status}
               </strong>
               {job.failure && <p>{job.failure}</p>}
-              {job.receipt && (
+              {job.receipt?.rejects && (
+                <RejectList rows={job.receipt.rejects} />
+              )}
+              {job.status === "published" && job.receipt && (
                 <button
                   onClick={() => {
                     setReceipt(job.receipt);
@@ -292,7 +455,7 @@ export function Importer({
                   Review result
                 </button>
               )}
-              {job.failure && (
+              {job.failure && !job.receipt?.rejects && (
                 <a
                   download="rejection.txt"
                   href={

@@ -71,6 +71,30 @@ class RecordsController < WorkspaceController
     render json: importer.preview
   end
 
+  def validate_rows
+    authorize @workspace, :import?
+    authorize @workspace, :review? if params[:replace_stock]
+    render json: importer.validate_rows(replace: params[:replace_stock] == true)
+  end
+
+  def mappings
+    authorize @workspace, :import?
+    render json: Artifact.where(kind: "mapping", private_to: @member.user_id).order(created_at: :desc)
+      .limit(100).map { |item| item.slice(:id, :title, :revision, :body) }
+  end
+
+  def save_mapping
+    authorize @workspace, :import?
+    write("mapping.saved") do
+      name = params.require(:title)
+      raise WarehouseImport::Invalid, "Give this mapping a name" unless name.is_a?(String) && name.strip.size.between?(1, 80)
+      previous = Artifact.where(kind: "mapping", private_to: @member.user_id, title: name.strip).order(revision: :desc).first
+      spec = importer.mapping_spec
+      saved = Artifact.append!(@member, "mapping", name.strip, spec, personal: true, previous: previous)
+      { id: saved.id, revision: saved.revision }
+    end
+  end
+
   def runs
     authorize @workspace, :import?
     render json: { watermark: @workspace.watermark, runs: ImportRun.order(created_at: :desc).limit(10)

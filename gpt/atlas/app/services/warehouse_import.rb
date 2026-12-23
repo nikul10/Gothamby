@@ -29,22 +29,72 @@ class WarehouseImport
       raise Pundit::NotAuthorizedError unless WorkspacePolicy.new(reviewer, reviewer.workspace).review? && reviewer.workspace.scope_ids == @scope
       raise Invalid, "Supply a replacement reason" unless reason.is_a?(String) && reason.strip.size.between?(1, 350)
     end
-    raise Invalid, "Map all required columns" unless (REQUIRED.map { |f| @mapping[f] } - @headers).empty? && @mapping.values.uniq.size == FIELDS.size
+    mapping_spec
     digest = Digest::SHA256.hexdigest([ @mapping, @source ].to_json)
     digest = Digest::SHA256.hexdigest(digest + @file.bytes) if @file
     previous = Batch.find_by(**@scope, digest: digest)
     return receipt(previous, 0) if previous
 
+    report = validate_rows(replace: reviewer.present?)
+    raise Rejected.new(report) if report[:rejects].any?
+
+    Batch.transaction(requires_new: true) do
+      batch = Batch.create!(**@scope, digest: digest, source: @source, mapping: @mapping,
+        original: @file&.bytes, source_digest: Digest::SHA256.hexdigest(@file&.bytes || @source),
+        source_format: @file&.format || "csv")
+      scan(reviewer.present?) do |number, action, code, attributes, record|
+        case action
+        when :corrected
+          record.correct!(cartons: attributes[:cartons], effective_on: Date.current, actor: reviewer.user,
+            reason: "#{reason.strip} · Batch #{batch.id} row #{number}")
+        when :added
+          Entity.create!(**@scope, **attributes, kind: "warehouse", code: code, batch_id: batch.id, ordinal: number)
+        when :rejected
+          raise Invalid, "Row #{number} · Data changed during review"
+        end
+      end
+      batch.update!(status: "published", warnings: report[:warnings])
+      receipt(batch, report[:added], report[:corrected])
+    end
+  end
+
+  class Rejected < Invalid
+    attr_reader :report
+    def initialize(report)
+      @report = report
+      first = report[:rejects].first
+      super("Row #{first[:row]} · #{first[:message]}")
+    end
+  end
+
+  def mapping_spec
+    raise Invalid, "Map all required columns" unless (REQUIRED.map { |f| @mapping[f] } - @headers).empty? && @mapping.values.uniq.size == FIELDS.size
+    { headers: @headers, mapping: @mapping }
+  end
+
+  def validate_rows(replace: false)
+    mapping_spec
+    report = { added: 0, corrected: 0, unchanged: 0, rejects: [] }
+    report[:warnings] = scan(replace) do |number, action, _code, message|
+      if action == :rejected
+        report[:rejects] << { row: number, message: message }
+      else
+        report[action] += 1
+      end
+    end
+    report
+  end
+
+  private
+
+  def scan(replace)
     warnings = []
-    batch = Batch.create!(**@scope, digest: digest, source: @source, mapping: @mapping,
-      original: @file&.bytes, source_digest: Digest::SHA256.hexdigest(@file&.bytes || @source), source_format: @file&.format || "csv")
     seen = Set.new
-    added = 0
-    corrected = 0
-    existing = Entity.where(**@scope, kind: "warehouse").index_by(&:code)
+    codes = @rows.map { |row| row[@mapping["warehouse_code"]]&.strip }.compact
+    existing = codes.uniq.each_slice(5000).flat_map { |slice| Entity.where(**@scope, kind: "warehouse", code: slice).to_a }.index_by(&:code)
     @rows.each_with_index do |row, i|
       number = i + 2
-      fail_row = ->(message) { raise Invalid, "Row #{number} · #{message}" }
+      fail_row = ->(message) { raise Invalid, message }
       fail_row.call("Invalid columns or formula") if row.size != @headers.size || row.fields.compact.any? { |v| v.bytesize > 32768 || v.lstrip.match?(/\A[=+@]|\A-(?!\d)/) }
       code, name, region, count, lon, lat, date = FIELDS.map { |key| row[@mapping[key]]&.strip }
       fail_row.call("Missing or duplicate identity") if [ code, name, region ].any?(&:blank?) || !seen.add?(code)
@@ -67,23 +117,19 @@ class WarehouseImport
       attributes = { name: name, region: region, cartons: count.to_i, inspection: inspection, location: point }
       if (record = existing[code])
         record.assign_attributes(attributes)
-        next unless record.changed?
-        fail_row.call("Existing warehouse differs. Review a correction first.") unless reviewer && record.changed == [ "cartons" ]
+        action = record.changed? ? :corrected : :unchanged
+        fail_row.call("Existing warehouse differs. Review a correction first.") if action == :corrected && !(replace && record.changed == [ "cartons" ])
         record.restore_attributes
-        record.correct!(cartons: count.to_i, effective_on: Date.current, actor: reviewer.user,
-          reason: "#{reason.strip} · Batch #{batch.id} row #{number}")
-        corrected += 1
-        next
+      else
+        fail_row.call("Stock replacement requires an existing code") if replace
+        action = :added
       end
-      fail_row.call("Stock replacement requires an existing code") if reviewer
-      Entity.create!(**@scope, **attributes, kind: "warehouse", code: code, batch_id: batch.id, ordinal: number)
-      added += 1
+      yield number, action, code, attributes, record
+    rescue Invalid => e
+      yield number, :rejected, nil, e.message
     end
-    batch.update!(status: "published", warnings: warnings)
-    receipt(batch, added, corrected)
+    warnings
   end
-
-  private
 
   def receipt(batch, added, corrected = 0)
     { id: batch.id, added: added, corrected: corrected, unchanged: @rows.size - added - corrected, warnings: batch.warnings }

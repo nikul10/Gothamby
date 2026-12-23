@@ -1,6 +1,21 @@
 require_relative "test_helper"
 
 class ImportRunTest < ActiveSupport::TestCase
+  test "T04 T11 dry run lists every invalid row and never publishes a partial batch" do
+    member.within do |ws|
+      csv = Fixture.csv(70..71) + "broken\nW72,=bad,West,100,,,\nW70,Depot,West,70,,,\n"
+      importer = WarehouseImport.new(ws, csv)
+      assert_no_difference [ "Entity.count", "Batch.count", "StockCount.count" ] do
+        result = importer.validate_rows
+        assert_equal 2, result[:added]
+        assert_equal [ 4, 5, 6 ], result[:rejects].pluck(:row)
+        error = assert_raises(WarehouseImport::Rejected) { importer.publish }
+        assert_equal result, error.report
+        refute_includes result.to_json, "=bad"
+      end
+    end
+  end
+
   test "T11 replace only stock with review, preserve prior evidence and deduplicate retry" do
     reviewer = member("steward")
     reviewer.within do |ws|
@@ -39,6 +54,7 @@ class ImportRunTest < ActiveSupport::TestCase
         end
         assert_equal "rejected", invalid.reload.status
         assert_match(/Row 4/, invalid.failure)
+        assert_equal 4, invalid.receipt.dig("rejects", 0, "row")
       end
       raise ActiveRecord::Rollback
     end
