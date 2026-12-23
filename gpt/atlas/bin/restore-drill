@@ -42,6 +42,31 @@ BEGIN
      EXISTS (SELECT FROM sessions) OR EXISTS (SELECT FROM access_codes)
     THEN RAISE EXCEPTION 'Broken evidence chain or live session'; END IF;
 END $verify$;
+-- Damage only the disposable restore. Rebuild live values from immutable
+-- records and compare each row, including late corrections.
+DO $check$
+BEGIN
+  IF current_database() !~ '^atlas_drill_[a-f0-9]{24}$' THEN
+    RAISE EXCEPTION 'Expected isolated database';
+  END IF;
+END $check$;
+CREATE TEMP TABLE expected_stock AS
+  SELECT id, cartons, revision FROM entities WHERE kind='warehouse';
+UPDATE entities SET cartons=0, revision=1 WHERE kind='warehouse';
+WITH actual AS (
+  SELECT DISTINCT ON (entity_id) entity_id, cartons,
+    max(revision) OVER (PARTITION BY entity_id) AS revision
+  FROM stock_counts WHERE effective_on <= current_date AND created_at <= now()
+  ORDER BY entity_id, effective_on DESC, stock_counts.revision DESC
+)
+UPDATE entities e SET cartons=a.cartons, revision=a.revision
+  FROM actual a WHERE e.id=a.entity_id AND e.kind='warehouse';
+DO $check$
+BEGIN
+  IF EXISTS (SELECT FROM expected_stock s LEFT JOIN entities e USING(id)
+             WHERE (s.cartons,s.revision) IS DISTINCT FROM (e.cartons,e.revision))
+    THEN RAISE EXCEPTION 'Failed stock reconstruction'; END IF;
+END $check$;
 REINDEX TABLE entities;
 REINDEX TABLE links;
 DO $check$
@@ -74,4 +99,4 @@ SQL
 if [[ "$work" =~ ^tmp/drill\.[a-zA-Z0-9]{8}$ ]]; then
   find "$work" -depth -delete
 fi
-printf '{"status":"verified","elapsed_seconds":%d,"lost_fixture_rows":0,"completed":"%s"}\n' "$((SECONDS-started))" "$(date -u +%FT%TZ)" | tee tmp/restore.json
+printf '{"status":"verified","elapsed_seconds":%d,"lost_fixture_rows":0,"stock_reconstructed":true,"completed":"%s"}\n' "$((SECONDS-started))" "$(date -u +%FT%TZ)" | tee tmp/restore.json

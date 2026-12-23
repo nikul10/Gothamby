@@ -307,12 +307,17 @@ test("Review, annotate, split and keep document publication separate from its so
   await analyst.goto("/tools/case");
   await analyst.getByLabel("Title").fill("Closure");
   await analyst.getByText("Create case").click();
-  await analyst.getByText("New option").click();
+  await analyst.getByText("New or revised option").click();
   await analyst.getByLabel("Option name").fill("East depot");
-  await analyst.getByLabel("Cost (USD)").fill("500");
+  await expect(analyst.getByLabel("Currency")).toHaveValue("USD");
+  await expect(analyst.getByLabel("Horizon in days")).toHaveValue("7");
+  await analyst.getByLabel("Total cost").fill("500");
   await analyst.getByLabel("Assumptions").fill("Delivery on time");
   await analyst.getByText("Add option").click();
   await expect(analyst.getByText(/East depot.*500/)).toBeVisible();
+  await analyst.getByLabel("Assessment method").fill("Written quote");
+  await analyst.getByText("Validate", { exact: true }).click();
+  await expect(analyst.getByText("Validated · Written quote")).toBeVisible();
   await analyst.close();
 });
 
