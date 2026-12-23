@@ -731,7 +731,9 @@ function Workspace({ account }: { account: Account }) {
                   revision={revision}
                   refresh={() => {
                     reset();
-                    refetch();
+                    refetch().then((result) => {
+                      if (result.data) setRevision(result.data.watermark);
+                    });
                   }}
                   close={() => setModal("")}
                 />

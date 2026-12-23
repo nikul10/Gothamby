@@ -47,6 +47,39 @@ class RecordsController < WorkspaceController
     render json: importer.preview
   end
 
+  def runs
+    authorize @workspace, :import?
+    render json: { watermark: @workspace.watermark, runs: ImportRun.order(created_at: :desc).limit(10)
+      .select(:id, :status, :created_at, :failure, :receipt) }
+  end
+
+  def stage
+    authorize @workspace, :import?
+    write("import.queued") do
+      importer.preview
+      payload = params.permit(:csv, :file, :format_name, mapping: WarehouseImport::FIELDS).to_h
+      run = ImportRun.stage!(@member, payload)
+      run.enqueue!(@member)
+      { id: run.id }
+    end
+  end
+
+  def resume
+    authorize @workspace, :import?
+    operation = params.require(:operation)
+    raise WarehouseImport::Invalid, "Unknown operation" unless %w[retry cancel].include?(operation)
+    write("import.#{operation}") do
+      run = ImportRun.lock.where(status: %w[queued rejected]).find(params[:id])
+      if operation == "cancel"
+        run.update!(status: "cancelled", payload: {})
+      else
+        run.update!(status: "queued", failure: nil)
+        run.enqueue!(@member)
+      end
+      { id: run.id }
+    end
+  end
+
   def import
     authorize @workspace, :import?
     write("batch.published") do

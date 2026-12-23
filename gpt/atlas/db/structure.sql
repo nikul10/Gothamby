@@ -193,6 +193,28 @@ ALTER TABLE ONLY public.events FORCE ROW LEVEL SECURITY;
 
 
 --
+-- Name: import_runs; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.import_runs (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    epoch integer NOT NULL,
+    status character varying DEFAULT 'queued'::character varying NOT NULL,
+    digest character varying NOT NULL,
+    payload jsonb NOT NULL,
+    receipt jsonb,
+    failure character varying,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+ALTER TABLE ONLY public.import_runs FORCE ROW LEVEL SECURITY;
+
+
+--
 -- Name: links; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -935,6 +957,14 @@ ALTER TABLE ONLY public.events
 
 
 --
+-- Name: import_runs import_runs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.import_runs
+    ADD CONSTRAINT import_runs_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: links links_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1220,6 +1250,27 @@ CREATE UNIQUE INDEX index_events_on_workspace_id_and_actor_id_and_command ON pub
 --
 
 CREATE INDEX index_events_on_workspace_id_and_watermark ON public.events USING btree (workspace_id, watermark);
+
+
+--
+-- Name: index_import_runs_on_tenant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_import_runs_on_tenant_id ON public.import_runs USING btree (tenant_id);
+
+
+--
+-- Name: index_import_runs_on_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_import_runs_on_user_id ON public.import_runs USING btree (user_id);
+
+
+--
+-- Name: index_import_runs_on_workspace_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_import_runs_on_workspace_id ON public.import_runs USING btree (workspace_id);
 
 
 --
@@ -1568,6 +1619,14 @@ ALTER TABLE ONLY public.links
 
 
 --
+-- Name: import_runs fk_rails_1feb860865; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.import_runs
+    ADD CONSTRAINT fk_rails_1feb860865 FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
 -- Name: solid_queue_recurring_executions fk_rails_318a5533ed; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1616,6 +1675,14 @@ ALTER TABLE ONLY public.batches
 
 
 --
+-- Name: import_runs fk_rails_6577568d3e; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.import_runs
+    ADD CONSTRAINT fk_rails_6577568d3e FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id);
+
+
+--
 -- Name: sessions fk_rails_758836b4f0; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1637,6 +1704,14 @@ ALTER TABLE ONLY public.entities
 
 ALTER TABLE ONLY public.solid_queue_batch_executions
     ADD CONSTRAINT fk_rails_7c5e073422 FOREIGN KEY (batch_id) REFERENCES public.solid_queue_batches(id) ON DELETE CASCADE;
+
+
+--
+-- Name: import_runs fk_rails_8125fa0177; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.import_runs
+    ADD CONSTRAINT fk_rails_8125fa0177 FOREIGN KEY (user_id) REFERENCES public.users(id);
 
 
 --
@@ -1814,6 +1889,12 @@ ALTER TABLE public.entities ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.events ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: import_runs; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.import_runs ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: users invitation; Type: POLICY; Schema: public; Owner: -
 --
 
@@ -1833,6 +1914,16 @@ ALTER TABLE public.links ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE public.memberships ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: import_runs owner_access; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY owner_access ON public.import_runs USING (((workspace_id = (NULLIF(current_setting('atlas.workspace'::text, true), ''::text))::uuid) AND (tenant_id = (NULLIF(current_setting('atlas.tenant'::text, true), ''::text))::uuid) AND (user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid) AND (EXISTS ( SELECT
+   FROM (public.memberships m
+     JOIN public.workspaces w ON ((w.id = m.workspace_id)))
+  WHERE ((m.workspace_id = import_runs.workspace_id) AND (m.user_id = import_runs.user_id) AND m.active AND (w.tenant_id = import_runs.tenant_id) AND (NOT m.denied) AND ((m.role)::text = ANY ((ARRAY['analyst'::character varying, 'steward'::character varying])::text[])) AND ((m.expires_at IS NULL) OR (m.expires_at > statement_timestamp())))))));
+
 
 --
 -- Name: artifacts permitted; Type: POLICY; Schema: public; Owner: -

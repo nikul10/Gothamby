@@ -58,6 +58,18 @@ export function Importer({
   refresh: () => void;
   close: () => void;
 }) {
+  type Run = {
+    id: string;
+    status: string;
+    created_at: string;
+    failure?: string;
+    receipt?: Receipt;
+  };
+  const jobs = useQuery({
+    queryKey: ["my-imports"],
+    queryFn: () => api<{ watermark: number; runs: Run[] }>("runs"),
+    refetchInterval: 2500,
+  });
   const [source, setSource] = useState<Record<string, string>>({});
   const [preview, setPreview] = useState<Preview>();
   const [receipt, setReceipt] = useState<Receipt>();
@@ -175,6 +187,23 @@ export function Importer({
           <footer>
             <button onClick={() => setPreview(undefined)}>Back</button>
             <button
+              disabled={busy}
+              onClick={() =>
+                run(async () => {
+                  await api(
+                    "runs",
+                    { ...source, mapping: preview.mapping },
+                    revision,
+                  );
+                  setPreview(undefined);
+                  jobs.refetch();
+                  refresh();
+                })
+              }
+            >
+              Queue import
+            </button>
+            <button
               className="primary"
               disabled={busy}
               onClick={() =>
@@ -200,6 +229,59 @@ export function Importer({
             Use generated CSV, JSON, GeoJSON points or single-sheet XLSX files.
             Maximum 25 MiB.
           </p>
+          {jobs.error && <p role="alert">{jobs.error.message}</p>}
+          {jobs.data?.runs.map((job) => (
+            <div className="pad card flow" key={job.id}>
+              <strong>
+                {new Date(job.created_at).toLocaleString()} · {job.status}
+              </strong>
+              {job.failure && <p>{job.failure}</p>}
+              {job.receipt && (
+                <button
+                  onClick={() => {
+                    setReceipt(job.receipt);
+                    refresh();
+                  }}
+                >
+                  Review result
+                </button>
+              )}
+              {job.failure && (
+                <a
+                  download="rejection.txt"
+                  href={
+                    "data:text/plain;charset=utf-8," +
+                    encodeURIComponent(job.failure)
+                  }
+                >
+                  Download rejection
+                </a>
+              )}
+              {["queued", "rejected"].includes(job.status) && (
+                <div className="row">
+                  {["retry", "cancel"].map((operation) => (
+                    <button
+                      key={operation}
+                      disabled={busy}
+                      onClick={() =>
+                        run(async () => {
+                          await api(
+                            "runs/" + job.id,
+                            { operation },
+                            jobs.data!.watermark,
+                          );
+                          jobs.refetch();
+                          refresh();
+                        })
+                      }
+                    >
+                      {operation === "retry" ? "Retry job" : "Cancel job"}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
           <label className="upload">
             <FileUp />
             Select data file
