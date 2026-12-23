@@ -2,6 +2,11 @@ Rails.application.routes.draw do
   get "/up" => "rails/health#show"
   get "/ready" => "shell#ready"
   scope "/api/v1" do
+    get "/access" => "governance#access"
+    post "/access/:id" => "governance#grant"
+    get "/schema-revisions" => "governance#history"
+    post "/schema-revisions/preview" => "governance#preview"
+    post "/schema-revisions" => "governance#publish"
     post "/session" => "sessions#create"
     delete "/session" => "sessions#destroy"
     get "/me" => "sessions#show"

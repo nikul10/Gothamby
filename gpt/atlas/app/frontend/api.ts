@@ -1,5 +1,8 @@
 export type Space = { id: string; name: string; tenant: string };
 export type Account = {
+  epoch: number;
+  can_export: boolean;
+  user_id: string;
   email: string;
   role: string;
   workspace: string;

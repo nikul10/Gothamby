@@ -806,3 +806,60 @@ details form {
 .bars strong {
   text-align: right;
 }
+.workgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr));
+  gap: 16px;
+  margin: 18px 0;
+  align-items: start;
+}
+.flow,
+fieldset {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  align-content: start;
+}
+.flow > *,
+fieldset > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.flow + .flow,
+.card + .card {
+  margin-top: 16px;
+}
+.workgrid > .card + .card {
+  margin-top: 0;
+}
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+textarea {
+  font: inherit;
+  resize: vertical;
+  border: 1px solid #cdd6e1;
+  padding: 10px;
+  border-radius: 7px;
+  width: 100%;
+}
+nav {
+  overflow: auto;
+  min-height: 0;
+}
+@media (max-width: 767px) {
+  nav {
+    min-width: 0;
+    overflow-x: auto;
+    flex: 1;
+  }
+  nav a {
+    flex-shrink: 0;
+  }
+}

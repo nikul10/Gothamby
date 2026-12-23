@@ -1,10 +1,7 @@
-class RecordsController < ApplicationController
-  before_action :authenticate
-  around_action :in_workspace
-
+class RecordsController < WorkspaceController
   def catalog
     authorize @workspace, :read?
-    render json: { types: %w[warehouse shipment invoice], fields: WarehouseImport::FIELDS }
+    render json: Catalog.current
   end
 
   def index
@@ -69,7 +66,7 @@ class RecordsController < ApplicationController
         raise WarehouseImport::Invalid, "Check search, region and minimum stock"
       end
       saved = Artifact.create!(**@workspace.scope_ids, title: params.require(:title).to_s.strip.first(90),
-        author_id: @member.user_id, kind: "filter", watermark: @workspace.watermark, body: filter)
+        author_id: @member.user_id, private_to: @member.user_id, kind: "filter", watermark: @workspace.watermark, body: filter)
       { id: saved.id }
     end
   end
@@ -93,7 +90,7 @@ class RecordsController < ApplicationController
     ids = record.body.fetch("rows").pluck("id")
     raise Pundit::NotAuthorizedError unless Entity.where(id: ids).count == ids.size
     if request.format.pdf?
-      authorize @workspace, :publish?
+      authorize @workspace, :export?
       send_data ReportPdf.render(record), filename: "atlas-#{record.id}.pdf", type: "application/pdf"
     else
       render json: record.slice(:id, :title, :created_at, :watermark, :body)
@@ -106,17 +103,6 @@ class RecordsController < ApplicationController
   end
 
   private
-
-  def in_workspace
-    @member.within do |ws|
-      @workspace = ws
-      if request.headers["X-Workspace"] != ws.id
-        problem("Workspace changed. Reload this page.", 409)
-      else
-        yield
-      end
-    end
-  end
 
   def input
     source = params.require(:csv)
@@ -131,23 +117,4 @@ class RecordsController < ApplicationController
     WarehouseImport.new(@workspace, input, mapping)
   end
 
-  def write(action)
-    key = request.headers["Idempotency-Key"]
-    return problem("Missing command key", 428) unless key&.match?(/\A[\w-]{1,100}\z/)
-    @workspace.lock!
-    identity = @workspace.scope_ids.merge(actor_id: @member.user_id, command: "#{request.path}:#{key}")
-    digest = Digest::SHA256.hexdigest(request.raw_post)
-    if (previous = Event.find_by(**identity))
-      return problem("Command already used", 409) if previous.fingerprint != digest
-      return render json: { id: previous.resource_id, replay: true }
-    end
-    return problem("Missing revision", 428) unless request.headers["If-Match"]
-    return problem("Data changed. Reload and review.", 409) unless request.headers["If-Match"] == %("#{@workspace.watermark}")
-    result = yield
-    # A new HTTP command can refer to a batch that was already published.
-    return render json: result if action == "batch.published" && result[:added].zero?
-    @workspace.increment!(:watermark)
-    Event.create!(**identity, action: action, resource_id: result[:id], fingerprint: digest, watermark: @workspace.watermark)
-    render json: result, status: :created
-  end
 end

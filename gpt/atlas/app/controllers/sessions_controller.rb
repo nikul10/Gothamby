@@ -4,7 +4,7 @@ class SessionsController < ApplicationController
 
   def create
     user = User.authenticate_by(email: params[:email].to_s.downcase.strip, password: params[:password].to_s)
-    @member = user&.memberships&.where(active: true)&.joins(:workspace)&.order(Arel.sql("workspaces.name DESC"))&.first
+    @member = user&.memberships&.current&.joins(:workspace)&.order(Arel.sql("workspaces.name DESC"))&.first
     return problem("Check email and password", 401) unless @member
     Session.where(id: session[:login]).delete_all if session[:login]
     reset_session
@@ -14,16 +14,16 @@ class SessionsController < ApplicationController
   end
 
   def show
-    spaces = @member.user.memberships.where(active: true).includes(workspace: :tenant).map do |membership|
+    spaces = @member.user.memberships.current.includes(workspace: :tenant).map do |membership|
       ws = membership.workspace
       { id: ws.id, name: ws.name, tenant: ws.tenant.name }
     end
-    render json: { role: @member.role, email: @member.user.email, workspace: @member.workspace_id,
+    render json: { role: @member.role, epoch: @member.epoch, user_id: @member.user_id, can_export: @member.can_export?, email: @member.user.email, workspace: @member.workspace_id,
       workspaces: spaces, csrf: form_authenticity_token }
   end
 
   def switch
-    @member = @member.user.memberships.where(active: true).find_by!(workspace_id: params.require(:workspace))
+    @member = @member.user.memberships.current.find_by!(workspace_id: params.require(:workspace))
     session[:workspace] = @member.workspace_id
     show
   end

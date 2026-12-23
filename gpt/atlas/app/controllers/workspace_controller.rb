@@ -1,0 +1,38 @@
+class WorkspaceController < ApplicationController
+  before_action :authenticate
+  around_action :in_workspace
+
+  private
+
+  def in_workspace
+    @member.within do |ws|
+      @workspace = ws
+      if request.headers["X-Workspace"] != ws.id
+        problem("Workspace changed. Reload this page.", 409)
+      else
+        yield
+      end
+    end
+  end
+
+  def write(action)
+    key = request.headers["Idempotency-Key"]
+    return problem("Missing command key", 428) unless key&.match?(/\A[\w-]{1,100}\z/)
+    @workspace.lock!
+    raise Pundit::NotAuthorizedError unless @member.reload.permitted?
+    identity = @workspace.scope_ids.merge(actor_id: @member.user_id, command: "#{request.path}:#{key}")
+    digest = Digest::SHA256.hexdigest(request.raw_post)
+    if (previous = Event.find_by(**identity))
+      return problem("Command already used", 409) if previous.fingerprint != digest
+      return render json: { id: previous.resource_id, replay: true }
+    end
+    return problem("Missing revision", 428) unless request.headers["If-Match"]
+    return problem("Data changed. Reload and review.", 409) unless request.headers["If-Match"] == %("#{@workspace.watermark}")
+    result = yield
+    # A new HTTP command can refer to a batch that was already published.
+    return render json: result if action == "batch.published" && result[:added].zero?
+    @workspace.increment!(:watermark)
+    Event.create!(**identity, action: action, resource_id: result[:id], fingerprint: digest, watermark: @workspace.watermark)
+    render json: result, status: :created
+  end
+end

@@ -16,6 +16,7 @@ ApplicationRecord.transaction do
         user = User.find_or_create_by!(email: "#{role}@example.invalid") { |u| u.password = credentials.fetch(role) }
         Membership.find_or_create_by!(workspace: ws, user: user) do |m|
           m.role = role
+          m.can_export = %w[analyst publisher].include?(role)
           m.finance = role == "analyst"
         end
       end

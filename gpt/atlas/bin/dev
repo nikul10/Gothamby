@@ -10,6 +10,6 @@ export PORT
 echo "ATLAS on http://127.0.0.1:$PORT"
 npm run build
 trap 'kill "$builder" 2>/dev/null || true; docker compose stop web worker' EXIT
-npm run build -- --watch &
+node_modules/.bin/vite build --watch &
 builder=$!
 docker compose up --abort-on-container-exit web worker

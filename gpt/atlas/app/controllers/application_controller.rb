@@ -15,7 +15,7 @@ class ApplicationController < ActionController::Base
 
   def authenticate
     @login = Session.where(expires_at: Time.current..).find_by(id: session[:login])
-    @member = Membership.find_by(user_id: @login.user_id, workspace_id: session[:workspace], active: true) if @login
+    @member = Membership.current.find_by(user_id: @login.user_id, workspace_id: session[:workspace], active: true) if @login
     problem("Please sign in", 401) unless @member
   end
 

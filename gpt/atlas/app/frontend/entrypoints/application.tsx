@@ -1,3 +1,4 @@
+import { Access, Catalog } from "../governance";
 import { createRoot } from "react-dom/client";
 import { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import {
@@ -186,13 +187,19 @@ function App() {
   });
   if (me.isPending) return <p className="pad">Opening ATLAS…</p>;
   if (me.error || !me.data) return <Login />;
-  return <Workspace key={me.data.workspace} account={me.data} />;
+  return (
+    <Workspace
+      key={me.data.workspace + me.data.user_id + me.data.epoch}
+      account={me.data}
+    />
+  );
 }
 const nav = [
   ["/browse", "Inventory", Boxes],
   ["/graph", "Graph", Network],
   ["/maps", "Map", MapIcon],
   ["/reports", "Reports", FileText],
+  ["/catalog", "Catalog", Layers3],
 ] as const;
 function Workspace({ account }: { account: Account }) {
   const navigate = useNavigate();
@@ -292,17 +299,18 @@ function Workspace({ account }: { account: Account }) {
         <Brand />
         <small>WORKSPACE</small>
         <nav>
-          {nav.map(([href, label, Icon]) => (
-            <Link
-              title={label}
-              key={href}
-              to={href}
-              className={href === "/" + view ? "active" : ""}
-            >
-              <Icon size={18} />
-              <span>{label}</span>
-            </Link>
-          ))}
+          {allowed &&
+            nav.map(([href, label, Icon]) => (
+              <Link
+                title={label}
+                key={href}
+                to={href}
+                className={href === "/" + view ? "active" : ""}
+              >
+                <Icon size={18} />
+                <span>{label}</span>
+              </Link>
+            ))}
         </nav>
         <div className="bottom">
           <div className="user">
@@ -352,9 +360,15 @@ function Workspace({ account }: { account: Account }) {
             </p>
           )}
           {!allowed ? (
-            <p>Evidence access requires an authorized reader role.</p>
+            <Access account={account} />
           ) : !data || failed ? (
             <p>Checking access…</p>
+          ) : view === "catalog" ? (
+            <Catalog
+              account={account}
+              revision={data.watermark}
+              refresh={() => refetch()}
+            />
           ) : view === "reports" || path === "documents" ? (
             <>
               <h1>Published reports</h1>
@@ -378,7 +392,7 @@ function Workspace({ account }: { account: Account }) {
                 <Snapshot
                   workspace={account.workspace}
                   id={id}
-                  canExport={canPublish}
+                  canExport={account.can_export}
                   close={() => navigate("/reports")}
                 />
               )}

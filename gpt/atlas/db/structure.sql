@@ -89,7 +89,9 @@ CREATE TABLE public.artifacts (
     title character varying NOT NULL,
     author_id uuid NOT NULL,
     body jsonb NOT NULL,
-    watermark bigint NOT NULL
+    watermark bigint NOT NULL,
+    stream_id uuid DEFAULT gen_random_uuid() NOT NULL,
+    private_to uuid
 );
 
 ALTER TABLE ONLY public.artifacts FORCE ROW LEVEL SECURITY;
@@ -111,7 +113,10 @@ CREATE TABLE public.batches (
     status character varying DEFAULT 'review'::character varying NOT NULL,
     mapping jsonb NOT NULL,
     warnings jsonb DEFAULT '[]'::jsonb,
-    source text NOT NULL
+    source text NOT NULL,
+    source_format character varying DEFAULT 'csv'::character varying NOT NULL,
+    original bytea,
+    source_digest character varying
 );
 
 ALTER TABLE ONLY public.batches FORCE ROW LEVEL SECURITY;
@@ -138,6 +143,7 @@ CREATE TABLE public.entities (
     inspection date,
     batch_id uuid,
     ordinal integer,
+    group_primary_id uuid,
     CONSTRAINT chk_rails_5d80535087 CHECK ((cartons >= 0))
 );
 
@@ -197,7 +203,11 @@ CREATE TABLE public.memberships (
     workspace_id uuid NOT NULL,
     role character varying NOT NULL,
     finance boolean DEFAULT false NOT NULL,
-    active boolean DEFAULT true NOT NULL
+    active boolean DEFAULT true NOT NULL,
+    epoch bigint DEFAULT 1 NOT NULL,
+    can_export boolean DEFAULT false NOT NULL,
+    expires_at timestamp(6) without time zone,
+    denied boolean DEFAULT false NOT NULL
 );
 
 
@@ -1084,6 +1094,20 @@ CREATE UNIQUE INDEX index_artifacts_on_tenant_id_and_workspace_id_and_id ON publ
 
 
 --
+-- Name: index_artifacts_on_workspace_id_and_kind_and_created_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_artifacts_on_workspace_id_and_kind_and_created_at ON public.artifacts USING btree (workspace_id, kind, created_at);
+
+
+--
+-- Name: index_artifacts_on_workspace_id_and_stream_id_and_revision; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_artifacts_on_workspace_id_and_stream_id_and_revision ON public.artifacts USING btree (workspace_id, stream_id, revision);
+
+
+--
 -- Name: index_batches_on_tenant_id_and_workspace_id_and_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1095,6 +1119,13 @@ CREATE UNIQUE INDEX index_batches_on_tenant_id_and_workspace_id_and_id ON public
 --
 
 CREATE UNIQUE INDEX index_batches_on_workspace_id_and_digest ON public.batches USING btree (workspace_id, digest);
+
+
+--
+-- Name: index_entities_on_group_primary_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_entities_on_group_primary_id ON public.entities USING btree (group_primary_id);
 
 
 --
@@ -1130,6 +1161,13 @@ CREATE UNIQUE INDEX index_events_on_tenant_id_and_workspace_id_and_id ON public.
 --
 
 CREATE UNIQUE INDEX index_events_on_workspace_id_and_actor_id_and_command ON public.events USING btree (workspace_id, actor_id, command);
+
+
+--
+-- Name: index_events_on_workspace_id_and_watermark; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_events_on_workspace_id_and_watermark ON public.events USING btree (workspace_id, watermark);
 
 
 --
@@ -1599,6 +1637,14 @@ ALTER TABLE ONLY public.stock_counts
 
 
 --
+-- Name: entities fk_rails_bad1ecfceb; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.entities
+    ADD CONSTRAINT fk_rails_bad1ecfceb FOREIGN KEY (tenant_id, workspace_id, group_primary_id) REFERENCES public.entities(tenant_id, workspace_id, id);
+
+
+--
 -- Name: solid_queue_batch_executions fk_rails_bc9f981155; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1631,10 +1677,33 @@ ALTER TABLE ONLY public.memberships
 
 
 --
+-- Name: memberships admin_edit; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY admin_edit ON public.memberships FOR UPDATE USING (((workspace_id = (NULLIF(current_setting('atlas.workspace'::text, true), ''::text))::uuid) AND (user_id <> (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid) AND (current_setting('atlas.manage'::text, true) = 'yes'::text)));
+
+
+--
+-- Name: events admin_log; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY admin_log ON public.events USING (((workspace_id = (NULLIF(current_setting('atlas.workspace'::text, true), ''::text))::uuid) AND (tenant_id = (NULLIF(current_setting('atlas.tenant'::text, true), ''::text))::uuid) AND (EXISTS ( SELECT
+   FROM public.memberships m
+  WHERE ((m.workspace_id = events.workspace_id) AND (m.user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid) AND m.active AND ((m.role)::text = 'administrator'::text) AND (events.actor_id = m.user_id))))));
+
+
+--
 -- Name: artifacts; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
 ALTER TABLE public.artifacts ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: memberships authentication; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY authentication ON public.memberships FOR SELECT USING (true);
+
 
 --
 -- Name: batches; Type: ROW SECURITY; Schema: public; Owner: -
@@ -1659,6 +1728,12 @@ ALTER TABLE public.events ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE public.links ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: memberships; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.memberships ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: artifacts permitted; Type: POLICY; Schema: public; Owner: -
@@ -1716,10 +1791,62 @@ CREATE POLICY permitted ON public.links USING (((tenant_id = (NULLIF(current_set
 
 
 --
+-- Name: artifacts personal; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY personal ON public.artifacts AS RESTRICTIVE USING (((private_to IS NULL) OR (private_to = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid)));
+
+
+--
 -- Name: stock_counts; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
 ALTER TABLE public.stock_counts ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: artifacts valid_member; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY valid_member ON public.artifacts AS RESTRICTIVE USING ((EXISTS ( SELECT
+   FROM public.memberships m
+  WHERE ((m.workspace_id = artifacts.workspace_id) AND (m.user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid) AND m.active AND (NOT m.denied) AND ((m.expires_at IS NULL) OR (m.expires_at > statement_timestamp()))))));
+
+
+--
+-- Name: batches valid_member; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY valid_member ON public.batches AS RESTRICTIVE USING ((EXISTS ( SELECT
+   FROM public.memberships m
+  WHERE ((m.workspace_id = batches.workspace_id) AND (m.user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid) AND m.active AND (NOT m.denied) AND ((m.expires_at IS NULL) OR (m.expires_at > statement_timestamp()))))));
+
+
+--
+-- Name: entities valid_member; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY valid_member ON public.entities AS RESTRICTIVE USING ((EXISTS ( SELECT
+   FROM public.memberships m
+  WHERE ((m.workspace_id = entities.workspace_id) AND (m.user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid) AND m.active AND (NOT m.denied) AND ((m.expires_at IS NULL) OR (m.expires_at > statement_timestamp()))))));
+
+
+--
+-- Name: events valid_member; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY valid_member ON public.events AS RESTRICTIVE USING ((EXISTS ( SELECT
+   FROM public.memberships m
+  WHERE ((m.workspace_id = events.workspace_id) AND (m.user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid) AND m.active AND (NOT m.denied) AND ((m.expires_at IS NULL) OR (m.expires_at > statement_timestamp()))))));
+
+
+--
+-- Name: links valid_member; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY valid_member ON public.links AS RESTRICTIVE USING ((EXISTS ( SELECT
+   FROM public.memberships m
+  WHERE ((m.workspace_id = links.workspace_id) AND (m.user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid) AND m.active AND (NOT m.denied) AND ((m.expires_at IS NULL) OR (m.expires_at > statement_timestamp()))))));
+
 
 --
 -- Name: stock_counts visible_source; Type: POLICY; Schema: public; Owner: -
@@ -1765,9 +1892,7 @@ CREATE POLICY writer_insert ON public.entities AS RESTRICTIVE FOR INSERT WITH CH
 -- Name: events writer_insert; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY writer_insert ON public.events AS RESTRICTIVE FOR INSERT WITH CHECK ((EXISTS ( SELECT 1
-   FROM public.memberships m
-  WHERE ((m.workspace_id = events.workspace_id) AND m.active AND (m.user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid) AND ((m.role)::text = ANY ((ARRAY['analyst'::character varying, 'steward'::character varying, 'publisher'::character varying])::text[]))))));
+CREATE POLICY writer_insert ON public.events AS RESTRICTIVE FOR INSERT WITH CHECK ((actor_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid));
 
 
 --
