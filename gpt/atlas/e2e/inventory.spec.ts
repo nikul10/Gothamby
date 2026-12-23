@@ -9,7 +9,14 @@ async function login(page: Page, role: string) {
     .getByLabel("Password")
     .fill(JSON.parse(readFileSync("tmp/demo-test.json", "utf8"))[role]);
   await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Command center" }),
+  ).toBeVisible();
   await expect(page.getByText("2,100", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Inventory", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Warehouse inventory" }),
+  ).toBeVisible();
 }
 async function sandbox(page: Page) {
   await page

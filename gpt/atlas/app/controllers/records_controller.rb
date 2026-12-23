@@ -1,4 +1,9 @@
 class RecordsController < WorkspaceController
+  def briefing
+    authorize @workspace, :read?
+    render json: Briefing.new(@member).call
+  end
+
   def catalog
     authorize @workspace, :read?
     render json: Catalog.current

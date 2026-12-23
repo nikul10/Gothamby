@@ -1,3 +1,4 @@
+import { Command, Finder, useBrief } from "../command";
 import { Tools } from "../tools";
 import { Access, Catalog } from "../governance";
 import { createRoot } from "react-dom/client";
@@ -22,6 +23,19 @@ import {
   Link,
 } from "react-router-dom";
 import {
+  LayoutDashboard,
+  Inbox,
+  MessagesSquare,
+  ScanSearch,
+  BookOpen,
+  Presentation,
+  Film,
+  GitMerge,
+  Sun,
+  Moon,
+  Bell,
+  Menu,
+  X,
   Bookmark,
   ArrowRight,
   Boxes,
@@ -60,6 +74,7 @@ import { Modal, Importer, Publish, Profile, Snapshot } from "../panels";
 import { MapView, NetworkView } from "../visuals";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "../style.css";
+import "../workspace.css";
 
 const client = new QueryClient({
   defaultOptions: {
@@ -158,7 +173,7 @@ function Login() {
                 setBusy(false);
                 setMode("activate");
               } else
-                location.replace(mode === "session" ? "/browse" : "/sign-in");
+                location.replace(mode === "session" ? "/home" : "/sign-in");
             } catch (e) {
               setError((e as Error).message);
               setBusy(false);
@@ -252,17 +267,42 @@ function App() {
   );
 }
 const nav = [
+  ["/home", "Command center", LayoutDashboard, "Workspace"],
   ["/browse", "Inventory", Boxes],
   ["/graph", "Graph", Network],
   ["/maps", "Map", MapIcon],
+  ["/explore", "Explore", ChartColumn],
+  ["/lookup", "Source lookup", ScanSearch],
+  ["/inbox", "Inbox", Inbox, "Operations"],
+  ["/cases", "Cases", BriefcaseBusiness],
+  ["/chat", "Discussion", MessagesSquare],
+  ["/tools/dossier", "Documents", BookOpen],
+  ["/slides", "Slides", Presentation],
   ["/reports", "Reports", FileText],
+  ["/media", "Media", Film],
+  ["/imports", "Imports", Upload, "Data"],
   ["/catalog", "Catalog", Layers3],
-  ["/tools", "Analysis", ChartColumn],
+  ["/resolve", "Resolve", GitMerge],
 ] as const;
+const toolRoutes: Record<string, string> = {
+  explore: "explore",
+  lookup: "lookup",
+  chat: "message",
+  inbox: "watch",
+  media: "media",
+  slides: "deck",
+  cases: "case",
+  resolve: "resolve",
+};
 function Workspace({ account }: { account: Account }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [path, id] = pathname.slice(1).split("/");
+  const [light, setLight] = useState(
+    () => localStorage.getItem("atlas-tone") === "light",
+  );
+  const [menu, setMenu] = useState(false);
+  const [recent, remember] = useState<string[]>([]);
   const [collapsed, collapse] = useState(false);
   const [search, searchFor] = useState("");
   const [region, filter] = useState("");
@@ -290,6 +330,7 @@ function Workspace({ account }: { account: Account }) {
   const {
     data,
     error: failed,
+    dataUpdatedAt,
     refetch,
   } = useQuery({
     queryKey: ["data", account.workspace],
@@ -297,6 +338,7 @@ function Workspace({ account }: { account: Account }) {
     enabled: allowed,
     refetchInterval: 15000,
   });
+  const brief = useBrief(account, allowed ? data?.watermark : undefined);
   const current = account.workspaces.find((w) => w.id === account.workspace)!;
   const [share, showShare] = useState("");
   const shared = useQuery({
@@ -327,19 +369,41 @@ function Workspace({ account }: { account: Account }) {
     [rows],
   );
   const open = useCallback(
-    (id: string) =>
+    (id: string) => {
+      remember((list) => [id, ...list.filter((x) => x !== id)].slice(0, 5));
       navigate("/objects/" + id, {
         state: {
           from: location.pathname.startsWith("/objects/")
-            ? "/browse"
+            ? history.state?.usr?.from || "/browse"
             : location.pathname,
         },
-      }),
+      });
+    },
     [navigate],
   );
   const state = useLocation().state;
   const view =
-    path === "objects" ? state?.from?.split("/")[1] || "browse" : path;
+    path === "objects"
+      ? state?.from?.split("/")[1] || "browse"
+      : path || "home";
+  const tool =
+    view === "tools"
+      ? path === "objects"
+        ? state?.from?.split("/")[2]
+        : id
+      : toolRoutes[view];
+  const currentPath =
+    view === "tools"
+      ? tool === "dossier"
+        ? "/tools/dossier"
+        : "/" +
+          (Object.keys(toolRoutes).find((k) => toolRoutes[k] === tool) ||
+            "explore")
+      : "/" + view;
+  useEffect(() => {
+    if (path === "imports" && canImport && data && !modal) launch("import");
+  }, [path, canImport, data?.watermark]);
+
   useEffect(() => {
     function focus(e: KeyboardEvent) {
       if (
@@ -348,12 +412,13 @@ function Workspace({ account }: { account: Account }) {
         !document.querySelector("dialog")
       ) {
         e.preventDefault();
-        input.current?.focus();
+        if (input.current) input.current.focus();
+        else if (allowed && data) setModal("finder");
       }
     }
     window.addEventListener("keydown", focus);
     return () => window.removeEventListener("keydown", focus);
-  }, []);
+  }, [allowed, data]);
   function reset() {
     select([]);
     searchFor("");
@@ -370,23 +435,62 @@ function Workspace({ account }: { account: Account }) {
     }
   }
   return (
-    <div className={"layout " + (collapsed ? "compact" : "")}>
+    <div
+      className={
+        "layout " +
+        (light ? "light " : "night ") +
+        (menu ? "menu-open " : "") +
+        (collapsed ? "compact" : "")
+      }
+      onKeyDown={(e) => {
+        if (e.key === "Escape") setMenu(false);
+      }}
+    >
+      {menu && (
+        <button
+          className="scrim"
+          aria-label="Close menu"
+          onClick={() => setMenu(false)}
+        />
+      )}
       <aside>
         <Brand />
-        <small>WORKSPACE</small>
-        <nav>
+        <nav aria-label="Main navigation">
           {allowed &&
-            nav.map(([href, label, Icon]) => (
-              <Link
-                title={label}
-                key={href}
-                to={href}
-                className={href === "/" + view ? "active" : ""}
-              >
-                <Icon size={18} />
-                <span>{label}</span>
-              </Link>
-            ))}
+            nav.map(([href, label, Icon, section]) =>
+              (href === "/imports" && !canImport) ||
+              (href === "/resolve" && account.role !== "steward") ? null : (
+                <div key={href}>
+                  {section && <small>{section}</small>}
+                  <Link
+                    title={label}
+                    aria-label={label}
+                    to={href}
+                    onClick={() => setMenu(false)}
+                    aria-current={currentPath === href ? "page" : undefined}
+                    className={currentPath === href ? "active" : ""}
+                  >
+                    <Icon size={17} />
+                    <span>{label}</span>
+                    {href === "/inbox" && !!brief.data?.unread && (
+                      <span className="count right">{brief.data.unread}</span>
+                    )}
+                  </Link>
+                </div>
+              ),
+            )}
+          {!allowed && (
+            <Link
+              to={account.role === "auditor" ? "/audit" : "/admin/access"}
+              className="active"
+              onClick={() => setMenu(false)}
+            >
+              <ShieldCheck size={18} />
+              <span>
+                {account.role === "auditor" ? "Audit" : "Administration"}
+              </span>
+            </Link>
+          )}
         </nav>
         <div className="bottom">
           <div className="user">
@@ -405,6 +509,15 @@ function Workspace({ account }: { account: Account }) {
       <main>
         <header className="bar row">
           <button
+            title="Menu"
+            className="mobile-menu"
+            aria-expanded={menu}
+            onClick={() => setMenu(!menu)}
+          >
+            {menu ? <X size={18} /> : <Menu size={18} />}
+          </button>
+          <button
+            className="rail-button"
             title="Toggle navigation"
             onClick={() => collapse(!collapsed)}
           >
@@ -423,10 +536,37 @@ function Workspace({ account }: { account: Account }) {
               </option>
             ))}
           </select>
-          <small className="status">
+          {allowed && data && !failed && (
+            <button
+              className="omni"
+              aria-label="Find a record"
+              onClick={() => setModal("finder")}
+            >
+              <Search size={16} />
+              <span>Search workspace</span>
+              <kbd>⌘ K</kbd>
+            </button>
+          )}
+          <small className={"status" + (failed ? " offline" : "")}>
             <i />
-            {failed ? "Disconnected" : "Local workspace"}
+            {failed ? "Disconnected" : "Connected"}
           </small>
+          <button
+            title={light ? "Dark mode" : "Light mode"}
+            onClick={() => {
+              setLight(!light);
+              localStorage.setItem("atlas-tone", light ? "dark" : "light");
+            }}
+          >
+            {light ? <Moon size={17} /> : <Sun size={17} />}
+          </button>
+          {allowed && (
+            <Link className="bell" aria-label="Open notifications" to="/inbox">
+              <Bell size={17} />
+              {!!brief.data?.unread && <i />}
+            </Link>
+          )}
+          <span className="avatar">{account.role.charAt(0).toUpperCase()}</span>
         </header>
         <div className="page">
           {(error || failed) && (
@@ -439,15 +579,35 @@ function Workspace({ account }: { account: Account }) {
             <Access account={account} />
           ) : !data || failed ? (
             <p>Checking access…</p>
-          ) : view === "tools" ? (
+          ) : view === "home" || view === "sign-in" ? (
+            <Command
+              account={account}
+              data={data}
+              open={open}
+              brief={brief.data}
+              error={brief.error?.message}
+              updated={dataUpdatedAt}
+              refresh={() => {
+                refetch();
+                brief.refetch();
+              }}
+              retry={brief.refetch}
+              recent={recent}
+              go={(to, region) => {
+                reset();
+                if (region) filter(region);
+                navigate(to);
+              }}
+            />
+          ) : view === "tools" || tool ? (
             <Tools
-              key={id}
-              tool={id}
+              key={tool}
+              tool={tool}
               account={account}
               revision={data.watermark}
               refresh={() => refetch()}
             />
-          ) : view === "catalog" ? (
+          ) : view === "catalog" || pathname === "/admin/catalog" ? (
             <Catalog
               account={account}
               revision={data.watermark}
@@ -485,8 +645,13 @@ function Workspace({ account }: { account: Account }) {
             <>
               <div className="row spread wrap heading">
                 <div>
-                  <small className="eyebrow">OPERATIONS / INVENTORY</small>
-                  <h1>Warehouse inventory</h1>
+                  <h1>
+                    {view === "graph"
+                      ? "Relationship graph"
+                      : view === "maps"
+                        ? "Warehouse map"
+                        : "Warehouse inventory"}
+                  </h1>
                 </div>
                 <div className="row wrap">
                   {canImport && (
@@ -768,31 +933,6 @@ function Workspace({ account }: { account: Account }) {
                   · {number(total(visible))} cartons
                 </div>
               </section>
-              {path === "objects" && id && (
-                <Profile
-                  key={id}
-                  contribute={canImport}
-                  steward={account.role === "steward"}
-                  refresh={() => refetch()}
-                  id={id}
-                  data={data}
-                  open={open}
-                  close={() => navigate("/" + view)}
-                />
-              )}
-              {modal === "import" && (
-                <Importer
-                  steward={account.role === "steward"}
-                  revision={revision}
-                  refresh={() => {
-                    reset();
-                    refetch().then((result) => {
-                      if (result.data) setRevision(result.data.watermark);
-                    });
-                  }}
-                  close={() => setModal("")}
-                />
-              )}
               {modal === "save" && (
                 <Modal title="Save live filter" close={() => setModal("")}>
                   <form
@@ -851,6 +991,42 @@ function Workspace({ account }: { account: Account }) {
                     navigate("/documents/" + id);
                   }}
                 />
+              )}
+            </>
+          )}
+          {data && !failed && allowed && (
+            <>
+              {" "}
+              {path === "objects" && id && (
+                <Profile
+                  key={id}
+                  contribute={canImport}
+                  steward={account.role === "steward"}
+                  refresh={() => refetch()}
+                  id={id}
+                  data={data}
+                  open={open}
+                  close={() => navigate(state?.from || "/browse")}
+                />
+              )}
+              {modal === "import" && (
+                <Importer
+                  steward={account.role === "steward"}
+                  revision={revision}
+                  refresh={() => {
+                    reset();
+                    refetch().then((result) => {
+                      if (result.data) setRevision(result.data.watermark);
+                    });
+                  }}
+                  close={() => {
+                    setModal("");
+                    if (path === "imports") navigate("/browse");
+                  }}
+                />
+              )}
+              {modal === "finder" && (
+                <Finder data={data} close={() => setModal("")} open={open} />
               )}
             </>
           )}

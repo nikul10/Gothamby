@@ -1,6 +1,21 @@
 require_relative "test_helper"
 
 class AnalysisTest < ActiveSupport::TestCase
+  test "T01 T02 T19 command center counts visible data and shows only actionable reviews" do
+    %w[reader analyst steward].each do |role|
+      viewer = member(role)
+      viewer.within do
+        brief = Briefing.new(viewer).call
+        assert_equal 20, brief[:warehouses]
+        assert_equal 2100, brief[:cartons]
+        assert_equal 18, brief[:mapped]
+        assert_equal role == "analyst" ? 3 : 2, brief[:invoices]
+        assert_equal role == "steward" ? 4 : 3, brief[:pending].size
+        assert brief[:imported]
+      end
+    end
+  end
+
   test "04 approved pair, combined note, independent edit and assigned split" do
     reviewer = member("steward")
     reviewer.within do
