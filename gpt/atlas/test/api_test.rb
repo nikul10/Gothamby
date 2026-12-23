@@ -81,6 +81,27 @@ class ApiTest < ActionDispatch::IntegrationTest
     assert_equal 0, response.parsed_body.fetch("watermark")
   end
 
+  test "T08 T13 T18 scenario 08 revocation blocks active session and byte ranges" do
+    sign_in("reader")
+    reader = member("reader")
+    admin = member("administrator")
+    headers = @headers.merge("Range" => "bytes=0-5")
+    if MediaSample.original.file?
+      get "/api/v1/media", headers: headers
+      assert_response :partial_content
+    end
+    admin.within do
+      Membership.connection.execute("SELECT set_config('atlas.manage', 'yes', true)")
+      reader.update!(denied: true)
+      %w[objects studio media visuals/annotation].each do |path|
+        get "/api/v1/#{path}", headers: headers, as: :json
+        assert_response :unauthorized
+        assert_includes response.headers["Cache-Control"], "no-store"
+      end
+      raise ActiveRecord::Rollback
+    end
+  end
+
   test "T18 authorized byte ranges, bounded clips and reader export denial" do
     skip "Generate training media with bin/media" unless MediaSample.original.file?
     sign_in("analyst")

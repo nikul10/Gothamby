@@ -1,6 +1,13 @@
 class StudioController < WorkspaceController
   TYPES = %w[dossier deck message branch comment watch alert case annotation layout clip hold].freeze
 
+  def visuals
+    authorize @workspace, :read?
+    kind = params[:kind]
+    raise ActiveRecord::RecordNotFound unless %w[layout annotation].include?(kind)
+    render json: Artifact.where(kind: kind).order(created_at: :desc).limit(100).filter_map { |item| present(item) }
+  end
+
   def index
     authorize @workspace, :read?
     WatchDelivery.new(@member).reconcile if policy(@workspace).import? || policy(@workspace).publish?
@@ -19,6 +26,7 @@ class StudioController < WorkspaceController
     kind = params.require(:kind)
     write("studio.created") do
       item = case kind
+      when "layout" then GraphLayout.save!(@member, title, warehouse, params.require(:positions), params[:expanded] == true)
       when "case" then CaseReview.new(@member).start(title, warehouse)
       when "watch" then WatchDelivery.new(@member).save(title: title, minimum: params[:minimum], status: "enabled")
       when "message", "annotation"
@@ -64,7 +72,7 @@ class StudioController < WorkspaceController
   def present(item)
     body = item.body.except("baseline")
     return if item.kind == "alert" && body["epoch"] != @member.epoch
-    ids = [ body["source"], *body.fetch("scenes", []).map { |s| s.dig("record", "id") } ].compact.uniq
+    ids = [ body["source"], *body.fetch("positions", []).pluck("id"), *body.fetch("scenes", []).map { |s| s.dig("record", "id") } ].compact.uniq
     return if ids.any? && Entity.where(id: ids).count != ids.size
     item.snapshot.merge("body" => body)
   end

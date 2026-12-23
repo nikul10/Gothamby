@@ -943,3 +943,6 @@ nav {
     break-inside: avoid;
   }
 }
+.canvas .pin {
+  opacity: var(--marker-opacity, 1);
+}

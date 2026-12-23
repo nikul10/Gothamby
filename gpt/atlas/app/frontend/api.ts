@@ -111,3 +111,16 @@ export async function api<T>(
     throw new Error(data?.error?.message || "Unable to load data. Try again.");
   return data;
 }
+
+// Each intent invalidates pending selections, including local table edits.
+export function selectionGate() {
+  let version = 0;
+  return (commit: (ids: string[]) => void) => {
+    const request = ++version;
+    return (ids: string[]) => {
+      if (request !== version) return;
+      ++version;
+      commit([...new Set(ids)]);
+    };
+  };
+}

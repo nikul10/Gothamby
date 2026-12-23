@@ -244,7 +244,7 @@ function Cases(ctx: Detail) {
 }
 function Slides(ctx: Detail) {
   const { scenes, active } = ctx.item.body;
-  const [local, detach] = useState<string>();
+  const [local, detach] = useState<string | undefined>(() => scenes[0]?.id);
   const scene = scenes.find((s) => s.id === local) || scenes[active];
   return (
     <>
@@ -267,7 +267,7 @@ function Slides(ctx: Detail) {
               aria-pressed={!local}
               onClick={() => detach(local ? undefined : scene.id)}
             >
-              {local ? "Rejoin presenter" : "Following presenter · detach"}
+              {local ? "Follow presenter" : "Following presenter · detach"}
             </button>
             {scenes.map((s, i) => (
               <button

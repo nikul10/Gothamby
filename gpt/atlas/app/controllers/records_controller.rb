@@ -150,5 +150,4 @@ class RecordsController < WorkspaceController
     file = InputFile.new(params[:file], params[:format_name]) if params[:file]
     WarehouseImport.new(@workspace, file ? file.csv : input, mapping, file: file)
   end
-
 end

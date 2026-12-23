@@ -42,6 +42,7 @@ import {
   number,
   total,
   selectRows,
+  selectionGate,
   type Account,
   type Dataset,
   type Item,
@@ -258,7 +259,10 @@ function Workspace({ account }: { account: Account }) {
   const [region, filter] = useState("");
   const [minimum, setMinimum] = useState("");
   const [sort, order] = useState(0);
-  const [selection, select] = useState<string[]>([]);
+  const [selection, commitSelection] = useState<string[]>([]);
+  const begin = useMemo(selectionGate, []);
+  const select = (ids: string[]) => begin(commitSelection)(ids);
+  const start = () => begin(commitSelection);
   const [modal, setModal] = useState("");
   const [failure, setFailure] = useState("");
   const [revision, setRevision] = useState(0);
@@ -605,10 +609,22 @@ function Workspace({ account }: { account: Account }) {
                     rows={visible}
                     objects={data.objects}
                     links={data.links}
+                    revision={data.watermark}
+                    edit={canPublish}
+                    refresh={refetch}
+                    select={select}
                     open={open}
                   />
                 ) : view === "maps" ? (
-                  <MapView rows={visible} open={open} />
+                  <MapView
+                    rows={visible}
+                    open={open}
+                    revision={data.watermark}
+                    edit={canPublish}
+                    refresh={refetch}
+                    select={select}
+                    start={start}
+                  />
                 ) : (
                   <div className="scroll">
                     <table>

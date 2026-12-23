@@ -31,3 +31,15 @@ it("uses an inclusive minimum and matches codes without case sensitivity", () =>
   ]);
   expect(selectRows(objects, "w07", "", "")[0].cartons).toBe(70);
 });
+
+import { selectionGate } from "./api";
+it("16 preserves the latest cross-view selection under stale and duplicate replies", () => {
+  const begin = selectionGate();
+  const updates: string[][] = [];
+  const old = begin((ids) => updates.push(ids));
+  const next = begin((ids) => updates.push(ids));
+  next(["W03", "W03"]);
+  old(["W02"]);
+  next(["W04"]);
+  expect(updates).toEqual([["W03"]]);
+});

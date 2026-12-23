@@ -193,3 +193,56 @@ test("Review, annotate, split and keep document publication separate from its so
   await expect(analyst.getByText(/East depot.*500/)).toBeVisible();
   await analyst.close();
 });
+
+test("T07 T08 remember a private network and pin an observation", async ({
+  page,
+}) => {
+  await login(page, "analyst");
+  await sandbox(page);
+  await page.getByRole("link", { name: "Graph" }).first().click();
+  await page.getByText("Expand shipment").click();
+  await expect(page.locator(".canvas canvas").first()).toBeVisible();
+  await page.getByLabel("Layout name").fill("Inbound paths");
+  await page.getByText("Save layout").click();
+  await expect(page.getByText("Restore Inbound paths")).toBeVisible();
+  await page.reload();
+  await page.getByText("Restore Inbound paths").click();
+  await expect(page.getByText(/I03.*invoice/)).toBeVisible();
+  await page.getByRole("link", { name: "Map" }).first().click();
+  await page.getByText("Add note").first().click();
+  await page.getByLabel("Map note W01").fill("Inspect ramp");
+  await page.getByText("Pin note").first().click();
+  await expect(page.getByText(/v\d+ · Inspect ramp/)).toBeVisible();
+});
+
+test("T17 T22 T23 local evidence survives a timeout and reconnect", async ({
+  page,
+}) => {
+  await login(page, "analyst");
+  await page.goto("/tools/lookup");
+  await page.getByLabel("Simulate training source timeout").check();
+  await page.getByText("Search sources").click();
+  await expect(
+    page.getByText("Training source timed out. Local results only."),
+  ).toBeVisible();
+  await expect(page.getByText(/Depot 01 has 10 cartons/)).toBeVisible();
+  await page.getByText("Build manifest").click();
+  await page.getByText("Check reconnect").click();
+  await expect(page.getByText("20 checked · 0 conflicts")).toBeVisible();
+});
+
+test("T18 annotate and download only the selected segment", async ({
+  page,
+}) => {
+  await login(page, "analyst");
+  await sandbox(page);
+  await page.goto("/tools/media");
+  await page.getByLabel("Observation").fill("Check frame");
+  await page.getByText("Save segment").click();
+  await expect(
+    page.getByRole("heading", { name: "Check frame" }),
+  ).toBeVisible();
+  const result = page.waitForEvent("download");
+  await page.getByText("Download segment").click();
+  expect((await result).suggestedFilename()).toEqual("segment.mp4");
+});
