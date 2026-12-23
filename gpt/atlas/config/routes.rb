@@ -2,6 +2,7 @@ Rails.application.routes.draw do
   get "/up" => "rails/health#show"
   get "/ready" => "shell#ready"
   scope "/api/v1" do
+    get "/exports/:id" => "records#export"
     post "/imports/validate" => "records#validate_rows"
     get "/mappings" => "records#mappings"
     post "/mappings" => "records#save_mapping"

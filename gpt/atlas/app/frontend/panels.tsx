@@ -1,3 +1,4 @@
+import { HtmlExport } from "./export";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Operation } from "./tools";
 import { useQuery } from "@tanstack/react-query";
@@ -372,7 +373,8 @@ export function Importer({
                 <p role="status">
                   {validation.added} new · {validation.corrected} corrections ·{" "}
                   {validation.unchanged} unchanged ·{" "}
-                  {validation.warnings.length} warnings
+                  {validation.warnings.length} warning
+                  {validation.warnings.length === 1 ? "" : "s"}
                 </p>
                 <RejectList rows={validation.rejects} />
                 {validation.warnings.slice(0, 10).map((w) => (
@@ -906,6 +908,7 @@ export function Snapshot({
           </table>
           {canExport && (
             <footer>
+              <HtmlExport workspace={workspace} id={id} />
               <button onClick={download}>
                 <Download size={16} />
                 Download PDF

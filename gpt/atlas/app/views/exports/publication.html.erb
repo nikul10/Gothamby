@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= artifact.title %> · ATLAS</title>
+  <style>
+    body{margin:auto;padding:4vw;max-width:70rem;color:#152335;background:white;font:1rem/1.55 system-ui;overflow-wrap:anywhere}
+    header{border-bottom:2px solid #215ac2}small,footer{color:#435571}h1,h2{line-height:1.25}
+    header b{color:#164d9f;letter-spacing:.17em}table{width:100%;border-collapse:collapse}
+    th,td{padding:.6rem;text-align:left;border-bottom:1px solid #bbc7d6;vertical-align:top}
+    caption{text-align:left;font-weight:700;padding-block:1rem}section{break-inside:avoid;border-top:1px solid #abc;margin-top:2rem}
+    p{white-space:pre-wrap}tr{break-inside:avoid}footer{margin-top:2rem}
+    @media print{section{break-before:page}body{padding:0}thead{display:table-header-group}}
+  </style>
+</head>
+<body>
+<header>
+  <b>ATLAS / <%= artifact.kind.upcase %></b>
+  <h1><%= artifact.title %></h1>
+  <p>Workspace readers · Revision <%= artifact.revision %> · Workspace change <%= artifact.watermark %></p>
+  <p>Published <%= artifact.body["published_at"] || artifact.created_at.utc.iso8601 %> · Exported <%= Time.current.utc.iso8601 %></p>
+</header>
+<main>
+  <% if artifact.body["text"] %><p><%= artifact.body["text"] %></p><% end %>
+  <table>
+    <caption>Frozen inventory · <%= rows.size %> sites · <%= rows.sum { |row| row["cartons"] } %> cartons</caption>
+    <thead><tr><th scope="col">Site</th><th scope="col">Region</th><th scope="col">Cartons</th><th scope="col">Source and revision</th></tr></thead>
+    <tbody>
+    <% rows.each do |row| %>
+      <tr><th scope="row"><%= row["code"] %> · <%= row["name"] %></th><td><%= row["region"].presence || "Unknown" %></td><td><%= row["cartons"] %></td><td><%= row["id"] %> · v<%= row["revision"] %></td></tr>
+    <% end %>
+    </tbody>
+  </table>
+  <% scenes.each_with_index do |scene, index| %>
+    <% record = scene.fetch("record") %>
+    <section>
+      <h2>Scene <%= index + 1 %> · <%= record["code"] %> · <%= record["name"] %></h2>
+      <p><%= scene["text"] %></p>
+      <p><strong><%= record["cartons"] %> cartons</strong> · <%= record["region"] %></p>
+      <p>Longitude, latitude in degrees · <%= record["point"]&.join(", ") || "Unplotted" %></p>
+      <p><%= scene["projection"] %> · <%= scene["style"] %> · Zoom <%= scene["zoom"] %> · Bounds <%= scene["bounds"]&.join(", ") %></p>
+      <small>Captured <%= scene["time"] %> · Source <%= record["id"] %> · v<%= record["revision"] %></small>
+    </section>
+  <% end %>
+</main>
+<footer>Source publication <%= artifact.id %> · This file contains a fixed copy of the reviewed data.</footer>
+</body>
+</html>

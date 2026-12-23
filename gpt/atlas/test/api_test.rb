@@ -13,6 +13,33 @@ class ApiTest < ActionDispatch::IntegrationTest
     @headers = { "X-CSRF-Token" => response.parsed_body["csrf"], "X-Workspace" => response.parsed_body["workspace"] }
   end
 
+  test "T09 T15 export only a reviewed revision with escaped scene content and current access" do
+    sign_in("analyst")
+    author = member
+    author.within do
+      site = Entity.find_by!(code: "W01")
+      service = Publication.new(author)
+      draft = service.capture("<b>Summary</b>", "Depot", site, "deck")
+      get "/api/v1/exports/#{draft.id}", headers: @headers
+      assert_response :forbidden
+      deck = service.revise(draft, "slide", "warehouse" => site.id, "text" => "<script>bad()</script> 北")
+      pending = service.revise(deck, "submit", {})
+      reviewer = member("publisher")
+      published = reviewer.within { Publication.new(reviewer).revise(pending, "publish", {}) }
+      get "/api/v1/exports/#{published.id}", headers: @headers
+      assert_response :success
+      assert_includes response.headers["Content-Disposition"], "attachment"
+      doc = Nokogiri::HTML5(response.body.force_encoding("UTF-8"))
+      assert_empty doc.css("script, img, iframe")
+      assert_includes doc.at_css("section").text, "<script>bad()</script> 北"
+      assert_includes doc.at_css("table").text, "W01"
+      author.within { service.revise(published, "edit", "text" => "another draft") }
+      get "/api/v1/exports/#{published.id}", headers: @headers
+      assert_response :not_found
+      raise ActiveRecord::Rollback
+    end
+  end
+
   test "T19 operations require an administrator" do
     sign_in("reader")
     get "/api/v1/operations", headers: @headers, as: :json

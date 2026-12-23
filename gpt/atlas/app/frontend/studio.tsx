@@ -1,3 +1,4 @@
+import { HtmlExport } from "./export";
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -391,6 +392,9 @@ function Document(ctx: Detail) {
           Source · {doc.snapshot?.code} · v{doc.snapshot?.revision} ·{" "}
           {doc.snapshot?.cartons} cartons
         </small>
+        {ctx.account.can_export && doc.state === "published" && (
+          <HtmlExport workspace={ctx.account.workspace} id={item.id} />
+        )}
         <button onClick={() => window.print()}>Print view</button>
       </div>
       <p className="prose">{doc.text}</p>

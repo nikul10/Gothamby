@@ -191,6 +191,23 @@ class RecordsController < WorkspaceController
     end
   end
 
+  def export
+    authorize @workspace, :export?
+    artifact = Artifact.where(kind: %w[report deck dossier], finance: false).heads.find(params[:id])
+    unless artifact.kind == "report" || artifact.body["state"] == "published"
+      raise Pundit::NotAuthorizedError
+    end
+    rows = artifact.kind == "report" ? artifact.body.fetch("rows") : [ artifact.body.fetch("snapshot") ]
+    scenes = artifact.body.fetch("scenes", [])
+    ids = (rows.pluck("id") + scenes.map { |s| s.dig("record", "id") }).uniq
+    authorize_after_render!(ids)
+    html = render_to_string(template: "exports/publication", layout: false, formats: [ :html ],
+      locals: { artifact: artifact, rows: rows, scenes: scenes })
+    authorize_after_render!(ids)
+    raise Pundit::NotAuthorizedError unless Artifact.where(stream_id: artifact.stream_id).heads.exists?(id: artifact.id)
+    send_data html, filename: "atlas-#{artifact.id}.html", type: "text/html; charset=utf-8", disposition: "attachment"
+  end
+
   def audit
     authorize @workspace, :audit?
     render json: Event.order(created_at: :desc).limit(100).map { |e| e.slice(:id, :action, :watermark, :created_at) }
