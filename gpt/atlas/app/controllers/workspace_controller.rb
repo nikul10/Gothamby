@@ -29,11 +29,14 @@ class WorkspaceController < ApplicationController
     return problem("Missing revision", 428) unless request.headers["If-Match"]
     return problem("Data changed. Reload and review.", 409) unless request.headers["If-Match"] == %("#{@workspace.watermark}")
     result = yield
+    changed = result.delete(:changed)
     # A new HTTP command can refer to a batch that was already published.
     return render json: result if action == "batch.published" && result[:added].zero? && result[:corrected].to_i.zero?
     @workspace.increment!(:watermark)
     Event.create!(**identity, action: action, resource_id: result[:id], fingerprint: digest, watermark: @workspace.watermark)
     if %w[batch.published stock.corrected resolution.reviewed resolution.revised].include?(action)
+      changed ||= action == "stock.corrected" ? [ result[:id] ] : [ Artifact.find(result[:id]).body.fetch("secondary") ]
+      WatchDelivery.capture!(@workspace, @member.user_id, changed)
       raise ActiveJob::EnqueueError unless ReconcileJob.perform_later(@workspace.id)
     end
     if action == "import.queued"

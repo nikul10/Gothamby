@@ -9,6 +9,23 @@ class StudioTest < ActiveSupport::TestCase
     end
   end
 
+  test "08 09 10 replay every threshold crossing after a stopped worker exactly once" do
+    scenario do |analyst, row, ws|
+      watch = WatchDelivery.new(analyst)
+      watch.save(title: "Crossings", minimum: 100, status: "enabled")
+      [ 120, 150, 10 ].each_with_index do |value, index|
+        row.update!(cartons: value, revision: index + 2)
+        ws.increment!(:watermark)
+        WatchDelivery.capture!(ws, analyst.user_id, [ row.id ])
+      end
+      2.times { watch.reconcile }
+      alerts = Artifact.where(kind: "alert").order(:created_at).pluck(:body)
+      assert_equal %w[entered updated exited], alerts.pluck("trigger")
+      assert_equal [ 2, 3, 4 ], alerts.pluck("source_revision")
+      assert_equal [ 1, 2, 3 ], alerts.pluck("source_watermark")
+    end
+  end
+
   test "08 09 duplicate and late watch deliveries are idempotent" do
     scenario do |analyst, row, ws|
       watch = WatchDelivery.new(analyst)

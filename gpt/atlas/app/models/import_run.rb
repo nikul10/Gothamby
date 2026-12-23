@@ -18,7 +18,8 @@ class ImportRun < ApplicationRecord
     raise WarehouseImport::Invalid, "Staged checksum mismatch" unless self.class.fingerprint(payload) == digest
     source = InputFile.new(payload["file"], payload["format_name"]) if payload["file"]
     csv = source ? source.csv : payload.fetch("csv")
-    result = WarehouseImport.new(workspace, csv, payload.fetch("mapping", {}), file: source).publish
+    changed = []
+    result = WarehouseImport.new(workspace, csv, payload.fetch("mapping", {}), file: source).publish(changed: changed)
     if workspace.name == "Sandbox" && !source && csv == Fixture.csv(remap: true) && result[:added] == 20
       Fixture.link_shipment(workspace)
     end
@@ -27,6 +28,7 @@ class ImportRun < ApplicationRecord
     workspace.increment!(:watermark)
     Event.create!(**workspace.scope_ids, actor_id: user_id, action: "batch.published", resource_id: result[:id],
       command: "run:#{id}", fingerprint: digest, watermark: workspace.watermark)
+    WatchDelivery.capture!(workspace, user_id, changed)
     raise ActiveJob::EnqueueError unless ReconcileJob.perform_later(workspace.id)
   end
 end

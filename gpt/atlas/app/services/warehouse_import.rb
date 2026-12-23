@@ -24,7 +24,7 @@ class WarehouseImport
     { headers: @headers, fields: FIELDS, mapping: @mapping, count: @rows.size, rows: @rows.first(25).map(&:to_h) }
   end
 
-  def publish(reviewer: nil, reason: nil)
+  def publish(reviewer: nil, reason: nil, changed: [])
     if reviewer
       raise Pundit::NotAuthorizedError unless WorkspacePolicy.new(reviewer, reviewer.workspace).review? && reviewer.workspace.scope_ids == @scope
       raise Invalid, "Supply a replacement reason" unless reason.is_a?(String) && reason.strip.size.between?(1, 350)
@@ -45,10 +45,11 @@ class WarehouseImport
       scan(reviewer.present?) do |number, action, code, attributes, record|
         case action
         when :corrected
+          changed << record.id
           record.correct!(cartons: attributes[:cartons], effective_on: Date.current, actor: reviewer.user,
             reason: "#{reason.strip} · Batch #{batch.id} row #{number}")
         when :added
-          Entity.create!(**@scope, **attributes, kind: "warehouse", code: code, batch_id: batch.id, ordinal: number)
+          changed << Entity.create!(**@scope, **attributes, kind: "warehouse", code: code, batch_id: batch.id, ordinal: number).id
         when :rejected
           raise Invalid, "Row #{number} · Data changed during review"
         end
