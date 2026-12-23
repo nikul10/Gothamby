@@ -40,6 +40,29 @@ class ApiTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "T19 audit reads are logged, paged and filtered without exposing command payloads" do
+    sign_in("auditor")
+    auditor = member("auditor")
+    auditor.within do |ws|
+      51.times do |i|
+        Event.create!(**ws.scope_ids, actor_id: auditor.user_id, action: "test.operation", command: "private#{i}", watermark: i)
+      end
+      filters = { actor: auditor.user_id.first(8), action_name: "test.operation" }
+      assert_difference -> { Event.where(action: "audit.viewed").count }, 2 do
+        get "/api/v1/audit-events", params: filters, headers: @headers
+        assert_response :success
+        refute_includes response.body, "private"
+        assert response.parsed_body["more"]
+        first = response.parsed_body["rows"]
+        assert_equal 50, first.size
+        get "/api/v1/audit-events", params: filters.merge(before: first.last["id"]), headers: @headers
+        assert_equal 1, response.parsed_body["rows"].size
+        refute response.parsed_body["more"]
+      end
+      raise ActiveRecord::Rollback
+    end
+  end
+
   test "T19 operations require an administrator" do
     sign_in("reader")
     get "/api/v1/operations", headers: @headers, as: :json

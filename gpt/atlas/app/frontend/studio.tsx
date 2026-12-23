@@ -14,6 +14,10 @@ type Scene = {
   time: string;
 };
 type Option = {
+  previous?: string;
+  version?: number;
+  currency: string;
+  days: number;
   id: string;
   name: string;
   cost: string;
@@ -24,6 +28,8 @@ type Option = {
   baseline: number;
 };
 type Body = {
+  severity?: string;
+  archived_at?: string;
   attachment?: string;
   source?: string;
   source_revision?: number;
@@ -41,7 +47,7 @@ type Body = {
   options: Option[];
   decisions: { option: string; rationale: string; at: string }[];
   archived?: boolean;
-  reviews: { outcome: string; at: string }[];
+  reviews: { deviations?: string; outcome: string; at: string }[];
   review_due?: string;
 };
 type RecordEntry = Entry<Body> & { kind: string };
@@ -151,23 +157,36 @@ function Cases(ctx: Detail) {
   const current = ctx.objects.find((o) => o.id === body.source);
   const open = !body.archived && body.status === "open";
   const chosen = body.decisions.at(-1);
+  const active = body.options.filter(
+    (o) => !body.options.some((other) => other.previous === o.id),
+  );
+  const mismatch =
+    new Set(active.map((o) => [o.revision, o.days, o.currency].join("/")))
+      .size > 1;
   return (
     <>
       <div className="row wrap">
-        <b>{body.archived ? "Archived" : body.status}</b> · Seven days · USD ·{" "}
-        {current?.cartons} cartons{" "}
+        <b>{body.archived ? "Archived" : body.status}</b> ·{" "}
+        {body.severity || "normal"} priority · {current?.cartons} cartons{" "}
         {body.review_due && (
           <span className="warn">Review due {body.review_due}</span>
         )}
       </div>
       <div className="workgrid">
-        {body.options.map((o) => (
+        {mismatch && (
+          <p className="warn">
+            Different baselines, time horizons or currencies. Decisions compare
+            only options with matching inputs.
+          </p>
+        )}
+        {active.map((o) => (
           <section key={o.id} className="card pad flow">
             <h3>
-              {o.name} · ${o.cost}
+              {o.name} · {o.currency} {o.cost} / {o.days} days
             </h3>
             <small>
-              {o.baseline} cartons · v{o.revision}
+              Option v{o.version || 1} · {o.baseline} cartons · source v
+              {o.revision}
             </small>
             {o.assumptions}
             {o.revision !== current?.revision ? (
@@ -175,7 +194,8 @@ function Cases(ctx: Detail) {
             ) : o.reviewer ? (
               <p>Validated · {o.method}</p>
             ) : (
-              open && (
+              open &&
+              ctx.edit && (
                 <Change
                   ctx={ctx}
                   op="validate"
@@ -214,14 +234,44 @@ function Cases(ctx: Detail) {
       </div>
       {open && ctx.edit && (
         <details>
-          <summary>New option</summary>
+          <summary>New or revised option</summary>
           <Change ctx={ctx} op="option" label="Add option">
+            <label>
+              Revises
+              <select name="previous">
+                <option value="">New option</option>
+                {active.map((o) => (
+                  <option value={o.id} key={o.id}>
+                    {o.name} · v{o.version || 1}
+                  </option>
+                ))}
+              </select>
+            </label>
             <label>
               Option name
               <input name="name" required />
             </label>
             <label>
-              Cost (USD)
+              Currency
+              <select name="currency">
+                {["USD", "INR", "EUR", "GBP"].map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Horizon in days
+              <input
+                name="days"
+                defaultValue="7"
+                type="number"
+                required
+                min={1}
+                max={365}
+              />
+            </label>
+            <label>
+              Total cost
               <input name="cost" type="number" min="0" step=".01" required />
             </label>
             <label>
@@ -231,6 +281,19 @@ function Cases(ctx: Detail) {
           </Change>
         </details>
       )}
+      {body.options.length > active.length && (
+        <details>
+          <summary>Previous option revisions</summary>
+          {body.options
+            .filter((o) => !active.includes(o))
+            .map((o) => (
+              <p key={o.id}>
+                {o.name} · v{o.version || 1} · {o.currency} {o.cost} / {o.days}{" "}
+                days · {o.assumptions} · {o.method || "Unvalidated"}
+              </p>
+            ))}
+        </details>
+      )}
       {body.decisions.map((d) => (
         <p key={d.at}>
           {new Date(d.at).toLocaleString()} ·{" "}
@@ -238,10 +301,16 @@ function Cases(ctx: Detail) {
         </p>
       ))}
       {body.reviews.map((r) => (
-        <p key={r.at}>Reviewed · {r.outcome}</p>
+        <p key={r.at}>
+          Reviewed · {r.outcome} {r.deviations && " · " + r.deviations}
+        </p>
       ))}
       {body.review_due && (
         <Change ctx={ctx} op="review" label="Complete review">
+          <label>
+            Deviations from plan
+            <input name="deviations" />
+          </label>
           <label>
             Observed results
             <input name="outcome" required />
@@ -678,6 +747,16 @@ export function Studio({ kind, ...props }: ToolProps & { kind: string }) {
               prepare={(f) => ({ ...f, kind })}
               submit={kind === "message" ? "Send to channel" : "Create " + kind}
             >
+              {kind === "case" && (
+                <label>
+                  Severity
+                  <select name="severity">
+                    <option>normal</option>
+                    <option>high</option>
+                    <option>critical</option>
+                  </select>
+                </label>
+              )}
               {kind !== "message" && (
                 <label>
                   Title

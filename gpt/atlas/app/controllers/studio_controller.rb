@@ -27,7 +27,7 @@ class StudioController < WorkspaceController
     write("studio.created") do
       item = case kind
       when "layout" then GraphLayout.save!(@member, title, warehouse, params.require(:positions), params[:expanded] == true, params[:viewport])
-      when "case" then CaseReview.new(@member).start(title, warehouse)
+      when "case" then CaseReview.new(@member).start(title, warehouse, params[:severity])
       when "watch" then WatchDelivery.new(@member).save(title: title, minimum: params[:minimum], status: "enabled")
       when "message", "annotation"
         record = Entity.find(params.require(:source))
@@ -46,7 +46,7 @@ class StudioController < WorkspaceController
 
   def revise
     authorize @workspace, :publish?
-    input = params.permit(:version, :cost, :name, :assumptions, :option, :method, :rationale, :outcome,
+    input = params.permit(:days, :currency, :previous, :deviations, :version, :cost, :name, :assumptions, :option, :method, :rationale, :outcome,
       :text, :region, :scene, :warehouse, :branch, :status, :minimum).to_h
     write("studio.revised") do
       item = Artifact.where(kind: TYPES).heads.find(params[:id])

@@ -22,6 +22,7 @@ type Grant = {
   self: boolean;
 };
 type Audit = {
+  actor: string;
   id: string;
   action: string;
   watermark: number;
@@ -29,44 +30,120 @@ type Audit = {
 };
 
 export function Access({ account }: { account: Account }) {
-  const audit = account.role === "auditor";
+  if (account.role === "auditor") return <AuditHistory account={account} />;
+  return <Administration account={account} />;
+}
+
+function AuditHistory({ account }: { account: Account }) {
+  const [query, apply] = useState("");
+  const [pages, page] = useState<string[]>([]);
+  const anchor = pages.at(-1) ?? "";
+  const { data, error, refetch } = useQuery({
+    queryKey: ["events", account.workspace, query, anchor],
+    refetchOnWindowFocus: false,
+    queryFn: () =>
+      api<{ rows: Audit[]; more: boolean }>(
+        "audit-events?" + query + "&before=" + encodeURIComponent(anchor),
+      ),
+  });
+  return (
+    <>
+      <h1>Audit history</h1>
+      <p>
+        Committed workspace activity · Actor codes replace personal details.
+        Opening the log records an audit event.
+      </p>
+      <form
+        className="row wrap card pad"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const params = new URLSearchParams(
+            Object.fromEntries(new FormData(e.currentTarget)) as Record<
+              string,
+              string
+            >,
+          ).toString();
+          if (params === query && !anchor) refetch();
+          apply(params);
+          page([]);
+        }}
+      >
+        <label>
+          Actor code
+          <input name="actor" maxLength={8} />
+        </label>
+        <label>
+          Operation
+          <input name="action_name" placeholder="stock.corrected" />
+        </label>
+        <label>
+          From (UTC)
+          <input type="date" name="from" />
+        </label>
+        <label>
+          Through (UTC)
+          <input type="date" name="to" />
+        </label>
+        <button className="primary">Apply filters</button>
+      </form>
+      {error && <p role="alert">{error.message}</p>}
+      {data && (
+        <section className="card">
+          <div
+            className="scroll"
+            tabIndex={0}
+            role="region"
+            aria-label="Audit entries"
+          >
+            <table>
+              <thead>
+                <tr>
+                  <th>Revision</th>
+                  <th>Actor</th>
+                  <th>Operation</th>
+                  <th>Recorded (UTC)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.rows.map((e) => (
+                  <tr key={e.id}>
+                    <td>{e.watermark}</td>
+                    <td>
+                      <code>{e.actor}</code>
+                    </td>
+                    <td>{e.action}</td>
+                    <td>{new Date(e.created_at).toISOString()}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {!data.rows.length && <p className="pad">No matching events.</p>}
+          <div className="row pad">
+            <button disabled={!anchor} onClick={() => page(pages.slice(0, -1))}>
+              Newer
+            </button>
+            Page {pages.length + 1}
+            <button
+              disabled={!data.more}
+              onClick={() => page([...pages, data.rows.at(-1)!.id])}
+            >
+              Older
+            </button>
+          </div>
+        </section>
+      )}
+    </>
+  );
+}
+function Administration({ account }: { account: Account }) {
   const { data, error, refetch } = useQuery({
     queryKey: ["access", account.workspace, account.role],
-    queryFn: async () =>
-      audit
-        ? api<Audit[]>("audit-events")
-        : api<{ members: Grant[]; watermark: number }>("access"),
+    queryFn: () => api<{ members: Grant[]; watermark: number }>("access"),
     refetchInterval: 5000,
   });
   const [failure, setFailure] = useState("");
   if (error || !data) return <p>{error?.message || "Checking permissions…"}</p>;
-  if (Array.isArray(data))
-    return (
-      <>
-        <h1>Audit history</h1>
-        <p>Latest 100 workspace events</p>
-        <section className="card scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Revision</th>
-                <th>Operation</th>
-                <th>Recorded</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.map((e) => (
-                <tr key={e.id}>
-                  <td>{e.watermark}</td>
-                  <td>{e.action}</td>
-                  <td>{new Date(e.created_at).toLocaleString()}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      </>
-    );
   return (
     <>
       <h1>Workspace access</h1>

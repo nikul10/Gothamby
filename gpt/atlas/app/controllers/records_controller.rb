@@ -210,7 +210,23 @@ class RecordsController < WorkspaceController
 
   def audit
     authorize @workspace, :audit?
-    render json: Event.order(created_at: :desc).limit(100).map { |e| e.slice(:id, :action, :watermark, :created_at) }
+    actor = params[:actor].to_s.strip.downcase
+    raise ArgumentError if actor.present? && !actor.match?(/\A[0-9a-f]{8}\z/)
+    scope = Event.order(created_at: :desc, id: :desc)
+    scope = scope.where("left(actor_id::text, 8) = ?", actor) if actor.present?
+    scope = scope.where(action: params[:action_name].to_s) if params[:action_name].present?
+    scope = scope.where(created_at: Date.iso8601(params[:from]).beginning_of_day..) if params[:from].present?
+    scope = scope.where(created_at: ..Date.iso8601(params[:to]).end_of_day) if params[:to].present?
+    if params[:before].present?
+      anchor = Event.find(params[:before])
+      scope = scope.where("(created_at,id) < (?,?)", anchor.created_at, anchor.id)
+    end
+    page = scope.limit(51).to_a
+    rows = page.first(50).map { |e| e.slice(:id, :action, :watermark, :created_at).merge(actor: e.actor_id.first(8)) }
+    Event.create!(**@workspace.scope_ids, actor_id: @member.user_id, action: "audit.viewed", watermark: @workspace.watermark)
+    render json: { rows: rows, more: page.size > 50 }
+  rescue ArgumentError, TypeError
+    problem("Use a valid actor code and calendar dates", 422)
   end
 
   private

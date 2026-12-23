@@ -38,6 +38,29 @@ class StudioTest < ActiveSupport::TestCase
     end
   end
 
+  test "T16 revised assumptions invalidate validation and only compatible options are compared" do
+    scenario do |analyst, row|
+      service = CaseReview.new(analyst)
+      item = service.start("Delayed shipment", row, "high")
+      input = { "name" => "Storage", "cost" => "100", "assumptions" => "Local", "days" => "14", "currency" => "INR" }
+      item = service.change(item, "option", input)
+      previous = item.body["options"].last["id"]
+      item = service.change(item, "validate", "option" => previous, "method" => "Quote")
+      item = service.change(item, "option", input.merge("previous" => previous, "cost" => "115"))
+      id = item.body["options"].last["id"]
+      item = service.change(item, "option", input.merge("currency" => "USD"))
+      publisher = CaseReview.new(member("publisher"))
+      [ id, previous ].each do |choice|
+        assert_raises(WarehouseImport::Invalid) { publisher.change(item, "select", "option" => choice, "rationale" => "Available") }
+      end
+      item = service.change(item, "validate", "option" => id, "method" => "New quote")
+      item = publisher.change(item, "select", "option" => id, "rationale" => "Available")
+      assert_equal [ id ], item.body["decisions"].last["alternatives"]
+      assert_equal [ "100", "115" ], item.body["assessments"].pluck("value")
+      assert_equal 2, item.body["options"].second["version"]
+    end
+  end
+
   test "11 13 14 15 validation, selection, archive, review, stale input and history" do
     scenario do |analyst, row|
       service = CaseReview.new(analyst)
