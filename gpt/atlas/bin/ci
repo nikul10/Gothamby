@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Run in an isolated checkout with Docker Compose, Node, OpenSSL and FFmpeg.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export COMPOSE_PROJECT_NAME="atlasci$(openssl rand -hex 6)"
+trap 'docker compose stop || true' EXIT
+bin/setup
+bin/demo
+bin/setup
+bin/demo
+bin/check
+if [[ ! -x /usr/bin/chromium ]]; then
+  node_modules/.bin/playwright install chromium
+fi
+bin/e2e
+bin/restore-drill

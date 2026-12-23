@@ -211,6 +211,42 @@ test("Review, annotate, split and keep document publication separate from its so
   await publisher.goto("/tools/dossier");
   await publisher.getByText("Approve and publish").click();
   await expect(publisher.getByText("published", { exact: true })).toBeVisible();
+  // 18 and 20 · a restricted viewer explicitly opts into a pinned scene.
+  await analyst.goto("/tools/deck");
+  await analyst.getByLabel("Title", { exact: true }).fill("Dispatch briefing");
+  await analyst.getByLabel("Text", { exact: true }).fill("Site access");
+  await analyst.getByText("Create deck").click();
+  await analyst.getByText("Add scene").click();
+  await analyst.getByLabel("Caption").fill("North ramp");
+  await analyst.getByText("Pin scene").click();
+  await expect(
+    analyst.getByRole("heading", { name: "North ramp" }),
+  ).toBeVisible();
+  await analyst.getByText("Request review").click();
+  await expect(analyst.getByText("in_review")).toBeVisible();
+  await publisher.goto("/tools/deck");
+  await publisher.getByText("Approve and publish").click();
+  await expect(publisher.getByText("published", { exact: true })).toBeVisible();
+  const viewer = await browser.newPage();
+  await login(viewer, "reader");
+  await sandbox(viewer);
+  await viewer.goto("/tools/deck");
+  await viewer.getByText("Follow presenter", { exact: true }).click();
+  await viewer.getByText("Pan east").click();
+  await expect(viewer.locator(".scene svg")).toHaveAttribute(
+    "viewBox",
+    "10 0 300 150",
+  );
+  await expect(publisher.locator(".scene svg")).toHaveAttribute(
+    "viewBox",
+    "0 0 300 150",
+  );
+  await expect(viewer.getByText(/I03/)).toHaveCount(0);
+  await viewer.reload();
+  await expect(
+    viewer.getByRole("heading", { name: "North ramp" }),
+  ).toBeVisible();
+  await viewer.close();
   await publisher.close();
   await analyst.goto("/tools/case");
   await analyst.getByLabel("Title").fill("Closure");

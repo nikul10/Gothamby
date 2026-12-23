@@ -1,7 +1,10 @@
 class ApplicationController < ActionController::Base
   include Pundit::Authorization
   protect_from_forgery with: :exception
-  before_action { response.headers["Cache-Control"] = "no-store" }
+  before_action do
+    response.headers["Cache-Control"] = "no-store"
+    ActiveSupport::IsolatedExecutionState[:atlas_metrics] = { request_id: request.request_id, sql: 0 }
+  end
   rescue_from Pundit::NotAuthorizedError, with: -> { problem("Access denied", 403) }
   rescue_from ActiveRecord::RecordNotFound, with: -> { problem("Record unavailable", 404) }
   rescue_from ActionController::InvalidAuthenticityToken, with: -> { problem("Refresh and sign in again", 401) }

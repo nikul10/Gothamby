@@ -58,6 +58,7 @@ export type Preview = {
 export type Receipt = {
   id: string;
   added: number;
+  corrected?: number;
   unchanged: number;
   warnings: { code: string; field: string }[];
 };

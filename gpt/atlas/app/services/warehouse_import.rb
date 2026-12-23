@@ -24,7 +24,11 @@ class WarehouseImport
     { headers: @headers, fields: FIELDS, mapping: @mapping, count: @rows.size, rows: @rows.first(25).map(&:to_h) }
   end
 
-  def publish
+  def publish(reviewer: nil, reason: nil)
+    if reviewer
+      raise Pundit::NotAuthorizedError unless WorkspacePolicy.new(reviewer, reviewer.workspace).review? && reviewer.workspace.scope_ids == @scope
+      raise Invalid, "Supply a replacement reason" unless reason.is_a?(String) && reason.strip.size.between?(1, 350)
+    end
     raise Invalid, "Map all required columns" unless (REQUIRED.map { |f| @mapping[f] } - @headers).empty? && @mapping.values.uniq.size == FIELDS.size
     digest = Digest::SHA256.hexdigest([ @mapping, @source ].to_json)
     digest = Digest::SHA256.hexdigest(digest + @file.bytes) if @file
@@ -36,6 +40,7 @@ class WarehouseImport
       original: @file&.bytes, source_digest: Digest::SHA256.hexdigest(@file&.bytes || @source), source_format: @file&.format || "csv")
     seen = Set.new
     added = 0
+    corrected = 0
     existing = Entity.where(**@scope, kind: "warehouse").index_by(&:code)
     @rows.each_with_index do |row, i|
       number = i + 2
@@ -62,19 +67,25 @@ class WarehouseImport
       attributes = { name: name, region: region, cartons: count.to_i, inspection: inspection, location: point }
       if (record = existing[code])
         record.assign_attributes(attributes)
-        fail_row.call("Existing warehouse differs. Review a correction first.") if record.changed?
+        next unless record.changed?
+        fail_row.call("Existing warehouse differs. Review a correction first.") unless reviewer && record.changed == [ "cartons" ]
+        record.restore_attributes
+        record.correct!(cartons: count.to_i, effective_on: Date.current, actor: reviewer.user,
+          reason: "#{reason.strip} · Batch #{batch.id} row #{number}")
+        corrected += 1
         next
       end
+      fail_row.call("Stock replacement requires an existing code") if reviewer
       Entity.create!(**@scope, **attributes, kind: "warehouse", code: code, batch_id: batch.id, ordinal: number)
       added += 1
     end
     batch.update!(status: "published", warnings: warnings)
-    receipt(batch, added)
+    receipt(batch, added, corrected)
   end
 
   private
 
-  def receipt(batch, added)
-    { id: batch.id, added: added, unchanged: @rows.size - added, warnings: batch.warnings }
+  def receipt(batch, added, corrected = 0)
+    { id: batch.id, added: added, corrected: corrected, unchanged: @rows.size - added - corrected, warnings: batch.warnings }
   end
 end

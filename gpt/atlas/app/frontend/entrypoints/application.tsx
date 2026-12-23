@@ -782,6 +782,7 @@ function Workspace({ account }: { account: Account }) {
               )}
               {modal === "import" && (
                 <Importer
+                  steward={account.role === "steward"}
                   revision={revision}
                   refresh={() => {
                     reset();

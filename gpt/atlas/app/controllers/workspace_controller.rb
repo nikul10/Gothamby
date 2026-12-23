@@ -30,7 +30,7 @@ class WorkspaceController < ApplicationController
     return problem("Data changed. Reload and review.", 409) unless request.headers["If-Match"] == %("#{@workspace.watermark}")
     result = yield
     # A new HTTP command can refer to a batch that was already published.
-    return render json: result if action == "batch.published" && result[:added].zero?
+    return render json: result if action == "batch.published" && result[:added].zero? && result[:corrected].to_i.zero?
     @workspace.increment!(:watermark)
     Event.create!(**identity, action: action, resource_id: result[:id], fingerprint: digest, watermark: @workspace.watermark)
     if %w[batch.published stock.corrected resolution.reviewed resolution.revised].include?(action)

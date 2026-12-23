@@ -102,7 +102,12 @@ class RecordsController < WorkspaceController
   def import
     authorize @workspace, :import?
     write("batch.published") do
-      receipt = importer.publish
+      receipt = if params[:replace_stock]
+        authorize @workspace, :review?
+        importer.publish(reviewer: @member, reason: params[:reason])
+      else
+        importer.publish
+      end
       if @workspace.name == "Sandbox" && !params[:file] && input == Fixture.csv(remap: true) && receipt[:added] == 20
         Fixture.link_shipment(@workspace)
       end

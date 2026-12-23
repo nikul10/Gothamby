@@ -51,14 +51,18 @@ export function Modal({
 }
 
 export function Importer({
+  steward,
   revision,
   refresh,
   close,
 }: {
+  steward: boolean;
   revision: number;
   refresh: () => void;
   close: () => void;
 }) {
+  const [replacement, change] = useState(false);
+  const [reason, explain] = useState("");
   type Run = {
     id: string;
     status: string;
@@ -88,6 +92,8 @@ export function Importer({
     }
   }
   function load(file?: File, extra = false) {
+    change(false);
+    explain("");
     run(async () => {
       if (file && file.size > 25 * 1024 * 1024)
         throw Error("File exceeds 25 MiB");
@@ -121,6 +127,9 @@ export function Importer({
             {receipt.warnings.length} warning
             {receipt.warnings.length === 1 ? "" : "s"}
           </p>
+          {!!receipt.corrected && (
+            <p>{receipt.corrected} stock counts corrected</p>
+          )}
           {receipt.warnings.map((w) => (
             <p key={w.code}>
               {w.code} · Invalid {w.field} kept in source
@@ -185,10 +194,34 @@ export function Importer({
               </label>
             ))}
           </div>
+          {steward && (
+            <>
+              <label className="row">
+                <input
+                  type="checkbox"
+                  checked={replacement}
+                  onChange={(e) => change(e.target.checked)}
+                />
+                Replace existing stock counts effective today
+              </label>
+              {replacement && (
+                <label>
+                  Reason for replacing stock
+                  <input
+                    maxLength={350}
+                    value={reason}
+                    onChange={(e) => explain(e.target.value)}
+                  />
+                  Only existing codes with otherwise identical fields are
+                  eligible. The original counts remain in history.
+                </label>
+              )}
+            </>
+          )}
           <footer>
             <button onClick={() => setPreview(undefined)}>Back</button>
             <button
-              disabled={busy}
+              disabled={busy || replacement}
               onClick={() =>
                 run(async () => {
                   await api(
@@ -212,7 +245,12 @@ export function Importer({
                   setReceipt(
                     await api<Receipt>(
                       "imports",
-                      { ...source, mapping: preview.mapping },
+                      {
+                        ...source,
+                        mapping: preview.mapping,
+                        replace_stock: replacement,
+                        reason,
+                      },
                       revision,
                     ),
                   );
@@ -220,7 +258,7 @@ export function Importer({
                 })
               }
             >
-              Publish import
+              {replacement ? "Confirm stock replacement" : "Publish import"}
             </button>
           </footer>
         </>
