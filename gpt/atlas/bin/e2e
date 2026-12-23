@@ -10,4 +10,5 @@ container=$(docker compose run --rm -d --no-deps -p "127.0.0.1:$port:3000" web)
 trap 'docker stop "$container" >/dev/null' EXIT
 export BASE_URL="http://127.0.0.1:$port"
 curl -fsS --retry 25 --retry-all-errors --retry-delay 1 "$BASE_URL/ready"
+export ATLAS_TEST_CONTAINER="$container"
 node_modules/.bin/playwright test

@@ -36,6 +36,10 @@ class WorkspaceController < ApplicationController
     if %w[batch.published stock.corrected resolution.reviewed resolution.revised].include?(action)
       raise ActiveJob::EnqueueError unless ReconcileJob.perform_later(@workspace.id)
     end
-    render json: result, status: :created
+    if action == "import.queued"
+      render json: result.merge(status_url: "/api/v1/runs"), status: :accepted
+    else
+      render json: result, status: :created
+    end
   end
 end

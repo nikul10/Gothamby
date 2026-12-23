@@ -31,8 +31,11 @@ class StudioController < WorkspaceController
       when "watch" then WatchDelivery.new(@member).save(title: title, minimum: params[:minimum], status: "enabled")
       when "message", "annotation"
         record = Entity.find(params.require(:source))
-        Artifact.append!(@member, kind, kind == "message" ? "Workspace" : record.code,
-          { text: text, source: record.id, source_revision: record.revision, point: record.location && [ record.location.x, record.location.y ] },
+        attachment = Artifact.where(kind: "report", finance: false).find(params[:attachment]) if kind == "message" && params[:attachment].present?
+        channel = params[:channel].presence || "Workspace"
+        raise WarehouseImport::Invalid, "Unknown channel" unless %w[Workspace Dispatch Stock].include?(channel)
+        Artifact.append!(@member, kind, kind == "message" ? channel : record.code,
+          { attachment: attachment&.id, text: text, source: record.id, source_revision: record.revision, point: record.location && [ record.location.x, record.location.y ] },
           finance: record.finance)
       when "dossier", "deck" then Publication.new(@member).capture(title, text, warehouse, kind)
       else raise WarehouseImport::Invalid, "Unknown artifact type"
@@ -43,7 +46,7 @@ class StudioController < WorkspaceController
 
   def revise
     authorize @workspace, :publish?
-    input = params.permit(:cost, :name, :assumptions, :option, :method, :rationale, :outcome,
+    input = params.permit(:version, :cost, :name, :assumptions, :option, :method, :rationale, :outcome,
       :text, :region, :scene, :warehouse, :branch, :status, :minimum).to_h
     write("studio.revised") do
       item = Artifact.where(kind: TYPES).heads.find(params[:id])
@@ -71,6 +74,13 @@ class StudioController < WorkspaceController
 
   def present(item)
     body = item.body.except("baseline")
+    if body["attachment"]
+      report = Artifact.where(kind: "report").find_by(id: body["attachment"])
+      return unless report
+      rows = report.body.fetch("rows").pluck("id")
+      return unless Entity.where(id: rows).count == rows.size
+    end
+    return if %w[deck dossier].include?(item.kind) && @member.role == "reader" && body["state"] != "published"
     return if item.kind == "alert" && body["epoch"] != @member.epoch
     ids = [ body["source"], *body.fetch("positions", []).pluck("id"), *body.fetch("scenes", []).map { |s| s.dig("record", "id") } ].compact.uniq
     return if ids.any? && Entity.where(id: ids).count != ids.size

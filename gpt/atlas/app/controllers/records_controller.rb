@@ -110,6 +110,11 @@ class RecordsController < WorkspaceController
     end
   end
 
+  def collection
+    authorize @workspace, :read?
+    render json: Artifact.where(kind: "filter").find(params[:id]).slice(:id, :title, :body)
+  end
+
   def save_filter
     authorize @workspace, :publish?
     write("collection.saved") do
@@ -118,7 +123,7 @@ class RecordsController < WorkspaceController
         raise WarehouseImport::Invalid, "Check search, region and minimum stock"
       end
       saved = Artifact.create!(**@workspace.scope_ids, title: params.require(:title).to_s.strip.first(90),
-        author_id: @member.user_id, private_to: @member.user_id, kind: "filter", watermark: @workspace.watermark, body: filter)
+        author_id: @member.user_id, private_to: params[:shared] == true ? nil : @member.user_id, kind: "filter", watermark: @workspace.watermark, body: filter)
       { id: saved.id }
     end
   end

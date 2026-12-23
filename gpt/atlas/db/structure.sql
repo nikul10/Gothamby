@@ -1951,11 +1951,15 @@ CREATE POLICY permitted ON public.batches USING (((tenant_id = (NULLIF(current_s
 -- Name: entities permitted; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY permitted ON public.entities USING (((tenant_id = (NULLIF(current_setting('atlas.tenant'::text, true), ''::text))::uuid) AND (workspace_id = (NULLIF(current_setting('atlas.workspace'::text, true), ''::text))::uuid) AND (EXISTS ( SELECT 1
+CREATE POLICY permitted ON public.entities USING (((tenant_id = ( SELECT (NULLIF(current_setting('atlas.tenant'::text, true), ''::text))::uuid AS "nullif")) AND (workspace_id = ( SELECT (NULLIF(current_setting('atlas.workspace'::text, true), ''::text))::uuid AS "nullif")) AND (EXISTS ( SELECT
    FROM public.memberships m
-  WHERE ((m.workspace_id = entities.workspace_id) AND m.active AND (m.user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid) AND ((NOT entities.finance) OR m.finance) AND ((m.role)::text = ANY ((ARRAY['reader'::character varying, 'analyst'::character varying, 'publisher'::character varying, 'steward'::character varying])::text[]))))))) WITH CHECK (((tenant_id = (NULLIF(current_setting('atlas.tenant'::text, true), ''::text))::uuid) AND (workspace_id = (NULLIF(current_setting('atlas.workspace'::text, true), ''::text))::uuid) AND (EXISTS ( SELECT 1
+  WHERE ((m.workspace_id = ( SELECT (NULLIF(current_setting('atlas.workspace'::text, true), ''::text))::uuid AS "nullif")) AND (m.user_id = ( SELECT (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid AS "nullif")) AND m.active AND ((m.role)::text = ANY ((ARRAY['reader'::character varying, 'analyst'::character varying, 'publisher'::character varying, 'steward'::character varying])::text[]))))) AND ((NOT finance) OR (EXISTS ( SELECT
    FROM public.memberships m
-  WHERE ((m.workspace_id = entities.workspace_id) AND m.active AND (m.user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid) AND ((NOT entities.finance) OR m.finance) AND ((m.role)::text = ANY ((ARRAY['reader'::character varying, 'analyst'::character varying, 'publisher'::character varying, 'steward'::character varying])::text[])))))));
+  WHERE ((m.workspace_id = ( SELECT (NULLIF(current_setting('atlas.workspace'::text, true), ''::text))::uuid AS "nullif")) AND (m.user_id = ( SELECT (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid AS "nullif")) AND m.active AND m.finance)))))) WITH CHECK (((tenant_id = ( SELECT (NULLIF(current_setting('atlas.tenant'::text, true), ''::text))::uuid AS "nullif")) AND (workspace_id = ( SELECT (NULLIF(current_setting('atlas.workspace'::text, true), ''::text))::uuid AS "nullif")) AND (EXISTS ( SELECT
+   FROM public.memberships m
+  WHERE ((m.workspace_id = ( SELECT (NULLIF(current_setting('atlas.workspace'::text, true), ''::text))::uuid AS "nullif")) AND (m.user_id = ( SELECT (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid AS "nullif")) AND m.active AND ((m.role)::text = ANY ((ARRAY['reader'::character varying, 'analyst'::character varying, 'publisher'::character varying, 'steward'::character varying])::text[]))))) AND ((NOT finance) OR (EXISTS ( SELECT
+   FROM public.memberships m
+  WHERE ((m.workspace_id = ( SELECT (NULLIF(current_setting('atlas.workspace'::text, true), ''::text))::uuid AS "nullif")) AND (m.user_id = ( SELECT (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid AS "nullif")) AND m.active AND m.finance))))));
 
 
 --
@@ -1973,11 +1977,15 @@ CREATE POLICY permitted ON public.events USING (((tenant_id = (NULLIF(current_se
 -- Name: links permitted; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY permitted ON public.links USING (((tenant_id = (NULLIF(current_setting('atlas.tenant'::text, true), ''::text))::uuid) AND (workspace_id = (NULLIF(current_setting('atlas.workspace'::text, true), ''::text))::uuid) AND (EXISTS ( SELECT 1
+CREATE POLICY permitted ON public.links USING (((tenant_id = ( SELECT (NULLIF(current_setting('atlas.tenant'::text, true), ''::text))::uuid AS "nullif")) AND (workspace_id = ( SELECT (NULLIF(current_setting('atlas.workspace'::text, true), ''::text))::uuid AS "nullif")) AND (EXISTS ( SELECT
    FROM public.memberships m
-  WHERE ((m.workspace_id = links.workspace_id) AND m.active AND (m.user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid) AND ((NOT links.finance) OR m.finance) AND ((m.role)::text = ANY ((ARRAY['reader'::character varying, 'analyst'::character varying, 'publisher'::character varying, 'steward'::character varying])::text[]))))))) WITH CHECK (((tenant_id = (NULLIF(current_setting('atlas.tenant'::text, true), ''::text))::uuid) AND (workspace_id = (NULLIF(current_setting('atlas.workspace'::text, true), ''::text))::uuid) AND (EXISTS ( SELECT 1
+  WHERE ((m.workspace_id = ( SELECT (NULLIF(current_setting('atlas.workspace'::text, true), ''::text))::uuid AS "nullif")) AND (m.user_id = ( SELECT (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid AS "nullif")) AND m.active AND ((m.role)::text = ANY ((ARRAY['reader'::character varying, 'analyst'::character varying, 'publisher'::character varying, 'steward'::character varying])::text[]))))) AND ((NOT finance) OR (EXISTS ( SELECT
    FROM public.memberships m
-  WHERE ((m.workspace_id = links.workspace_id) AND m.active AND (m.user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid) AND ((NOT links.finance) OR m.finance) AND ((m.role)::text = ANY ((ARRAY['reader'::character varying, 'analyst'::character varying, 'publisher'::character varying, 'steward'::character varying])::text[])))))));
+  WHERE ((m.workspace_id = ( SELECT (NULLIF(current_setting('atlas.workspace'::text, true), ''::text))::uuid AS "nullif")) AND (m.user_id = ( SELECT (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid AS "nullif")) AND m.active AND m.finance)))))) WITH CHECK (((tenant_id = ( SELECT (NULLIF(current_setting('atlas.tenant'::text, true), ''::text))::uuid AS "nullif")) AND (workspace_id = ( SELECT (NULLIF(current_setting('atlas.workspace'::text, true), ''::text))::uuid AS "nullif")) AND (EXISTS ( SELECT
+   FROM public.memberships m
+  WHERE ((m.workspace_id = ( SELECT (NULLIF(current_setting('atlas.workspace'::text, true), ''::text))::uuid AS "nullif")) AND (m.user_id = ( SELECT (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid AS "nullif")) AND m.active AND ((m.role)::text = ANY ((ARRAY['reader'::character varying, 'analyst'::character varying, 'publisher'::character varying, 'steward'::character varying])::text[]))))) AND ((NOT finance) OR (EXISTS ( SELECT
+   FROM public.memberships m
+  WHERE ((m.workspace_id = ( SELECT (NULLIF(current_setting('atlas.workspace'::text, true), ''::text))::uuid AS "nullif")) AND (m.user_id = ( SELECT (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid AS "nullif")) AND m.active AND m.finance))))));
 
 
 --
@@ -2056,9 +2064,9 @@ CREATE POLICY valid_member ON public.batches AS RESTRICTIVE USING ((EXISTS ( SEL
 -- Name: entities valid_member; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY valid_member ON public.entities AS RESTRICTIVE USING ((EXISTS ( SELECT
+CREATE POLICY valid_member ON public.entities AS RESTRICTIVE USING (((workspace_id = ( SELECT (NULLIF(current_setting('atlas.workspace'::text, true), ''::text))::uuid AS "nullif")) AND (EXISTS ( SELECT
    FROM public.memberships m
-  WHERE ((m.workspace_id = entities.workspace_id) AND (m.user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid) AND m.active AND (NOT m.denied) AND ((m.expires_at IS NULL) OR (m.expires_at > statement_timestamp()))))));
+  WHERE ((m.workspace_id = ( SELECT (NULLIF(current_setting('atlas.workspace'::text, true), ''::text))::uuid AS "nullif")) AND (m.user_id = ( SELECT (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid AS "nullif")) AND m.active AND (NOT m.denied) AND ((m.expires_at IS NULL) OR (m.expires_at > statement_timestamp())))))));
 
 
 --
@@ -2074,9 +2082,9 @@ CREATE POLICY valid_member ON public.events AS RESTRICTIVE USING ((EXISTS ( SELE
 -- Name: links valid_member; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY valid_member ON public.links AS RESTRICTIVE USING ((EXISTS ( SELECT
+CREATE POLICY valid_member ON public.links AS RESTRICTIVE USING (((workspace_id = ( SELECT (NULLIF(current_setting('atlas.workspace'::text, true), ''::text))::uuid AS "nullif")) AND (EXISTS ( SELECT
    FROM public.memberships m
-  WHERE ((m.workspace_id = links.workspace_id) AND (m.user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid) AND m.active AND (NOT m.denied) AND ((m.expires_at IS NULL) OR (m.expires_at > statement_timestamp()))))));
+  WHERE ((m.workspace_id = ( SELECT (NULLIF(current_setting('atlas.workspace'::text, true), ''::text))::uuid AS "nullif")) AND (m.user_id = ( SELECT (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid AS "nullif")) AND m.active AND (NOT m.denied) AND ((m.expires_at IS NULL) OR (m.expires_at > statement_timestamp())))))));
 
 
 --

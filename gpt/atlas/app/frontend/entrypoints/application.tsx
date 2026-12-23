@@ -43,6 +43,7 @@ import {
   total,
   selectRows,
   selectionGate,
+  type Saved,
   type Account,
   type Dataset,
   type Item,
@@ -289,6 +290,21 @@ function Workspace({ account }: { account: Account }) {
     refetchInterval: 15000,
   });
   const current = account.workspaces.find((w) => w.id === account.workspace)!;
+  const [share, showShare] = useState("");
+  const shared = useQuery({
+    queryKey: ["collection", account.workspace, id],
+    queryFn: () => api<Saved>("collections/" + id),
+    enabled: !!(allowed && path === "browse" && id),
+  });
+  useEffect(() => {
+    if (path !== "browse" || !id || !shared.data) return;
+    const filterValues = shared.data.body;
+    begin(commitSelection)([]);
+    searchFor(filterValues.search);
+    filter(filterValues.region);
+    setMinimum(filterValues.minimum);
+    navigate("/browse", { replace: true });
+  }, [shared.data, id, path, begin, navigate]);
   const rows = useMemo(() => {
     const list = selectRows(data?.objects || [], search, region, minimum);
     return sort ? list.sort((a, b) => (a.cartons - b.cartons) * sort) : list;
@@ -485,6 +501,19 @@ function Workspace({ account }: { account: Account }) {
               </div>
               {data.partial && (
                 <p role="alert">Partial view · first 1,000 records only</p>
+              )}
+              {path === "browse" && id && shared.error && (
+                <p role="alert">Filter unavailable in this workspace.</p>
+              )}
+              {share && (
+                <label>
+                  Workspace filter link
+                  <input
+                    readOnly
+                    onFocus={(e) => e.target.select()}
+                    value={share}
+                  />
+                </label>
               )}
               <Metrics items={visible} />
               <section className="card">
@@ -761,13 +790,20 @@ function Workspace({ account }: { account: Account }) {
                     onSubmit={async (e) => {
                       e.preventDefault();
                       try {
-                        await api(
+                        const shared = new FormData(e.currentTarget).has(
+                          "share",
+                        );
+                        const saved = await api<{ id: string }>(
                           "collections",
                           {
                             title: new FormData(e.currentTarget).get("title"),
+                            shared,
                             filter: { search, region, minimum },
                           },
                           revision,
+                        );
+                        showShare(
+                          shared ? location.origin + "/browse/" + saved.id : "",
                         );
                         setModal("");
                         refetch();
@@ -782,8 +818,12 @@ function Workspace({ account }: { account: Account }) {
                     </label>
                     <p>
                       Includes future matches. Individual row selections are
-                      excluded. Only you can reopen this filter.
+                      excluded. Your filter is private by default.
                     </p>
+                    <label className="row">
+                      <input type="checkbox" name="share" />
+                      Share filter criteria with workspace readers by link
+                    </label>
                     {failure && <p role="alert">{failure}</p>}
                     <footer>
                       <button className="primary">Save filter</button>

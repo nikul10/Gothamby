@@ -38,7 +38,9 @@ test("01, 02, 03, 06, 07 • import, inspect, publish and compare two readers", 
   await page.getByLabel("Minimum cartons").fill("150");
   await page.getByLabel("Save live filter").click();
   await page.getByLabel("Filter name").fill("Reserve stock");
+  await page.getByLabel(/Share filter criteria/).check();
   await page.getByText("Save filter", { exact: true }).click();
+  const shared = await page.getByLabel("Workspace filter link").inputValue();
   await expect(page.getByLabel("Saved filters")).toBeVisible();
   await page.getByRole("button", { name: "Clear" }).click();
   await page.getByPlaceholder("Search warehouses").fill("W01");
@@ -90,6 +92,8 @@ test("01, 02, 03, 06, 07 • import, inspect, publish and compare two readers", 
   await reader.getByText(/S01.*transfer/).click();
   await expect(reader.getByText(/I02.*invoice/)).toBeVisible();
   await expect(reader.getByText(/I03.*invoice/)).toHaveCount(0);
+  await reader.goto(shared);
+  await expect(reader.getByText(/7 warehouses.*1,260 cartons/)).toBeVisible();
   await reader.goto(report);
   await expect(reader.getByRole("dialog")).toContainText(
     "20 warehouses · 2,100 cartons",
@@ -106,7 +110,7 @@ test("01, 02, 03, 06, 07 • import, inspect, publish and compare two readers", 
   await steward.getByText("Record correction").click();
   await expect(steward.getByText("Count history (2)")).toBeVisible();
   await steward.getByText("Count history (2)").click();
-  await expect(steward.getByText(/Signed count/)).toBeVisible();
+  await expect(steward.getByText(/12 cartons · Signed count/)).toBeVisible();
   await steward.goto(report);
   await expect(steward.getByRole("dialog")).toContainText(
     "20 warehouses · 2,100 cartons",
@@ -162,6 +166,32 @@ test("Review, annotate, split and keep document publication separate from its so
   await page.getByLabel("Restore both records").selectOption({ index: 1 });
   await page.getByText("Split group").click();
   await expect(page.getByText(/Combined edits assigned to W07/)).toBeVisible();
+  // Two independently keyed review commands racing on the same base revision.
+  const me = await (await page.request.get("/api/v1/me")).json();
+  const headers = { "X-Workspace": me.workspace, "X-CSRF-Token": me.csrf };
+  const objects = await (
+    await page.request.get("/api/v1/objects", { headers })
+  ).json();
+  const findId = (code: string) =>
+    objects.objects.find((o: { code: string }) => o.code === code).id;
+  const results = await Promise.all(
+    [1, 2].map((i) =>
+      page.request.post("/api/v1/resolutions", {
+        headers: {
+          ...headers,
+          "If-Match": JSON.stringify(String(objects.watermark)),
+          "Idempotency-Key": "review-" + i + "-" + Date.now(),
+        },
+        data: {
+          decision: "reject",
+          primary: findId("W07"),
+          secondary: findId("W17"),
+          reason: "Concurrent review " + i,
+        },
+      }),
+    ),
+  );
+  expect(results.map((r) => r.status()).sort()).toEqual([201, 409]);
   await page.goto("/tools/explore");
   await expect(page.getByText("1 distinct shipments")).toBeVisible();
   const analyst = await browser.newPage();
@@ -245,4 +275,48 @@ test("T18 annotate and download only the selected segment", async ({
   const result = page.waitForEvent("download");
   await page.getByText("Download segment").click();
   expect((await result).suggestedFilename()).toEqual("segment.mp4");
+});
+
+test("T04 T20 resume a queued import after a stopped worker", async ({
+  page,
+}) => {
+  const container = process.env.ATLAS_TEST_CONTAINER;
+  test.skip(!container, "Requires the isolated bin/e2e server");
+  await login(page, "analyst");
+  await sandbox(page);
+  await page.getByText("Import CSV").click();
+  await page.getByText("Add W21").click();
+  await page.getByText("Queue import").click();
+  await expect(page.getByText(/· queued/)).toBeVisible();
+  await page.getByText("Retry job").click();
+  await expect(page.getByText(/· queued/)).toBeVisible();
+  const { execFileSync } = await import("node:child_process");
+  execFileSync("docker", [
+    "exec",
+    "-d",
+    container!,
+    "bundle",
+    "exec",
+    "ruby",
+    "bin/jobs",
+  ]);
+  await expect(page.getByText("Review result")).toBeVisible({ timeout: 30000 });
+  await page.getByText("Review result").click();
+  await expect(page.getByText(/0 added · 1 unchanged/)).toBeVisible();
+  await page.getByText("View inventory").click();
+  await expect(page.getByText("2,312", { exact: true })).toBeVisible();
+});
+
+test("T19 administrator sees operational status and no inventory", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByLabel("Email address").fill("administrator@example.invalid");
+  await page
+    .getByLabel("Password")
+    .fill(JSON.parse(readFileSync("tmp/demo-test.json", "utf8")).administrator);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText("Retention preview")).toBeVisible();
+  await expect(page.getByText("Service health")).toBeVisible();
+  await expect(page.getByText("Warehouse inventory")).toHaveCount(0);
 });

@@ -37,8 +37,17 @@ class Exploration
     cursor = signer.generate(offset + 50, purpose: stamp.to_json, expires_in: 10.minutes) if page.size > 50
     { buckets: buckets.map { |label, count, sum, plotted, median| { label: label || "Unknown", count: count, sum: sum, plotted: plotted, median: median } },
       rows: page.first(50).map { |row| RecordView.summary(row) }, next_cursor: cursor,
-      shipments: Entity.where(id: Link.where(origin_id: scope.select(:id)).select(:target_id), kind: "shipment").distinct.count }
+      shipments: shipment_count(scope) }
   rescue ArgumentError, KeyError, TypeError
     raise WarehouseImport::Invalid, "Check grain, stock and bounding box"
+  end
+
+  private
+
+  def shipment_count(scope)
+    # Test one incoming connection per authorized shipment. A join to its
+    # outgoing invoice rows would multiply counts and traverse unrelated links.
+    incoming = Link.where(origin_id: scope.select(:id)).where("links.target_id = entities.id")
+    Entity.where(kind: "shipment").where(incoming.arel.exists).count
   end
 end

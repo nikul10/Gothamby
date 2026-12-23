@@ -16,6 +16,9 @@ class Publication
     body = item.body.deep_dup
     scenes = body.fetch("scenes")
     case action
+    when "restore"
+      version = Artifact.where(kind: item.kind, stream_id: item.stream_id).find(input["version"])
+      body = version.body.except("published_at").merge("state" => "draft", "restored_from" => version.id)
     when "edit"
       body["text"] = content(input)
       body["state"] = "draft"
@@ -35,14 +38,17 @@ class Publication
     when "slide"
       raise WarehouseImport::Invalid, "Choose an editable deck" unless item.kind == "deck" && scenes.size < 50
       warehouse = Entity.where(kind: "warehouse").find(input["warehouse"])
+      raise Pundit::NotAuthorizedError if warehouse.finance
       scenes << { "id" => SecureRandom.uuid, "text" => content(input), "record" => RecordView.summary(warehouse),
-        "time" => Time.current, "projection" => "EPSG:4326", "style" => "schematic", "zoom" => 12 }
+        "time" => Time.current, "projection" => "EPSG:4326", "style" => "schematic-v1", "zoom" => 12, "bounds" => [ 71.95, 22.95, 72.25, 23.25 ] }
       body["state"] = "draft"
     when "move", "present"
       index = scenes.index { |scene| scene["id"] == input["scene"] }
       raise WarehouseImport::Invalid, "Unknown scene" unless index
       if action == "move"
+        previous = scenes.fetch(body["active"])
         scenes.unshift(scenes.delete_at(index))
+        body["active"] = scenes.index(previous)
         body["state"] = "draft"
       else
         body["active"] = index
@@ -57,6 +63,8 @@ class Publication
       body["published_at"] = Time.current
     else raise WarehouseImport::Invalid, "Unknown operation"
     end
+    ids = [ body["source"], *body.fetch("scenes").map { |scene| scene.dig("record", "id") } ].uniq
+    raise ActiveRecord::RecordNotFound unless Entity.where(id: ids).count == ids.size
     Artifact.append!(@member, item.kind, item.title, body, previous: item)
   end
 

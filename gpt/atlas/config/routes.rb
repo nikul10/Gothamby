@@ -2,6 +2,7 @@ Rails.application.routes.draw do
   get "/up" => "rails/health#show"
   get "/ready" => "shell#ready"
   scope "/api/v1" do
+    get "/collections/:id" => "records#collection"
     post "/objects/:id/assertions" => "records#assertion"
     get "/objects/:id/links" => "records#expand"
     get "/visuals/:kind" => "studio#visuals"

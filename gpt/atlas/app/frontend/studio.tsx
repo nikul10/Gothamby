@@ -4,7 +4,14 @@ import { Link } from "react-router-dom";
 import { type Item, type Dataset, api, number } from "./api";
 import { type ToolProps, Operation, type Entry } from "./tools";
 
-type Scene = { id: string; record: Item; text: string; time: string };
+type Scene = {
+  bounds?: number[];
+  style?: string;
+  id: string;
+  record: Item;
+  text: string;
+  time: string;
+};
 type Option = {
   id: string;
   name: string;
@@ -16,6 +23,7 @@ type Option = {
   baseline: number;
 };
 type Body = {
+  attachment?: string;
   source?: string;
   source_revision?: number;
   text?: string;
@@ -99,7 +107,7 @@ function Change({
     </Operation>
   );
 }
-function History({ entry }: { entry: RecordEntry }) {
+function History({ entry, ctx }: { entry: RecordEntry; ctx: Detail }) {
   const [opened, toggle] = useState(false);
   const { data, error } = useQuery({
     queryKey: ["versions", entry.id],
@@ -118,6 +126,15 @@ function History({ entry }: { entry: RecordEntry }) {
           <p>
             {v.body.text || v.body.status} {v.body.state}
           </p>
+          {["deck", "dossier"].includes(entry.kind) &&
+            entry.revision > v.revision && (
+              <Change
+                ctx={ctx}
+                op="restore"
+                fields={{ version: v.id }}
+                label={"Restore v" + v.revision + " as draft"}
+              />
+            )}
           {v.body.scenes?.map((s) => (
             <p key={s.id}>
               {s.text} · {s.record.code}, {s.record.cartons} cartons
@@ -242,6 +259,58 @@ function Cases(ctx: Detail) {
     </>
   );
 }
+function FrozenMap({ scene }: { scene: Scene }) {
+  const [pan, move] = useState(0);
+  if (!scene.record.point) return null;
+  if (!scene.bounds || scene.style !== "schematic-v1")
+    return <p>Captured map style unavailable</p>;
+  const [west, south, east, north] = scene.bounds;
+  const [lon, lat] = scene.record.point;
+  if (lon < west || lon > east || lat < south || lat > north)
+    return <p>Outside captured extent</p>;
+  return (
+    <>
+      <svg
+        viewBox={pan + " 0 300 150"}
+        role="img"
+        aria-label={
+          "Pinned location " + scene.record.code + " at " + lon + ", " + lat
+        }
+        width="100%"
+      >
+        <rect x="-50" width="400" height="150" fill="#e5ede8" />
+        {Array.from({ length: 14 }, (_, i) => (
+          <path
+            key={i}
+            d={i % 2 ? "M-20 " + 11 * i + "h340" : "M" + i * 23 + " 0l-20 150"}
+            stroke="white"
+            strokeWidth="2"
+          />
+        ))}
+        <path
+          d="M-20 63L100 70L170 95L320 110"
+          stroke="#92cdda"
+          strokeWidth="8"
+          fill="none"
+        />
+        <circle
+          cx={(300 * (lon - west)) / (east - west)}
+          cy={(150 * (north - lat)) / (north - south)}
+          r={6}
+          fill="#1357b3"
+          stroke="white"
+          strokeWidth={2}
+        />
+      </svg>
+      <div className="row wrap">
+        <button onClick={() => move(Math.max(pan - 10, -40))}>Pan west</button>
+        <button onClick={() => move(0)}>Center</button>
+        <button onClick={() => move(Math.min(pan + 10, 40))}>Pan east</button>
+      </div>
+    </>
+  );
+}
+
 function Slides(ctx: Detail) {
   const { scenes, active } = ctx.item.body;
   const [local, detach] = useState<string | undefined>(() => scenes[0]?.id);
@@ -253,6 +322,7 @@ function Slides(ctx: Detail) {
           <div className="scene">
             <small>FROZEN · {new Date(scene.time).toLocaleString()}</small>
             <h2>{scene.text}</h2>
+            <FrozenMap scene={scene} key={scene.id} />
             <strong>
               {scene.record.code} · {number(scene.record.cartons)} cartons
             </strong>
@@ -499,6 +569,11 @@ function Card(ctx: Detail) {
       ) : item.kind === "message" ? (
         <>
           <p className="prose">{item.body.text}</p>
+          {item.body.attachment && (
+            <Link to={"/documents/" + item.body.attachment}>
+              Open attached snapshot
+            </Link>
+          )}
           {item.author_id === ctx.account.user_id && (
             <details>
               <summary>Edit message</summary>
@@ -515,7 +590,7 @@ function Card(ctx: Detail) {
       ) : (
         <Document {...ctx} />
       )}
-      <History entry={item} />
+      <History entry={item} ctx={ctx} />
     </article>
   );
 }
@@ -612,6 +687,29 @@ export function Studio({ kind, ...props }: ToolProps & { kind: string }) {
                 </label>
               ) : (
                 <Reference objects={ctx.objects} all={kind === "message"} />
+              )}
+              {kind === "message" && (
+                <>
+                  <label>
+                    Channel
+                    <select name="channel">
+                      <option>Workspace</option>
+                      <option>Dispatch</option>
+                      <option>Stock</option>
+                    </select>
+                  </label>
+                  <label>
+                    Attach frozen report
+                    <select name="attachment">
+                      <option value="">No attachment</option>
+                      {dataset.data.reports.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.title}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </>
               )}
               {["message", "deck", "dossier"].includes(kind) && (
                 <label>

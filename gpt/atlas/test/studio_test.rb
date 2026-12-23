@@ -59,6 +59,10 @@ class StudioTest < ActiveSupport::TestCase
       row.update!(cartons: 15)
       assert_equal 10, revision.reload.body.dig("scenes", 0, "record", "cartons")
       assert_equal "My edit", private_copy.reload.body["text"]
+      restored = service.revise(revision, "restore", "version" => deck.id)
+      assert_equal "draft", restored.body["state"]
+      assert_empty restored.body["scenes"]
+      assert_equal "schematic-v1", revision.reload.body.dig("scenes", 0, "style")
     end
   end
 end
