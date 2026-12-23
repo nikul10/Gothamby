@@ -16,7 +16,7 @@ class ReviewsController < WorkspaceController
     authorize @workspace, :review?
     write("resolution.reviewed") do
       raise WarehouseImport::Invalid, "Choose approve or reject" unless %w[approve reject].include?(params[:decision])
-      item = Resolution.new(@member).decide(params.require(:primary), params.require(:secondary),
+      item = ::Resolution.new(@member).decide(params.require(:primary), params.require(:secondary),
         params.require(:reason).to_s.first(500), params[:decision] == "approve")
       { id: item.id }
     end
@@ -25,7 +25,7 @@ class ReviewsController < WorkspaceController
   def revise
     authorize @workspace, :review?
     write("resolution.revised") do
-      item = Resolution.new(@member).revise(params[:id], note: params[:note].presence&.to_s&.first(500), assignment: params[:assignment])
+      item = ::Resolution.new(@member).revise(params[:id], note: params[:note].presence&.to_s&.first(500), assignment: params[:assignment])
       { id: item.id }
     end
   end

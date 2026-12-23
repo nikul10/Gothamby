@@ -2,6 +2,10 @@ Rails.application.routes.draw do
   get "/up" => "rails/health#show"
   get "/ready" => "shell#ready"
   scope "/api/v1" do
+    get "/studio" => "studio#index"
+    get "/studio/:id/history" => "studio#versions"
+    post "/studio" => "studio#create"
+    post "/studio/:id" => "studio#revise"
     post "/queries" => "reviews#explore"
     get "/resolutions" => "reviews#matches"
     post "/resolutions" => "reviews#decide"

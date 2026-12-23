@@ -1,0 +1,628 @@
+import { useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import { type Item, type Dataset, api, number } from "./api";
+import { type ToolProps, Operation, type Entry } from "./tools";
+
+type Scene = { id: string; record: Item; text: string; time: string };
+type Option = {
+  id: string;
+  name: string;
+  cost: string;
+  assumptions: string;
+  revision: number;
+  reviewer?: string;
+  method?: string;
+  baseline: number;
+};
+type Body = {
+  source?: string;
+  source_revision?: number;
+  text?: string;
+  snapshot?: Item;
+  parent?: string;
+  stream?: string;
+  region?: string;
+  state?: string;
+  status?: string;
+  minimum?: number;
+  trigger?: string;
+  scenes: Scene[];
+  active: number;
+  options: Option[];
+  decisions: { option: string; rationale: string; at: string }[];
+  archived?: boolean;
+  reviews: { outcome: string; at: string }[];
+  review_due?: string;
+};
+type RecordEntry = Entry<Body> & { kind: string };
+type Context = ToolProps & {
+  objects: Item[];
+  all: RecordEntry[];
+  edit: boolean;
+};
+type Detail = Context & { item: RecordEntry };
+export const sections: Record<string, string> = {
+  watch: "Inbox",
+  message: "Discussion",
+  dossier: "Documents",
+  deck: "Slides",
+  case: "Cases",
+};
+function Reference({
+  objects,
+  name = "source",
+  all = false,
+}: {
+  objects: Item[];
+  name?: string;
+  all?: boolean;
+}) {
+  return (
+    <label>
+      Source record
+      <select required name={name}>
+        {objects
+          .filter((o) => all || o.kind === "warehouse")
+          .map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.code} · {o.name}
+            </option>
+          ))}
+      </select>
+    </label>
+  );
+}
+function Change({
+  ctx,
+  op,
+  label,
+  children,
+  fields = {},
+}: {
+  ctx: Detail;
+  op: string;
+  label: string;
+  children?: ReactNode;
+  fields?: Record<string, string>;
+}) {
+  if (!ctx.edit) return null;
+  return (
+    <Operation
+      path={"studio/" + ctx.item.id}
+      revision={ctx.revision}
+      refresh={ctx.refresh}
+      submit={label}
+      prepare={(f) => ({ ...f, ...fields, operation: op })}
+    >
+      {children}
+    </Operation>
+  );
+}
+function History({ entry }: { entry: RecordEntry }) {
+  const [opened, toggle] = useState(false);
+  const { data, error } = useQuery({
+    queryKey: ["versions", entry.id],
+    enabled: opened,
+    queryFn: () => api<RecordEntry[]>("studio/" + entry.stream_id + "/history"),
+  });
+  return (
+    <details onToggle={(e) => toggle(e.currentTarget.open)}>
+      <summary>History · revision {entry.revision}</summary>
+      {error && <p>{error.message}</p>}
+      {data?.map((v) => (
+        <div key={v.id}>
+          <b>
+            v{v.revision} · {new Date(v.created_at).toLocaleString()}
+          </b>
+          <p>
+            {v.body.text || v.body.status} {v.body.state}
+          </p>
+          {v.body.scenes?.map((s) => (
+            <p key={s.id}>
+              {s.text} · {s.record.code}, {s.record.cartons} cartons
+            </p>
+          ))}
+        </div>
+      ))}
+    </details>
+  );
+}
+function Cases(ctx: Detail) {
+  const body = ctx.item.body;
+  const current = ctx.objects.find((o) => o.id === body.source);
+  const open = !body.archived && body.status === "open";
+  const chosen = body.decisions.at(-1);
+  return (
+    <>
+      <div className="row wrap">
+        <b>{body.archived ? "Archived" : body.status}</b> · Seven days · USD ·{" "}
+        {current?.cartons} cartons{" "}
+        {body.review_due && (
+          <span className="warn">Review due {body.review_due}</span>
+        )}
+      </div>
+      <div className="workgrid">
+        {body.options.map((o) => (
+          <section key={o.id} className="card pad flow">
+            <h3>
+              {o.name} · ${o.cost}
+            </h3>
+            <small>
+              {o.baseline} cartons · v{o.revision}
+            </small>
+            {o.assumptions}
+            {o.revision !== current?.revision ? (
+              <p className="warn">Stale input. Add a revised option.</p>
+            ) : o.reviewer ? (
+              <p>Validated · {o.method}</p>
+            ) : (
+              open && (
+                <Change
+                  ctx={ctx}
+                  op="validate"
+                  label="Validate"
+                  fields={{ option: o.id }}
+                >
+                  <label>
+                    Assessment method
+                    <input required name="method" />
+                  </label>
+                </Change>
+              )
+            )}
+            {chosen?.option === o.id ? (
+              <b>Current decision</b>
+            ) : (
+              open &&
+              o.reviewer &&
+              ctx.account.role === "publisher" &&
+              o.revision === current?.revision && (
+                <Change
+                  ctx={ctx}
+                  op="select"
+                  label="Select option"
+                  fields={{ option: o.id }}
+                >
+                  <label>
+                    Rationale
+                    <input required name="rationale" />
+                  </label>
+                </Change>
+              )
+            )}
+          </section>
+        ))}
+      </div>
+      {open && ctx.edit && (
+        <details>
+          <summary>New option</summary>
+          <Change ctx={ctx} op="option" label="Add option">
+            <label>
+              Option name
+              <input name="name" required />
+            </label>
+            <label>
+              Cost (USD)
+              <input name="cost" type="number" min="0" step=".01" required />
+            </label>
+            <label>
+              Assumptions
+              <input name="assumptions" required />
+            </label>
+          </Change>
+        </details>
+      )}
+      {body.decisions.map((d) => (
+        <p key={d.at}>
+          {new Date(d.at).toLocaleString()} ·{" "}
+          {body.options.find((o) => o.id === d.option)?.name} · {d.rationale}
+        </p>
+      ))}
+      {body.reviews.map((r) => (
+        <p key={r.at}>Reviewed · {r.outcome}</p>
+      ))}
+      {body.review_due && (
+        <Change ctx={ctx} op="review" label="Complete review">
+          <label>
+            Observed results
+            <input name="outcome" required />
+          </label>
+        </Change>
+      )}
+      <div className="row wrap">
+        {open && chosen && (
+          <Change ctx={ctx} op="resolve" label="Resolve case" />
+        )}
+        {!open && !body.archived && (
+          <Change ctx={ctx} op="archive" label="Archive" />
+        )}
+        {!open && <Change ctx={ctx} op="reopen" label="Reopen" />}
+      </div>
+    </>
+  );
+}
+function Slides(ctx: Detail) {
+  const { scenes, active } = ctx.item.body;
+  const [local, detach] = useState<string>();
+  const scene = scenes.find((s) => s.id === local) || scenes[active];
+  return (
+    <>
+      {scene && (
+        <>
+          <div className="scene">
+            <small>FROZEN · {new Date(scene.time).toLocaleString()}</small>
+            <h2>{scene.text}</h2>
+            <strong>
+              {scene.record.code} · {number(scene.record.cartons)} cartons
+            </strong>
+            <p>
+              {scene.record.name} ·{" "}
+              {scene.record.point?.join(", ") || "Unplotted"} · v
+              {scene.record.revision}
+            </p>
+          </div>
+          <div className="row wrap">
+            <button
+              aria-pressed={!local}
+              onClick={() => detach(local ? undefined : scene.id)}
+            >
+              {local ? "Rejoin presenter" : "Following presenter · detach"}
+            </button>
+            {scenes.map((s, i) => (
+              <button
+                key={s.id}
+                aria-label={"View scene " + (i + 1)}
+                onClick={() => detach(s.id)}
+              >
+                {i + 1}
+              </button>
+            ))}
+            <Change
+              ctx={ctx}
+              op="present"
+              label="Present this scene"
+              fields={{ scene: scene.id }}
+            />
+            <Change
+              ctx={ctx}
+              op="move"
+              label="Move first"
+              fields={{ scene: scene.id }}
+            />
+          </div>
+        </>
+      )}
+      {ctx.edit && (
+        <details>
+          <summary>Add scene</summary>
+          <Change ctx={ctx} op="slide" label="Pin scene">
+            <Reference objects={ctx.objects} name="warehouse" />
+            <label>
+              Caption
+              <input required name="text" />
+            </label>
+          </Change>
+        </details>
+      )}
+    </>
+  );
+}
+function Document(ctx: Detail) {
+  const { item, all } = ctx;
+  const [draft, setDraft] = useState<string>();
+  const [base, pin] = useState<string>();
+  const doc = item.body;
+  return (
+    <>
+      <div className="row wrap">
+        <span className="code">{doc.state}</span>
+        <small>
+          Source · {doc.snapshot?.code} · v{doc.snapshot?.revision} ·{" "}
+          {doc.snapshot?.cartons} cartons
+        </small>
+        <button onClick={() => window.print()}>Print view</button>
+      </div>
+      <p className="prose">{doc.text}</p>
+      {item.kind === "deck" && <Slides {...ctx} />}
+      {ctx.edit && (
+        <>
+          <details>
+            <summary>Edit or branch</summary>
+            <label>
+              Text
+              <textarea
+                rows={6}
+                value={draft ?? doc.text}
+                onChange={(e) => {
+                  setDraft(e.target.value);
+                  if (!base) pin(item.id);
+                }}
+              />
+            </label>
+            {base && base !== item.id ? (
+              <>
+                <p className="warn">
+                  The shared document changed. Compare your unsent text above
+                  with the current revision before rebasing.
+                </p>
+                <button onClick={() => pin(item.id)}>
+                  Keep my draft on this revision
+                </button>
+              </>
+            ) : (
+              <div className="row wrap">
+                {["edit", "branch"].map((op) => (
+                  <Operation
+                    key={op}
+                    path={"studio/" + item.id}
+                    revision={ctx.revision}
+                    refresh={ctx.refresh}
+                    prepare={() => ({ operation: op, text: draft ?? doc.text })}
+                    done={() => {
+                      setDraft(undefined);
+                      pin(undefined);
+                    }}
+                    submit={
+                      op === "edit" ? "Save revision" : "Save private copy"
+                    }
+                  />
+                ))}
+              </div>
+            )}
+          </details>
+          {all
+            .filter(
+              (v) => v.kind === "branch" && v.body.stream === item.stream_id,
+            )
+            .map((b) => (
+              <details key={b.id}>
+                <summary>
+                  Private draft · {new Date(b.created_at).toLocaleString()}
+                </summary>
+                <p>{b.body.text}</p>
+                {b.body.parent === item.id ? (
+                  <Change
+                    ctx={ctx}
+                    op="merge"
+                    label="Merge"
+                    fields={{ branch: b.id }}
+                  />
+                ) : (
+                  <p>
+                    Base changed. Compare against the current text before
+                    editing.
+                  </p>
+                )}
+              </details>
+            ))}
+          {doc.state === "draft" && (
+            <Change ctx={ctx} op="submit" label="Request review" />
+          )}
+          {doc.state === "in_review" &&
+            ctx.account.role === "publisher" &&
+            item.author_id !== ctx.account.user_id && (
+              <Change ctx={ctx} op="publish" label="Approve and publish" />
+            )}
+          <details>
+            <summary>Comment on this revision</summary>
+            <Change ctx={ctx} op="comment" label="Add comment">
+              <label>
+                Section or scene
+                <input name="region" required />
+              </label>
+              <label>
+                Comment
+                <input name="text" required />
+              </label>
+            </Change>
+          </details>
+        </>
+      )}
+      {all
+        .filter((v) => v.kind === "comment" && v.body.stream === item.stream_id)
+        .map((c) => (
+          <p key={c.id}>
+            {c.body.region} · {c.body.text}{" "}
+            {c.body.parent !== item.id && (
+              <small>Earlier revision · reattach manually</small>
+            )}
+          </p>
+        ))}
+    </>
+  );
+}
+function Card(ctx: Detail) {
+  const { item, objects } = ctx;
+  const source = objects.find((o) => o.id === item.body.source);
+  return (
+    <article className="card pad flow">
+      <h2>{item.title}</h2>
+      <small>
+        {new Date(item.created_at).toLocaleString()} ·{" "}
+        {item.author_id === ctx.account.user_id ? "You" : "Workspace member"}
+      </small>
+      {source && (
+        <Link to={"/objects/" + source.id}>
+          {source.code} · {source.name} →
+        </Link>
+      )}
+      {item.kind === "case" ? (
+        <Cases {...ctx} />
+      ) : item.kind === "watch" ? (
+        <>
+          <b>
+            Stock ≥ {item.body.minimum} · {item.body.status}
+          </b>
+          {item.body.status !== "retired" && (
+            <div className="row">
+              <Change
+                ctx={ctx}
+                op="state"
+                label={item.body.status === "enabled" ? "Pause" : "Resume"}
+                fields={{
+                  status: item.body.status === "enabled" ? "paused" : "enabled",
+                }}
+              />
+              <Change
+                ctx={ctx}
+                op="state"
+                label="Retire"
+                fields={{ status: "retired" }}
+              />
+            </div>
+          )}
+        </>
+      ) : item.kind === "alert" ? (
+        <>
+          <p>
+            {item.body.trigger} · source v{item.body.source_revision} ·{" "}
+            {item.body.status}
+          </p>
+          {item.body.status !== "acknowledged" && (
+            <div className="row">
+              <Change
+                ctx={ctx}
+                op="state"
+                label="Assign to me"
+                fields={{ status: "assigned" }}
+              />
+              <Change
+                ctx={ctx}
+                op="state"
+                label="Acknowledge"
+                fields={{ status: "acknowledged" }}
+              />
+            </div>
+          )}
+        </>
+      ) : item.kind === "message" ? (
+        <>
+          <p className="prose">{item.body.text}</p>
+          {item.author_id === ctx.account.user_id && (
+            <details>
+              <summary>Edit message</summary>
+              <Change ctx={ctx} op="edit" label="Save message">
+                <textarea
+                  name="text"
+                  aria-label="Edit message"
+                  defaultValue={item.body.text}
+                />
+              </Change>
+            </details>
+          )}
+        </>
+      ) : (
+        <Document {...ctx} />
+      )}
+      <History entry={item} />
+    </article>
+  );
+}
+export function Studio({ kind, ...props }: ToolProps & { kind: string }) {
+  const { account, revision } = props;
+  const [filter, setFilter] = useState("");
+  const { data, error, refetch } = useQuery({
+    queryKey: ["studio", account.workspace, revision],
+    queryFn: () => api<RecordEntry[]>("studio"),
+    refetchInterval: 4000,
+  });
+  const dataset = useQuery({
+    queryKey: ["data", account.workspace],
+    queryFn: () => api<Dataset>("objects"),
+  });
+  if (error || !data || !dataset.data)
+    return <p>{error?.message || "Opening workspace…"}</p>;
+  const ctx = {
+    ...props,
+    refresh: () => {
+      props.refresh();
+      refetch();
+    },
+    objects: dataset.data.objects,
+    all: data,
+    edit: ["analyst", "publisher"].includes(account.role),
+  };
+  const list = data
+    .filter((d) => d.kind === kind || (kind === "watch" && d.kind === "alert"))
+    .filter((d) =>
+      filter === "active"
+        ? !d.body.archived
+        : filter === "review"
+          ? d.body.review_due
+          : filter
+            ? d.body.status === filter
+            : true,
+    );
+  return (
+    <>
+      <h1>{sections[kind]}</h1>
+      <div className="studio">
+        <section className="flow">
+          {kind === "watch" || kind === "case" ? (
+            <label>
+              Show
+              <select
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+              >
+                <option value="">All</option>
+                {kind === "watch" ? (
+                  <>
+                    <option value="unread">Unread</option>
+                    <option value="assigned">Assigned</option>
+                  </>
+                ) : (
+                  <>
+                    <option value="active">Active</option>
+                    <option value="review">Reviews due</option>
+                  </>
+                )}
+              </select>
+            </label>
+          ) : null}
+          {!list.length && (
+            <article className="card pad">
+              No matching items in this workspace.
+            </article>
+          )}
+          {list.map((item) => (
+            <Card key={item.stream_id} {...ctx} item={item} />
+          ))}
+        </section>
+        {ctx.edit && (
+          <section className="card pad flow">
+            <h3>{kind === "message" ? "Workspace channel" : "New " + kind}</h3>
+            <Operation
+              {...ctx}
+              path="studio"
+              prepare={(f) => ({ ...f, kind })}
+              submit={kind === "message" ? "Send to channel" : "Create " + kind}
+            >
+              {kind !== "message" && (
+                <label>
+                  Title
+                  <input name="title" required maxLength={90} />
+                </label>
+              )}
+              {kind === "watch" ? (
+                <label>
+                  Minimum cartons
+                  <input type="number" min="0" name="minimum" required />
+                </label>
+              ) : (
+                <Reference objects={ctx.objects} all={kind === "message"} />
+              )}
+              {["message", "deck", "dossier"].includes(kind) && (
+                <label>
+                  Text
+                  <textarea rows={5} name="text" required />
+                </label>
+              )}
+            </Operation>
+          </section>
+        )}
+      </div>
+    </>
+  );
+}

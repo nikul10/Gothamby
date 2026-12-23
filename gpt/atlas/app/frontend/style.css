@@ -885,3 +885,61 @@ nav {
 .flow select {
   max-width: 100%;
 }
+.studio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 30%);
+  gap: 18px;
+  align-items: start;
+  margin-top: 20px;
+}
+.studio > .flow > .card + .card {
+  margin-top: 0;
+}
+.studio a,
+.workgrid a {
+  color: #184bac;
+}
+.scene {
+  display: grid;
+  gap: 20px;
+  padding: 7%;
+  background: #112135;
+  color: white;
+  border-radius: 9px;
+  min-height: 245px;
+}
+.scene strong {
+  font-size: 24px;
+}
+.scene small,
+.scene p {
+  color: #8de3dc;
+}
+.prose {
+  white-space: pre-wrap;
+  color: #213b56;
+}
+@media (max-width: 960px) {
+  .studio {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+}
+@media print {
+  aside,
+  .bar,
+  .suite,
+  form,
+  button,
+  details {
+    display: none !important;
+  }
+  .studio,
+  .layout {
+    display: block;
+  }
+  .card {
+    break-inside: avoid;
+  }
+}

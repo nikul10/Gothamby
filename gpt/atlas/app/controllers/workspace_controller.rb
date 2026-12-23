@@ -33,6 +33,9 @@ class WorkspaceController < ApplicationController
     return render json: result if action == "batch.published" && result[:added].zero?
     @workspace.increment!(:watermark)
     Event.create!(**identity, action: action, resource_id: result[:id], fingerprint: digest, watermark: @workspace.watermark)
+    if %w[batch.published stock.corrected resolution.reviewed resolution.revised].include?(action)
+      ReconcileJob.perform_later(@workspace.id)
+    end
     render json: result, status: :created
   end
 end
