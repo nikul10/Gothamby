@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 bin/keys
+mkdir -p tmp log
 npm ci --no-audit --no-fund
 npm run build
 mount=()

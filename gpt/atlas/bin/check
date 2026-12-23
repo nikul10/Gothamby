@@ -6,7 +6,11 @@ npm run typecheck
 npm test
 npm run build
 RAILS_ENV=test bin/demo
-RAILS_ENV=test docker compose run --rm -T web bash -ec '
+mount=()
+if [ -n "${ATLAS_CA_BUNDLE:-}" ]; then
+  mount=(-v "$ATLAS_CA_BUNDLE:/etc/ssl/certs/ca-certificates.crt:ro")
+fi
+RAILS_ENV=test docker compose run --rm -T "${mount[@]}" web bash -ec '
   bundle exec rubocop
   bin/rails zeitwerk:check
   bin/rails test

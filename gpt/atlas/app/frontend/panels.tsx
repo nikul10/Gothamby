@@ -1,96 +1,544 @@
-import {useEffect,useRef,useState,type ReactNode} from "react"
-import {useQuery} from "@tanstack/react-query"
-import {X,FileUp,ArrowRight,LockKeyhole,FileText,Database,Download} from "lucide-react"
-import {api,number,total,type Evidence,type Item,type Dataset,type Preview,type Receipt,type Report} from "./api"
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  X,
+  FileUp,
+  ArrowRight,
+  LockKeyhole,
+  FileText,
+  Database,
+  Download,
+} from "lucide-react";
+import {
+  api,
+  number,
+  total,
+  type Evidence,
+  type Item,
+  type Dataset,
+  type Preview,
+  type Receipt,
+  type Report,
+} from "./api";
 
-export function Modal({children,close,title}:{children:ReactNode;close:()=>void;title:string}){
- const ref=useRef<HTMLDialogElement>(null)
- useEffect(()=>{const el=ref.current!;el.showModal();return ()=>el.close()},[])
- return <dialog ref={ref} onCancel={close} aria-label={title}><header className="row spread"><h2>{title}</h2><button onClick={close} aria-label="Close"><X size={16}/></button></header>{children}</dialog>
+export function Modal({
+  children,
+  close,
+  title,
+}: {
+  children: ReactNode;
+  close: () => void;
+  title: string;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = ref.current!;
+    el.showModal();
+    return () => el.close();
+  }, []);
+  return (
+    <dialog ref={ref} onCancel={close} aria-label={title}>
+      <header className="row spread">
+        <h2>{title}</h2>
+        <button onClick={close} aria-label="Close">
+          <X size={16} />
+        </button>
+      </header>
+      {children}
+    </dialog>
+  );
 }
 
-export function Importer({revision,refresh,close}:{revision:number;refresh:()=>void;close:()=>void}){
- const [csv,setCsv]=useState("")
- const [preview,setPreview]=useState<Preview>()
- const [receipt,setReceipt]=useState<Receipt>()
- const [error,setError]=useState("")
- const [busy,setBusy]=useState(false)
- async function run(handler:()=>Promise<void>){
- setBusy(true);setError("")
- try{await handler()}catch(e){setError((e as Error).message)}finally{setBusy(false)}
- }
- function load(file?:File,extra=false){
- run(async()=>{
- if(file&&file.size>25*1024*1024)throw Error("File exceeds 25 MiB")
- const csv=file?new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer()):(await api<{csv:string}>("fixture"+(extra?"?extra=1":""))).csv
- setCsv(csv);setPreview(await api<Preview>("imports/preview",{csv}))})
- }
- return <Modal title="Import warehouses" close={close}>
- {receipt?<><h3>Published successfully</h3><p>{receipt.added} added · {receipt.unchanged} unchanged · {receipt.warnings.length} warnings</p>
- {receipt.warnings.map(w=><p key={w.code}>{w.code} · Invalid {w.field} kept in source</p>)}
- <button className="primary" onClick={close}>View inventory</button></>:preview?<><p>{preview.count} records · Previewing {preview.rows.length} rows</p>
- <div className="scroll sample"><table><thead><tr>{preview.headers.map(h=><th key={h}>{h}</th>)}</tr></thead>
- <tbody>{preview.rows.map((r,i)=><tr key={i}>{preview.headers.map(h=><td key={h}>{r[h]}</td>)}</tr>)}</tbody></table></div>
- <h3>Match source columns</h3><div className="mapping">{preview.fields.map((field,i)=><label key={field}>{field}{i<4?" *":""}
- <select value={preview.headers.includes(preview.mapping[field])?preview.mapping[field]:""} onChange={e=>setPreview({...preview,mapping:{...preview.mapping,[field]:e.target.value||field}})}>
- <option value="">Choose column</option>{preview.headers.map(h=><option key={h}>{h}</option>)}</select></label>)}</div>
- <footer><button onClick={()=>setPreview(undefined)}>Back</button><button className="primary" disabled={busy} onClick={()=>run(async()=>{setReceipt(await api<Receipt>("imports",{csv,mapping:preview.mapping},revision));refresh()})}>Publish import</button></footer></>:<>
- <p>Use a generated UTF-8 CSV with a header row. Maximum 25 MiB.</p>
- <label className="upload"><FileUp/>Select CSV file<input disabled={busy} type="file" accept=".csv" onChange={e=>load(e.target.files?.[0])}/></label>
- <p>Or try the Northstar examples. Map stock_cartons to inventory for the first batch.</p>
- <div className="row wrap"><button disabled={busy} onClick={()=>load()}>20 warehouses</button><button disabled={busy} onClick={()=>load(undefined,true)}>Add W21</button></div></>}
- {error&&<p role="alert">{error}</p>}
- </Modal>
+export function Importer({
+  revision,
+  refresh,
+  close,
+}: {
+  revision: number;
+  refresh: () => void;
+  close: () => void;
+}) {
+  const [csv, setCsv] = useState("");
+  const [preview, setPreview] = useState<Preview>();
+  const [receipt, setReceipt] = useState<Receipt>();
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function run(handler: () => Promise<void>) {
+    setBusy(true);
+    setError("");
+    try {
+      await handler();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  function load(file?: File, extra = false) {
+    run(async () => {
+      if (file && file.size > 25 * 1024 * 1024)
+        throw Error("File exceeds 25 MiB");
+      const csv = file
+        ? new TextDecoder("utf-8", { fatal: true }).decode(
+            await file.arrayBuffer(),
+          )
+        : (await api<{ csv: string }>("fixture" + (extra ? "?extra=1" : "")))
+            .csv;
+      setCsv(csv);
+      setPreview(await api<Preview>("imports/preview", { csv }));
+    });
+  }
+  return (
+    <Modal title="Import warehouses" close={close}>
+      {receipt ? (
+        <>
+          <h3>Published successfully</h3>
+          <p>
+            {receipt.added} added · {receipt.unchanged} unchanged ·{" "}
+            {receipt.warnings.length} warning
+            {receipt.warnings.length === 1 ? "" : "s"}
+          </p>
+          {receipt.warnings.map((w) => (
+            <p key={w.code}>
+              {w.code} · Invalid {w.field} kept in source
+            </p>
+          ))}
+          <button className="primary" onClick={close}>
+            View inventory
+          </button>
+        </>
+      ) : preview ? (
+        <>
+          <p>
+            {preview.count} records · Previewing {preview.rows.length} rows
+          </p>
+          <div className="scroll sample">
+            <table>
+              <thead>
+                <tr>
+                  {preview.headers.map((h) => (
+                    <th key={h}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {preview.rows.map((r, i) => (
+                  <tr key={i}>
+                    {preview.headers.map((h) => (
+                      <td key={h}>{r[h]}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <h3>Match source columns</h3>
+          <div className="mapping">
+            {preview.fields.map((field, i) => (
+              <label key={field}>
+                {field}
+                {i < 4 ? " *" : ""}
+                <select
+                  value={
+                    preview.headers.includes(preview.mapping[field])
+                      ? preview.mapping[field]
+                      : ""
+                  }
+                  onChange={(e) =>
+                    setPreview({
+                      ...preview,
+                      mapping: {
+                        ...preview.mapping,
+                        [field]: e.target.value || field,
+                      },
+                    })
+                  }
+                >
+                  <option value="">Choose column</option>
+                  {preview.headers.map((h) => (
+                    <option key={h}>{h}</option>
+                  ))}
+                </select>
+              </label>
+            ))}
+          </div>
+          <footer>
+            <button onClick={() => setPreview(undefined)}>Back</button>
+            <button
+              className="primary"
+              disabled={busy}
+              onClick={() =>
+                run(async () => {
+                  setReceipt(
+                    await api<Receipt>(
+                      "imports",
+                      { csv, mapping: preview.mapping },
+                      revision,
+                    ),
+                  );
+                  refresh();
+                })
+              }
+            >
+              Publish import
+            </button>
+          </footer>
+        </>
+      ) : (
+        <>
+          <p>Use a generated UTF-8 CSV with a header row. Maximum 25 MiB.</p>
+          <label className="upload">
+            <FileUp />
+            Select CSV file
+            <input
+              disabled={busy}
+              type="file"
+              accept=".csv"
+              onChange={(e) => load(e.target.files?.[0])}
+            />
+          </label>
+          <p>
+            Or try the Northstar examples. Map stock_cartons to inventory for
+            the first batch.
+          </p>
+          <div className="row wrap">
+            <button disabled={busy} onClick={() => load()}>
+              20 warehouses
+            </button>
+            <button disabled={busy} onClick={() => load(undefined, true)}>
+              Add W21
+            </button>
+          </div>
+        </>
+      )}
+      {error && <p role="alert">{error}</p>}
+    </Modal>
+  );
 }
 
-export function Profile({id,data,open,close}:{id:string;data:Dataset;open:(id:string)=>void;close:()=>void}){
- const {data:profile,error}=useQuery({queryKey:["object",id,data.watermark],queryFn:()=>api<{object:Item;evidence?:Evidence}>("objects/"+id)})
- const record=profile?.object
- const evidence=profile?.evidence
- const edges=data.links.filter(e=>[e.target_id,e.origin_id].includes(id))
- return <Modal close={close} title={record?.name||"Record details"}>
- {error?<p role="alert">{error.message}</p>:!record?<p>Loading…</p>:<>
- <div className="row"><span className="code">{record.code}</span>{record.kind} · revision {record.revision}</div>
- {record.kind==="warehouse"&&<h2>{record.cartons} cartons · {record.region}</h2>}
- <h3>Linked records</h3>{edges.length===0&&<p>No linked records in this view.</p>}
- {edges.map(e=>{
- const other=data.objects.find(r=>r.id===(e.target_id===id?e.origin_id:e.target_id))!
- return <button key={other.id} className="relation" onClick={()=>open(other.id)}>{other.code} · {other.name}<small>{e.kind}</small><ArrowRight size={16}/></button>
- })}
- {evidence&&<><h3><Database size={16}/> Source evidence · row {evidence.row}</h3>
- {evidence.warnings.map(w=><p key={w.field} className="warn">Invalid {w.field}. Original value preserved below.</p>)}
- <dl>{Object.entries(evidence.cells).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v||"—"}</dd></div>)}</dl>
- <small className="hash">Batch SHA-256 · {evidence.digest}</small></>}
- </>}</Modal>
+export function Profile({
+  id,
+  data,
+  open,
+  close,
+  steward,
+  refresh,
+}: {
+  steward: boolean;
+  refresh: () => void;
+  id: string;
+  data: Dataset;
+  open: (id: string) => void;
+  close: () => void;
+}) {
+  const [failure, setFailure] = useState("");
+  const { data: profile, error } = useQuery({
+    queryKey: ["object", id, data.watermark],
+    queryFn: () =>
+      api<{
+        object: Item;
+        evidence?: Evidence;
+        history: {
+          id: string;
+          cartons: number;
+          reason: string;
+          effective_on: string;
+          created_at: string;
+          revision: number;
+        }[];
+      }>("objects/" + id),
+  });
+  const record = profile?.object;
+  const evidence = profile?.evidence;
+  const edges = data.links.filter((e) =>
+    [e.target_id, e.origin_id].includes(id),
+  );
+  return (
+    <Modal close={close} title={record?.name || "Record details"}>
+      {error ? (
+        <p role="alert">{error.message}</p>
+      ) : !record ? (
+        <p>Loading…</p>
+      ) : (
+        <>
+          <div className="row">
+            <span className="code">{record.code}</span>
+            {record.kind} · revision {record.revision}
+          </div>
+          {record.kind === "warehouse" && (
+            <h2>
+              {record.cartons} cartons · {record.region}
+            </h2>
+          )}
+          {steward && record.kind === "warehouse" && (
+            <details>
+              <summary>Correct stock count</summary>
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const form = e.currentTarget;
+                  try {
+                    await api(
+                      "objects/" + id + "/facts",
+                      Object.fromEntries(new FormData(form)),
+                      data.watermark,
+                    );
+                    setFailure("");
+                    form.reset();
+                    refresh();
+                  } catch (e) {
+                    setFailure((e as Error).message);
+                  }
+                }}
+              >
+                <div className="mapping">
+                  <label>
+                    Cartons
+                    <input name="cartons" required type="number" min={0} />
+                  </label>
+                  <label>
+                    Effective date
+                    <input
+                      name="effective_on"
+                      required
+                      type="date"
+                      defaultValue={new Date().toISOString().slice(0, 10)}
+                    />
+                  </label>
+                  <label>
+                    Correction reason
+                    <input required name="reason" maxLength={500} />
+                  </label>
+                  <button className="primary">Record correction</button>
+                </div>
+                {failure && <p role="alert">{failure}</p>}
+              </form>
+            </details>
+          )}
+          {profile.history.length > 0 && (
+            <details>
+              <summary>Count history ({profile.history.length})</summary>
+              {profile.history.map((h) => (
+                <p key={h.id}>
+                  <b>{h.cartons} cartons</b> · {h.reason}
+                  <br />
+                  <small>
+                    Effective {h.effective_on} · Recorded{" "}
+                    {new Date(h.created_at).toLocaleString()} · v{h.revision}
+                  </small>
+                </p>
+              ))}
+            </details>
+          )}
+          <h3>Linked records</h3>
+          {edges.length === 0 && <p>No linked records in this view.</p>}
+          {edges.map((e) => {
+            const other = data.objects.find(
+              (r) => r.id === (e.target_id === id ? e.origin_id : e.target_id),
+            )!;
+            return (
+              <button
+                key={other.id}
+                className="relation"
+                onClick={() => open(other.id)}
+              >
+                {other.code} · {other.name}
+                <small>{e.kind}</small>
+                <ArrowRight size={16} />
+              </button>
+            );
+          })}
+          {evidence && (
+            <>
+              <h3>
+                <Database size={16} /> Source evidence · row {evidence.row}
+              </h3>
+              {evidence.warnings.map((w) => (
+                <p key={w.field} className="warn">
+                  Invalid {w.field}. Original value preserved below.
+                </p>
+              ))}
+              <dl>
+                {Object.entries(evidence.cells).map(([k, v]) => (
+                  <div key={k}>
+                    <dt>{k}</dt>
+                    <dd>{v || "—"}</dd>
+                  </div>
+                ))}
+              </dl>
+              <small className="hash">Batch SHA-256 · {evidence.digest}</small>
+            </>
+          )}
+        </>
+      )}
+    </Modal>
+  );
 }
 
-export function Publish({rows,revision,done,close}:{rows:Item[];revision:number;done:(id:string)=>void;close:()=>void}){
- const [error,setError]=useState("")
- const [busy,setBusy]=useState(false)
- return <Modal close={close} title="Publish report"><form onSubmit={async e=>{
- e.preventDefault();setBusy(true)
- try{const res=await api<{id:string}>("artifacts",{title:new FormData(e.currentTarget).get("title"),ids:rows.map(r=>r.id)},revision);done(res.id)}
- catch(e){setError((e as Error).message);setBusy(false)}}}>
- <label>Report title<input required maxLength={90} name="title" defaultValue={"Inventory · "+new Date().toISOString().slice(0,10)}/></label>
- <p>{rows.length} warehouses · {number(total(rows))} cartons</p><p className="row"><LockKeyhole size={16}/>Frozen at revision {revision} for authorized workspace readers.</p>
- {error&&<p role="alert">{error}</p>}<footer><button disabled={busy} className="primary">Publish snapshot</button></footer></form></Modal>
+export function Publish({
+  rows,
+  revision,
+  done,
+  close,
+}: {
+  rows: Item[];
+  revision: number;
+  done: (id: string) => void;
+  close: () => void;
+}) {
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  return (
+    <Modal close={close} title="Publish report">
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          try {
+            const res = await api<{ id: string }>(
+              "artifacts",
+              {
+                title: new FormData(e.currentTarget).get("title"),
+                ids: rows.map((r) => r.id),
+              },
+              revision,
+            );
+            done(res.id);
+          } catch (e) {
+            setError((e as Error).message);
+            setBusy(false);
+          }
+        }}
+      >
+        <label>
+          Report title
+          <input
+            required
+            maxLength={90}
+            name="title"
+            defaultValue={
+              "Inventory · " + new Date().toISOString().slice(0, 10)
+            }
+          />
+        </label>
+        <p>
+          {rows.length} warehouses · {number(total(rows))} cartons
+        </p>
+        <p className="row">
+          <LockKeyhole size={16} />
+          Frozen at revision {revision} for authorized workspace readers.
+        </p>
+        {error && <p role="alert">{error}</p>}
+        <footer>
+          <button disabled={busy} className="primary">
+            Publish snapshot
+          </button>
+        </footer>
+      </form>
+    </Modal>
+  );
 }
 
-export function Snapshot({id,canExport,close}:{id:string;canExport:boolean;close:()=>void}){
- const {data,error}=useQuery({queryKey:["report",id],queryFn:()=>api<Report&{body:{rows:Item[]}}>("artifacts/"+id)})
- const [failure,setFailure]=useState("")
- async function download(){
- try{
- const response=await fetch("/api/v1/artifacts/"+id+".pdf",{headers:{"X-Workspace":(await api<{workspace:string}>("me")).workspace}})
- if(!response.ok)throw Error("Export unavailable")
- const url=URL.createObjectURL(await response.blob())
- const link=document.createElement("a");link.href=url;link.download="atlas-"+id+".pdf";link.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
- }catch(e){setFailure((e as Error).message)}
- }
- return <Modal close={close} title={data?.title||"Report"}>{error?<p role="alert">{error.message}</p>:data?<><p className="row"><FileText size={16}/>Frozen · Revision {data.watermark} · {new Date(data.created_at).toLocaleString()}</p>
- <h2>{data.body.rows.length} warehouses · {number(total(data.body.rows))} cartons</h2>
- <table><thead><tr><th>Warehouse</th><th>Region</th><th>Cartons</th></tr></thead><tbody>
- {data.body.rows.map(r=><tr key={r.id}><td>{r.code} · {r.name}</td><td>{r.region}</td><td>{r.cartons}</td></tr>)}</tbody></table>
- {canExport&&<footer><button onClick={download}><Download size={16}/>Download PDF</button></footer>}
- {failure&&<p role="alert">{failure}</p>}</>:<p>Loading…</p>}</Modal>
+export function Snapshot({
+  id,
+  canExport,
+  close,
+  workspace,
+}: {
+  workspace: string;
+  id: string;
+  canExport: boolean;
+  close: () => void;
+}) {
+  const { data, error } = useQuery({
+    queryKey: ["report", id],
+    queryFn: () => api<Report & { body: { rows: Item[] } }>("artifacts/" + id),
+  });
+  const [failure, setFailure] = useState("");
+  async function download() {
+    try {
+      const response = await fetch("/api/v1/artifacts/" + id + ".pdf", {
+        headers: { "X-Workspace": workspace },
+      });
+      if (!response.ok) throw Error("Export unavailable");
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "atlas-" + id + ".pdf";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch (e) {
+      setFailure((e as Error).message);
+    }
+  }
+  return (
+    <Modal close={close} title={data?.title || "Report"}>
+      {error ? (
+        <p role="alert">{error.message}</p>
+      ) : data ? (
+        <>
+          <p className="row">
+            <FileText size={16} />
+            Frozen · Revision {data.watermark} ·{" "}
+            {new Date(data.created_at).toLocaleString()}
+          </p>
+          <h2>
+            {data.body.rows.length} warehouses · {number(total(data.body.rows))}{" "}
+            cartons
+          </h2>
+          <div className="bars">
+            {Object.entries(
+              data.body.rows.reduce<Record<string, number>>((a, r) => {
+                const region = r.region || "Unknown";
+                a[region] = (a[region] || 0) + r.cartons;
+                return a;
+              }, Object.create(null)),
+            ).map(([name, n]) => (
+              <div key={name}>
+                <span>{name}</span>
+                <meter
+                  min={0}
+                  max={Math.max(1, total(data.body.rows))}
+                  value={n}
+                  aria-label={name + " cartons"}
+                />
+                <strong>{number(n)}</strong>
+              </div>
+            ))}
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Warehouse</th>
+                <th>Region</th>
+                <th>Cartons</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.body.rows.map((r) => (
+                <tr key={r.id}>
+                  <td>
+                    {r.code} · {r.name}
+                  </td>
+                  <td>{r.region}</td>
+                  <td>{r.cartons}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {canExport && (
+            <footer>
+              <button onClick={download}>
+                <Download size={16} />
+                Download PDF
+              </button>
+            </footer>
+          )}
+          {failure && <p role="alert">{failure}</p>}
+        </>
+      ) : (
+        <p>Loading…</p>
+      )}
+    </Modal>
+  );
 }

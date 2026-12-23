@@ -699,6 +699,28 @@ ALTER SEQUENCE public.solid_queue_semaphores_id_seq OWNED BY public.solid_queue_
 
 
 --
+-- Name: stock_counts; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.stock_counts (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    tenant_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
+    entity_id uuid NOT NULL,
+    actor_id uuid,
+    revision bigint NOT NULL,
+    effective_on date NOT NULL,
+    cartons integer NOT NULL,
+    reason text NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT chk_rails_34f075eb48 CHECK (((cartons >= 0) AND (revision > 0)))
+);
+
+ALTER TABLE ONLY public.stock_counts FORCE ROW LEVEL SECURITY;
+
+
+--
 -- Name: tenants; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1016,6 +1038,14 @@ ALTER TABLE ONLY public.solid_queue_semaphores
 
 
 --
+-- Name: stock_counts stock_counts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.stock_counts
+    ADD CONSTRAINT stock_counts_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: tenants tenants_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1037,6 +1067,13 @@ ALTER TABLE ONLY public.users
 
 ALTER TABLE ONLY public.workspaces
     ADD CONSTRAINT workspaces_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: idx_on_entity_id_effective_on_created_at_3acd0967dd; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_on_entity_id_effective_on_created_at_3acd0967dd ON public.stock_counts USING btree (entity_id, effective_on, created_at);
 
 
 --
@@ -1376,6 +1413,13 @@ CREATE INDEX index_solid_queue_semaphores_on_key_and_value ON public.solid_queue
 
 
 --
+-- Name: index_stock_counts_on_entity_id_and_revision; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_stock_counts_on_entity_id_and_revision ON public.stock_counts USING btree (entity_id, revision);
+
+
+--
 -- Name: index_tenants_on_name; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1507,6 +1551,14 @@ ALTER TABLE ONLY public.solid_queue_ready_executions
 
 
 --
+-- Name: stock_counts fk_rails_98f1d1374a; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.stock_counts
+    ADD CONSTRAINT fk_rails_98f1d1374a FOREIGN KEY (tenant_id, workspace_id, entity_id) REFERENCES public.entities(tenant_id, workspace_id, id);
+
+
+--
 -- Name: memberships fk_rails_99326fb65d; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1536,6 +1588,14 @@ ALTER TABLE ONLY public.workspaces
 
 ALTER TABLE ONLY public.links
     ADD CONSTRAINT fk_rails_aa61414638 FOREIGN KEY (tenant_id, workspace_id) REFERENCES public.workspaces(tenant_id, id);
+
+
+--
+-- Name: stock_counts fk_rails_b03fa5719f; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.stock_counts
+    ADD CONSTRAINT fk_rails_b03fa5719f FOREIGN KEY (actor_id) REFERENCES public.users(id);
 
 
 --
@@ -1653,6 +1713,125 @@ CREATE POLICY permitted ON public.links USING (((tenant_id = (NULLIF(current_set
   WHERE ((m.workspace_id = links.workspace_id) AND m.active AND (m.user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid) AND ((NOT links.finance) OR m.finance) AND ((m.role)::text = ANY ((ARRAY['reader'::character varying, 'analyst'::character varying, 'publisher'::character varying, 'steward'::character varying])::text[]))))))) WITH CHECK (((tenant_id = (NULLIF(current_setting('atlas.tenant'::text, true), ''::text))::uuid) AND (workspace_id = (NULLIF(current_setting('atlas.workspace'::text, true), ''::text))::uuid) AND (EXISTS ( SELECT 1
    FROM public.memberships m
   WHERE ((m.workspace_id = links.workspace_id) AND m.active AND (m.user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid) AND ((NOT links.finance) OR m.finance) AND ((m.role)::text = ANY ((ARRAY['reader'::character varying, 'analyst'::character varying, 'publisher'::character varying, 'steward'::character varying])::text[])))))));
+
+
+--
+-- Name: stock_counts; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.stock_counts ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: stock_counts visible_source; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY visible_source ON public.stock_counts USING ((EXISTS ( SELECT 1
+   FROM public.entities
+  WHERE (entities.id = stock_counts.entity_id)))) WITH CHECK (((EXISTS ( SELECT 1
+   FROM public.entities
+  WHERE (entities.id = stock_counts.entity_id))) AND (EXISTS ( SELECT 1
+   FROM public.memberships m
+  WHERE ((m.workspace_id = stock_counts.workspace_id) AND m.active AND (m.user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid) AND ((m.role)::text = ANY ((ARRAY['analyst'::character varying, 'steward'::character varying])::text[])))))));
+
+
+--
+-- Name: artifacts writer_insert; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY writer_insert ON public.artifacts AS RESTRICTIVE FOR INSERT WITH CHECK ((EXISTS ( SELECT 1
+   FROM public.memberships m
+  WHERE ((m.workspace_id = artifacts.workspace_id) AND m.active AND (m.user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid) AND ((m.role)::text = ANY ((ARRAY['analyst'::character varying, 'steward'::character varying, 'publisher'::character varying])::text[]))))));
+
+
+--
+-- Name: batches writer_insert; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY writer_insert ON public.batches AS RESTRICTIVE FOR INSERT WITH CHECK ((EXISTS ( SELECT 1
+   FROM public.memberships m
+  WHERE ((m.workspace_id = batches.workspace_id) AND m.active AND (m.user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid) AND ((m.role)::text = ANY ((ARRAY['analyst'::character varying, 'steward'::character varying, 'publisher'::character varying])::text[]))))));
+
+
+--
+-- Name: entities writer_insert; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY writer_insert ON public.entities AS RESTRICTIVE FOR INSERT WITH CHECK ((EXISTS ( SELECT 1
+   FROM public.memberships m
+  WHERE ((m.workspace_id = entities.workspace_id) AND m.active AND (m.user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid) AND ((m.role)::text = ANY ((ARRAY['analyst'::character varying, 'steward'::character varying, 'publisher'::character varying])::text[]))))));
+
+
+--
+-- Name: events writer_insert; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY writer_insert ON public.events AS RESTRICTIVE FOR INSERT WITH CHECK ((EXISTS ( SELECT 1
+   FROM public.memberships m
+  WHERE ((m.workspace_id = events.workspace_id) AND m.active AND (m.user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid) AND ((m.role)::text = ANY ((ARRAY['analyst'::character varying, 'steward'::character varying, 'publisher'::character varying])::text[]))))));
+
+
+--
+-- Name: links writer_insert; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY writer_insert ON public.links AS RESTRICTIVE FOR INSERT WITH CHECK ((EXISTS ( SELECT 1
+   FROM public.memberships m
+  WHERE ((m.workspace_id = links.workspace_id) AND m.active AND (m.user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid) AND ((m.role)::text = ANY ((ARRAY['analyst'::character varying, 'steward'::character varying, 'publisher'::character varying])::text[]))))));
+
+
+--
+-- Name: artifacts writer_update; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY writer_update ON public.artifacts AS RESTRICTIVE FOR UPDATE USING ((EXISTS ( SELECT 1
+   FROM public.memberships m
+  WHERE ((m.workspace_id = artifacts.workspace_id) AND m.active AND (m.user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid) AND ((m.role)::text = ANY ((ARRAY['analyst'::character varying, 'steward'::character varying, 'publisher'::character varying])::text[])))))) WITH CHECK ((EXISTS ( SELECT 1
+   FROM public.memberships m
+  WHERE ((m.workspace_id = artifacts.workspace_id) AND m.active AND (m.user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid) AND ((m.role)::text = ANY ((ARRAY['analyst'::character varying, 'steward'::character varying, 'publisher'::character varying])::text[]))))));
+
+
+--
+-- Name: batches writer_update; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY writer_update ON public.batches AS RESTRICTIVE FOR UPDATE USING ((EXISTS ( SELECT 1
+   FROM public.memberships m
+  WHERE ((m.workspace_id = batches.workspace_id) AND m.active AND (m.user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid) AND ((m.role)::text = ANY ((ARRAY['analyst'::character varying, 'steward'::character varying, 'publisher'::character varying])::text[])))))) WITH CHECK ((EXISTS ( SELECT 1
+   FROM public.memberships m
+  WHERE ((m.workspace_id = batches.workspace_id) AND m.active AND (m.user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid) AND ((m.role)::text = ANY ((ARRAY['analyst'::character varying, 'steward'::character varying, 'publisher'::character varying])::text[]))))));
+
+
+--
+-- Name: entities writer_update; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY writer_update ON public.entities AS RESTRICTIVE FOR UPDATE USING ((EXISTS ( SELECT 1
+   FROM public.memberships m
+  WHERE ((m.workspace_id = entities.workspace_id) AND m.active AND (m.user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid) AND ((m.role)::text = ANY ((ARRAY['analyst'::character varying, 'steward'::character varying, 'publisher'::character varying])::text[])))))) WITH CHECK ((EXISTS ( SELECT 1
+   FROM public.memberships m
+  WHERE ((m.workspace_id = entities.workspace_id) AND m.active AND (m.user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid) AND ((m.role)::text = ANY ((ARRAY['analyst'::character varying, 'steward'::character varying, 'publisher'::character varying])::text[]))))));
+
+
+--
+-- Name: events writer_update; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY writer_update ON public.events AS RESTRICTIVE FOR UPDATE USING ((EXISTS ( SELECT 1
+   FROM public.memberships m
+  WHERE ((m.workspace_id = events.workspace_id) AND m.active AND (m.user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid) AND ((m.role)::text = ANY ((ARRAY['analyst'::character varying, 'steward'::character varying, 'publisher'::character varying])::text[])))))) WITH CHECK ((EXISTS ( SELECT 1
+   FROM public.memberships m
+  WHERE ((m.workspace_id = events.workspace_id) AND m.active AND (m.user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid) AND ((m.role)::text = ANY ((ARRAY['analyst'::character varying, 'steward'::character varying, 'publisher'::character varying])::text[]))))));
+
+
+--
+-- Name: links writer_update; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY writer_update ON public.links AS RESTRICTIVE FOR UPDATE USING ((EXISTS ( SELECT 1
+   FROM public.memberships m
+  WHERE ((m.workspace_id = links.workspace_id) AND m.active AND (m.user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid) AND ((m.role)::text = ANY ((ARRAY['analyst'::character varying, 'steward'::character varying, 'publisher'::character varying])::text[])))))) WITH CHECK ((EXISTS ( SELECT 1
+   FROM public.memberships m
+  WHERE ((m.workspace_id = links.workspace_id) AND m.active AND (m.user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid) AND ((m.role)::text = ANY ((ARRAY['analyst'::character varying, 'steward'::character varying, 'publisher'::character varying])::text[]))))));
 
 
 --

@@ -1,8 +1,22 @@
 # ATLAS
-Local logistics analysis with Rails 8.1, PostgreSQL 17 and PostGIS, React and TypeScript.
-Work from `gpt/atlas` with Docker Compose v2 and Node 24 LTS.
 
-1. Run `bin/setup` to generate private local keys, install dependencies, build assets and migrate the two local databases.
-2. Run `bin/demo` to create fictional examples. The private file `tmp/demo-development.json` maps roles to passwords. Sign in as `analyst@example.invalid` or `reader@example.invalid`.
-3. Run `bin/dev`, open the printed loopback URL and use Ctrl+C to stop. `docker compose stop` also stops the database while preserving its volume.
-4. Check `docs/BUILD_STATUS.md` for scope and verification. Use generated data only. This is a local development project.
+A local logistics workspace built with Ruby on Rails 8.1, React, TypeScript, PostgreSQL 17 and PostGIS. The first working journey covers inventory imports, source evidence, shipment and invoice links, a schematic map, access controls and frozen reports. Use fictional data only.
+
+![ATLAS inventory screen with synthetic warehouse records](gpt/atlas/docs/screens/inventory.png)
+
+## Run the pilot
+
+Install Docker with Compose v2, Node 24 LTS and OpenSSL. From the repository root run
+
+```sh
+cd gpt/atlas
+bin/setup
+bin/demo
+bin/dev
+```
+
+Open the printed loopback URL. Sign in as `analyst@example.invalid`. The local file `tmp/demo-development.json` maps each demo role to its password. Keep this file private. Use Ctrl+C to stop the web server and worker. Run `docker compose stop` to stop the database as well.
+
+Start with [the walkthrough](gpt/atlas/docs/WALKTHROUGH.md). For support see [setup and testing](gpt/atlas/docs/RUNBOOK.md), [verification status](gpt/atlas/docs/BUILD_STATUS.md) and [data architecture](gpt/atlas/docs/ARCHITECTURE.md).
+
+[Inventory map](gpt/atlas/docs/screens/map.png) · [Reader view](gpt/atlas/docs/screens/reader.png) · [Narrow screen](gpt/atlas/docs/screens/narrow.png) · [Empty sandbox](gpt/atlas/docs/screens/empty.png)

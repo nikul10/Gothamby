@@ -1,3 +1,8 @@
-# Decisions
-Use the existing Gothamby repository. The application root is gpt/atlas.
-Keep the owner's original handoff in gpt/docs locally.
+# Engineering decisions • ATLAS Edition 3
+
+- The owner requested development in Gothamby under gpt and explicitly requested a GitHub push. The application lives in gpt/atlas. The original handoff stays local in gpt/docs. Keep real operational inputs, paid services and public deployment outside this pilot.
+- Cloud lacked a native Ruby runtime, PostgreSQL and sudo. Use Docker Compose with Ruby 3.4.13, Rails 8.1.4.1 and PostGIS 3.5 on PostgreSQL 17. Keep Node 24.22.3 on the host for Vite Ruby. Use one PostgreSQL database per environment with shared queue tables for the pilot. The runtime role is atlas_app. Local database bootstrap uses the container's postgres account.
+- Cloud accepts RubyGems directly but blocks the dedicated index subdomain. The opt-in bin/bundle-atlas adapter contacts the configured HTTPS source for compact index requests. The system CA bundle is mounted only in setup or check containers when ATLAS_CA_BUNDLE is supplied. Gem checksums and npm integrity hashes are locked.
+- Use session rows with encrypted cookie references, BCrypt and Pundit. Fresh membership checks and transaction-local PostgreSQL settings scope protected data. Disable the Rails query cache inside those transactions because its keys do not capture the current role. The UI polls for changes. Immediate revocation, per-field grants and production authentication remain open.
+- Fixed logistics schema for the first journey. CSV input lives in protected database rows with source row locators. A general schema designer, typed assertion registry and private file service remain open. Queries presently use a bounded list of authorized records. Report snapshots pin inventory rows, amounts and revisions. A local analyst can publish to their workspace. Shared deployments require a separate approval process.
+- No live external connector, external model, customer database or CRM is used.

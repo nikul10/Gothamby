@@ -1,0 +1,73 @@
+require_relative "test_helper"
+
+class ApiTest < ActionDispatch::IntegrationTest
+  def sign_in(role)
+    host! "localhost"
+    get "/"
+    assert_response :success
+    token = Nokogiri::HTML(response.body).at_css('meta[name="csrf-token"]')["content"]
+    password = JSON.parse(Rails.root.join("tmp/demo-test.json").read).fetch(role)
+    post "/api/v1/session", params: { email: "#{role}@example.invalid", password: password },
+      headers: { "X-CSRF-Token" => token }, as: :json
+    assert_response :success
+    @headers = { "X-CSRF-Token" => response.parsed_body["csrf"], "X-Workspace" => response.parsed_body["workspace"] }
+  end
+
+  test "T02 rejects missing identity, forged workspace, CSRF, and reader mutations" do
+    get "/api/v1/objects", as: :json
+    assert_response :unauthorized
+    sign_in("reader")
+    get "/api/v1/objects", headers: @headers.merge("X-Workspace" => SecureRandom.uuid), as: :json
+    assert_response :conflict
+    post "/api/v1/imports", params: { csv: Fixture.csv }, headers: @headers.except("X-CSRF-Token"), as: :json
+    assert_response :unauthorized
+    post "/api/v1/imports", params: { csv: Fixture.csv }, headers: @headers, as: :json
+    assert_response :forbidden
+    delete "/api/v1/session", headers: @headers, as: :json
+    assert_response :no_content
+    get "/api/v1/objects", headers: @headers, as: :json
+    assert_response :unauthorized
+  end
+
+  test "T06 finance fields and edges unavailable by ID, graph and search" do
+    sign_in("analyst")
+    get "/api/v1/objects", headers: @headers, as: :json
+    assert_response :success
+    restricted = response.parsed_body["objects"].find { |o| o["code"] == "I03" }.fetch("id")
+    sign_in("reader")
+    get "/api/v1/objects", headers: @headers, as: :json
+    assert_response :success
+    assert_not_includes response.body, restricted
+    assert_not_includes response.body, "I03"
+    get "/api/v1/objects/#{restricted}", headers: @headers, as: :json
+    assert_response :not_found
+    assert_not_includes response.body, restricted
+  end
+
+  test "T04 stale revision and invalid CSV make no changes" do
+    sign_in("analyst")
+    headers = @headers.merge("Idempotency-Key" => SecureRandom.uuid, "If-Match" => '"-1"')
+    post "/api/v1/imports", params: { csv: Fixture.csv }, headers: headers, as: :json
+    assert_response :conflict
+    headers["If-Match"] = '"0"'
+    post "/api/v1/imports", params: { csv: Fixture.csv(22..23).sub("W23", "") }, headers: headers, as: :json
+    assert_response :unprocessable_entity
+    get "/api/v1/objects", headers: @headers, as: :json
+    assert_equal 0, response.parsed_body["watermark"]
+    assert_not_includes response.body, "W22"
+  end
+
+  test "T04 replay under a fresh command key preserves the watermark and batch" do
+    sign_in("analyst")
+    receipts = 2.times.map do
+      headers = @headers.merge("Idempotency-Key" => SecureRandom.uuid, "If-Match" => '"0"')
+      post "/api/v1/imports", params: { csv: Fixture.csv }, headers: headers, as: :json
+      assert_response :ok
+      assert_equal 0, response.parsed_body.fetch("added")
+      response.parsed_body.fetch("id")
+    end
+    assert_equal 1, receipts.uniq.size
+    get "/api/v1/objects", headers: @headers, as: :json
+    assert_equal 0, response.parsed_body.fetch("watermark")
+  end
+end

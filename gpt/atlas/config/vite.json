@@ -1,1 +1,9 @@
-{"all":{"sourceCodeDir":"app/frontend","publicOutputDir":"vite","autoBuild":false},"development":{"port":5173},"test":{"port":5174}}
+{
+  "all": {
+    "sourceCodeDir": "app/frontend",
+    "publicOutputDir": "vite",
+    "autoBuild": false
+  },
+  "development": { "port": 5173 },
+  "test": { "port": 5174 }
+}

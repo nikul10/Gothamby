@@ -15,13 +15,29 @@ class RecordsController < ApplicationController
     links = RecordView.graph.select { |l| ids.include?(l["origin_id"]) && ids.include?(l["target_id"]) }
     render json: { objects: visible.map { |e| RecordView.summary(e) }, links: links,
       partial: records.size > 1000, watermark: @workspace.watermark,
+      filters: Artifact.where(kind: "filter", author_id: @member.user_id).order(created_at: :desc).limit(50).map { |f| f.slice(:id, :title, :body) },
       reports: Artifact.where(kind: "report").order(created_at: :desc).limit(50).map { |r| r.slice(:id, :title, :created_at, :watermark) } }
   end
 
   def show
     authorize @workspace, :read?
     record = Entity.find(params[:id])
-    render json: { object: RecordView.summary(record), evidence: RecordView.evidence(record) }
+    history = record.stock_counts.order(revision: :desc).limit(100).map do |count|
+      count.slice(:id, :cartons, :reason, :effective_on, :created_at, :revision, :actor_id)
+    end
+    render json: { object: RecordView.summary(record), history: history, evidence: RecordView.evidence(record) }
+  end
+
+  def correct
+    authorize @workspace, :review?
+    write("stock.corrected") do
+      record = Entity.where(kind: "warehouse").find(params[:id])
+      record.correct!(cartons: params.require(:cartons), reason: params.require(:reason),
+        effective_on: params.require(:effective_on), actor: @member.user)
+      { id: record.id, revision: record.revision }
+    end
+  rescue ActiveRecord::RecordInvalid
+    problem("Use a nonnegative whole count, a valid date through today and a reason", 422)
   end
 
   def fixture
@@ -42,6 +58,19 @@ class RecordsController < ApplicationController
         Fixture.link_shipment(@workspace)
       end
       receipt
+    end
+  end
+
+  def save_filter
+    authorize @workspace, :publish?
+    write("collection.saved") do
+      filter = params.require(:filter).permit(:search, :region, :minimum).to_h
+      unless filter.values.all? { |v| v.is_a?(String) && v.size <= 128 } && filter["minimum"].to_s.match?(/\A\d{0,10}\z/)
+        raise WarehouseImport::Invalid, "Check search, region and minimum stock"
+      end
+      saved = Artifact.create!(**@workspace.scope_ids, title: params.require(:title).to_s.strip.first(90),
+        author_id: @member.user_id, kind: "filter", watermark: @workspace.watermark, body: filter)
+      { id: saved.id }
     end
   end
 
@@ -89,9 +118,16 @@ class RecordsController < ApplicationController
     end
   end
 
-  def input = params.require(:csv)
+  def input
+    source = params.require(:csv)
+    raise WarehouseImport::Invalid, "Expected CSV text" unless source.is_a?(String)
+    source
+  end
+
   def importer
-    mapping = params.fetch(:mapping, {}).permit(*WarehouseImport::FIELDS).to_h
+    columns = params.fetch(:mapping, {})
+    raise WarehouseImport::Invalid, "Expected field mapping" unless columns.is_a?(ActionController::Parameters)
+    mapping = columns.permit(*WarehouseImport::FIELDS).to_h
     WarehouseImport.new(@workspace, input, mapping)
   end
 
@@ -99,7 +135,7 @@ class RecordsController < ApplicationController
     key = request.headers["Idempotency-Key"]
     return problem("Missing command key", 428) unless key&.match?(/\A[\w-]{1,100}\z/)
     @workspace.lock!
-    identity = @workspace.scope_ids.merge(actor_id: @member.user_id, command: "#{action}:#{key}")
+    identity = @workspace.scope_ids.merge(actor_id: @member.user_id, command: "#{request.path}:#{key}")
     digest = Digest::SHA256.hexdigest(request.raw_post)
     if (previous = Event.find_by(**identity))
       return problem("Command already used", 409) if previous.fingerprint != digest
@@ -108,6 +144,8 @@ class RecordsController < ApplicationController
     return problem("Missing revision", 428) unless request.headers["If-Match"]
     return problem("Data changed. Reload and review.", 409) unless request.headers["If-Match"] == %("#{@workspace.watermark}")
     result = yield
+    # A new HTTP command can refer to a batch that was already published.
+    return render json: result if action == "batch.published" && result[:added].zero?
     @workspace.increment!(:watermark)
     Event.create!(**identity, action: action, resource_id: result[:id], fingerprint: digest, watermark: @workspace.watermark)
     render json: result, status: :created

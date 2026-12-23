@@ -1,5 +1,6 @@
 abort "Local only" unless Rails.env.development? || Rails.env.test?
 file = Rails.root.join("tmp", "demo-#{Rails.env}.json")
+FileUtils.mkdir_p(file.dirname)
 roles = %w[analyst reader publisher steward auditor administrator]
 unless file.exist?
   File.write(file, roles.index_with { SecureRandom.urlsafe_base64(18) }.to_json, mode: "wx", perm: 0600)
