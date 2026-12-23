@@ -63,6 +63,10 @@ class AnalysisTest < ActiveSupport::TestCase
       assert_equal 2100, data[:buckets].sum { |bucket| bucket[:sum] }
       assert_equal 55, data[:buckets].find { |b| b[:label] == "West" }[:median]
       assert_equal 4, Exploration.new(analyst, minimum: 150, bbox: "72,23,73,24").call[:rows].size
+      assert_equal [ "W08" ], Exploration.new(analyst, period: "Unknown").call[:rows].pluck("code")
+      assert_equal 19, Exploration.new(analyst, period: "2026-01").call[:rows].size
+      assert_equal 9, Exploration.new(analyst, period: "2026-01-01", region: "West").call[:rows].size
+      assert_raises(WarehouseImport::Invalid) { Exploration.new(analyst, period: "2026-02-30").call }
       assert_equal 1, Exploration.new(analyst, grain: "month").call[:buckets].find { |b| b[:label] == "Unknown" }[:count]
     end
   end

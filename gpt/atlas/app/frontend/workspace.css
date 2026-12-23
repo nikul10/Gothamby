@@ -1191,3 +1191,32 @@ dialog.record-drawer {
 .canvas .maplibregl-ctrl-group button {
   padding: 0;
 }
+.explore-bars {
+  display: grid;
+  gap: 4px;
+}
+.explore-bars button {
+  display: grid;
+  grid-template-columns: minmax(70px, 18%) 1fr minmax(52px, 12%);
+  text-align: left;
+  overflow-wrap: anywhere;
+  background: transparent;
+  border-color: transparent;
+}
+.explore-bars button:hover {
+  background: var(--hover);
+}
+.explore-bars button > span:nth-child(2) {
+  height: 14px;
+  background: var(--lift);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.explore-bars i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #205bc2, #54acff);
+}
+.explore-bars strong {
+  text-align: right;
+}

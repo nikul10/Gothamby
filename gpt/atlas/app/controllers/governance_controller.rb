@@ -89,6 +89,7 @@ class GovernanceController < WorkspaceController
 
   def proposal
     Catalog.preview(type: params.require(:type), key: params.require(:key),
-      data_type: params.require(:data_type), target: params[:target])
+      data_type: params.require(:data_type), target: params[:target], unit: params[:unit],
+      sensitivity: params[:sensitivity], cardinality: params[:cardinality])
   end
 end

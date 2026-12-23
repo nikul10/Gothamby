@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api, type Account } from "./api";
 
 type Schema = {
+  metadata?: Record<string, Record<string, string>>;
   types: Record<string, Record<string, string>>;
   links: Record<string, string[]>;
 };
@@ -170,6 +171,7 @@ export function Catalog({
   });
   const [change, setChange] = useState<{
     fields: Record<string, FormDataEntryValue>;
+    addition: string;
     affected: number;
     version: number;
   }>();
@@ -190,7 +192,14 @@ export function Catalog({
               {Object.entries(fields).map(([key, value]) => (
                 <div key={key}>
                   <dt>{key}</dt>
-                  <dd>{value}</dd>
+                  <dd>
+                    {[
+                      value,
+                      ...Object.values(
+                        data.metadata?.["types." + type + "." + key] ?? {},
+                      ),
+                    ].join(" · ")}
+                  </dd>
                 </div>
               ))}
             </dl>
@@ -200,7 +209,8 @@ export function Catalog({
           <h3>Links</h3>
           {Object.entries(data.links).map(([k, v]) => (
             <p key={k}>
-              {k} · {v.join(" → ")}
+              {k} · {v.join(" → ")}{" "}
+              {Object.values(data.metadata?.["links." + k] ?? {}).join(" · ")}
             </p>
           ))}
         </section>
@@ -214,12 +224,13 @@ export function Catalog({
             const fields = Object.fromEntries(new FormData(e.currentTarget));
             try {
               if (!change) {
-                const preview = await api<{ affected: number }>(
-                  "schema-revisions/preview",
-                  fields,
-                );
+                const preview = await api<{
+                  addition: string;
+                  affected: number;
+                }>("schema-revisions/preview", fields);
                 setChange({
                   fields,
+                  addition: preview.addition,
                   affected: preview.affected,
                   version: revision,
                 });
@@ -261,6 +272,32 @@ export function Catalog({
               </select>
             </label>
             <label>
+              Units for numeric fields
+              <input name="unit" maxLength={32} placeholder="cartons" />
+            </label>
+            <label>
+              Classification
+              <select name="sensitivity">
+                <option value="workspace">Workspace</option>
+                <option value="finance">Finance</option>
+              </select>
+            </label>
+            <label>
+              Link cardinality
+              <select name="cardinality">
+                {[
+                  "many_to_many",
+                  "one_to_many",
+                  "one_to_one",
+                  "many_to_one",
+                ].map((c) => (
+                  <option key={c} value={c}>
+                    {c.replaceAll("_", " ")}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
               Destination for links
               <select name="target">
                 {Object.keys(data.types).map((t) => (
@@ -271,6 +308,8 @@ export function Catalog({
           </div>
           {change && (
             <p>
+              <strong>+ {change.addition}</strong>
+              <br />
               {change.affected} existing records affected. Existing fields are
               preserved.
             </p>

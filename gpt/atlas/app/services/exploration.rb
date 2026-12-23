@@ -14,6 +14,17 @@ class Exploration
     end
     minimum = Integer(@input[:minimum].presence || 0)
     scope = scope.where(cartons: minimum..)
+    period = @input[:period].presence
+    if period
+      case period
+      when "Unknown" then scope = scope.where(inspection: nil)
+      when /\A\d{4}-\d{2}\z/
+        date = Date.iso8601("#{period}-01")
+        scope = scope.where(inspection: date..date.end_of_month)
+      when /\A\d{4}-\d{2}-\d{2}\z/ then scope = scope.where(inspection: Date.iso8601(period))
+      else raise ArgumentError
+      end
+    end
     if @input[:bbox].present?
       west, south, east, north = @input[:bbox].to_s.split(",").map { |s| Float(s) }
       raise ArgumentError unless south && north && [ west, east ].all? { |v| v&.between?(-180, 180) } && south.between?(-90, 90) && north.between?(south, 90)
@@ -26,7 +37,7 @@ class Exploration
     key = { "region" => "region", "month" => "to_char(inspection, 'YYYY-MM')", "day" => "inspection" }.fetch(mode)
     buckets = scope.group(Arel.sql(key)).pluck(Arel.sql(key), Arel.sql("COUNT(*), SUM(cartons), COUNT(location), percentile_cont(0.5) within group(order by cartons)"))
     offset = 0
-    stamp = [ @member.id, @member.epoch, @member.workspace.watermark, region, minimum, mode, @input[:search], @input[:bbox] ]
+    stamp = [ @member.id, @member.epoch, @member.workspace.watermark, region, minimum, mode, period, @input[:search], @input[:bbox] ]
     signer = Rails.application.message_verifier(:inventory)
     if @input[:cursor].present?
       payload = signer.verified(@input[:cursor], purpose: stamp.to_json)
@@ -35,7 +46,7 @@ class Exploration
     end
     page = scope.order(:code, :id).offset(offset).limit(51).to_a
     cursor = signer.generate(offset + 50, purpose: stamp.to_json, expires_in: 10.minutes) if page.size > 50
-    { buckets: buckets.map { |label, count, sum, plotted, median| { label: label || "Unknown", count: count, sum: sum, plotted: plotted, median: median } },
+    { buckets: buckets.sort_by { |b| b.first.to_s }.map { |label, count, sum, plotted, median| { label: label || "Unknown", count: count, sum: sum, plotted: plotted, median: median } },
       rows: page.first(50).map { |row| RecordView.summary(row) }, next_cursor: cursor,
       shipments: shipment_count(scope) }
   rescue ArgumentError, KeyError, TypeError

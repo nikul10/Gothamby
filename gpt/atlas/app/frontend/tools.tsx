@@ -258,6 +258,17 @@ function Resolve(props: ToolProps) {
 function Explorer({ revision }: ToolProps) {
   const [steps, setSteps] = useState<Record<string, string>[]>([{}]);
   const input = steps[steps.length - 1];
+  function drill(label: string) {
+    const filter: Record<string, string> =
+      input.grain && input.grain !== "region"
+        ? {
+            period: label,
+            grain:
+              input.grain === "month" && label !== "Unknown" ? "day" : "region",
+          }
+        : { region: label };
+    setSteps([...steps, { ...input, ...filter, cursor: "" }]);
+  }
   const { data, error } = useQuery({
     queryKey: ["explore", revision, input],
     queryFn: () => api<Analysis>("queries", input),
@@ -310,6 +321,14 @@ function Explorer({ revision }: ToolProps) {
             </select>
           </label>
           <label>
+            Inspection filter
+            <input
+              name="period"
+              placeholder="YYYY-MM, date or Unknown"
+              defaultValue={input.period}
+            />
+          </label>
+          <label>
             Map bounds
             <input
               name="bbox"
@@ -326,14 +345,54 @@ function Explorer({ revision }: ToolProps) {
               disabled={i === steps.length - 1}
               onClick={() => setSteps(steps.slice(0, i + 1))}
             >
-              {i === 0 ? "All warehouses" : "Step " + i}
+              {i === 0
+                ? "All warehouses"
+                : [
+                    s.region,
+                    s.period,
+                    s.minimum && "≥ " + s.minimum,
+                    s.search,
+                    s.cursor && "Next page",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ") || "Step " + i}
             </button>
           ))}
         </div>
         {error && <p role="alert">{error.message}</p>}
         {data && (
           <>
-            <h3>{data.shipments} distinct shipments</h3>
+            <h3>
+              {data.shipments} distinct shipments ·{" "}
+              {number(data.buckets.reduce((a, b) => a + b.sum, 0))} cartons
+            </h3>
+            <div className="explore-bars">
+              {data.buckets.slice(0, 15).map((b) => (
+                <button key={b.label} onClick={() => drill(b.label)}>
+                  <span>{b.label}</span>
+                  <span>
+                    <i
+                      style={{
+                        width:
+                          (100 * b.sum) /
+                            Math.max(1, ...data.buckets.map((x) => x.sum)) +
+                          "%",
+                      }}
+                    />
+                  </span>
+                  <strong>{number(b.sum)}</strong>
+                </button>
+              ))}
+            </div>
+            {!data.buckets.length && (
+              <p>
+                No warehouses match this step. Choose a previous step to broaden
+                the search.
+              </p>
+            )}
+            {data.buckets.length > 15 && (
+              <small>First 15 groups shown. All groups are listed below.</small>
+            )}
             <div className="scroll">
               <table>
                 <thead>
@@ -349,20 +408,9 @@ function Explorer({ revision }: ToolProps) {
                   {data.buckets.map((b) => (
                     <tr key={b.label}>
                       <td>
-                        {input.grain && input.grain !== "region" ? (
-                          b.label
-                        ) : (
-                          <button
-                            onClick={() =>
-                              setSteps([
-                                ...steps,
-                                { ...input, region: b.label, cursor: "" },
-                              ])
-                            }
-                          >
-                            {b.label}
-                          </button>
-                        )}
+                        <button className="link" onClick={() => drill(b.label)}>
+                          {b.label}
+                        </button>
                       </td>
                       <td>{b.count}</td>
                       <td>{b.plotted}</td>

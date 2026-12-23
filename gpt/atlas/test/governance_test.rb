@@ -4,7 +4,11 @@ class GovernanceTest < ActiveSupport::TestCase
   test "T03 published additions preserve past schema and reject incompatible changes" do
     steward = member("steward")
     steward.within do
-      proposal = Catalog.preview(type: "warehouse", key: "capacity", data_type: "integer")
+      proposal = Catalog.preview(type: "warehouse", key: "capacity", data_type: "integer", unit: "cartons")
+      assert_includes proposal[:addition], "cartons"
+      link = Catalog.preview(type: "warehouse", key: "sent", data_type: "link", target: "shipment", cardinality: "one_to_many")
+      assert_equal "one_to_many", link.dig(:schema, "metadata", "links.sent", "cardinality")
+      assert_raises(WarehouseImport::Invalid) { Catalog.preview(type: "warehouse", key: "note", data_type: "text", unit: "kg") }
       assert_equal 20, proposal[:affected]
       assert_nil Catalog.current["types"]["warehouse"]["capacity"]
       Artifact.append!(steward, "schema", "Catalog", proposal[:schema])
