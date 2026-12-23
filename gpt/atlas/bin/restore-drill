@@ -12,6 +12,9 @@ SELECT count(*),sum(watermark) FROM workspaces;
 SELECT count(*),sum(cartons),sum(revision) FROM entities;
 SELECT count(*),sum(revision) FROM stock_counts;
 SELECT count(*),sum(watermark) FROM events;
+SELECT encode(sha256(convert_to(row_to_json(e)::text,'UTF8')), 'hex') FROM events e ORDER BY id;
+SELECT encode(sha256(convert_to(body::text,'UTF8')), 'hex') FROM artifacts ORDER BY id;
+SELECT encode(sha256(original),'hex') FROM batches WHERE original IS NOT NULL ORDER BY id;
 SELECT count(*),sum(revision) FROM artifacts;
 SELECT count(*) FROM links;
 SELECT encode(sha256(convert_to(source,'UTF8')), 'hex') FROM batches ORDER BY id;
@@ -29,6 +32,16 @@ archive -d -in "$work/db.enc" | dbexec pg_restore -U postgres -d "$target" -e
 unset DRILL_KEY
 test "$baseline" = "$(fingerprint "$target")"
 sql "$target" <<'SQL'
+DO $verify$
+BEGIN
+  IF EXISTS (SELECT FROM artifacts a CROSS JOIN LATERAL jsonb_array_elements(a.body->'rows') r
+      LEFT JOIN entities e ON e.workspace_id=a.workspace_id AND e.tenant_id=a.tenant_id AND e.id=(r->>'id')::uuid
+      LEFT JOIN batches b ON b.id=e.batch_id
+      WHERE a.kind='report' AND (e.id IS NULL OR b.id IS NULL OR e.revision<(r->>'revision')::integer)) OR
+     EXISTS (SELECT FROM events e LEFT JOIN users u ON u.id=e.actor_id WHERE u.id IS NULL) OR
+     EXISTS (SELECT FROM sessions) OR EXISTS (SELECT FROM access_codes)
+    THEN RAISE EXCEPTION 'Broken evidence chain or live session'; END IF;
+END $verify$;
 REINDEX TABLE entities;
 REINDEX TABLE links;
 DO $check$

@@ -1,7 +1,15 @@
 import { Tools } from "../tools";
 import { Access, Catalog } from "../governance";
 import { createRoot } from "react-dom/client";
-import { useState, useMemo, useCallback, useRef, useEffect } from "react";
+import {
+  Component,
+  type ReactNode,
+  useState,
+  useMemo,
+  useCallback,
+  useRef,
+  useEffect,
+} from "react";
 import {
   QueryClient,
   QueryClientProvider,
@@ -878,10 +886,34 @@ function Metrics({ items }: { items: Item[] }) {
     </section>
   );
 }
+class ShellBoundary extends Component<{ children: ReactNode }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    if (this.state.failed)
+      return (
+        <main className="pad">
+          <h1>Unable to display this view</h1>
+          <p role="alert">
+            Your session will be checked again on reload. Unsaved changes may be
+            lost.
+          </p>
+          <button onClick={() => location.replace("/browse")}>
+            Reload inventory
+          </button>
+        </main>
+      );
+    return this.props.children;
+  }
+}
 createRoot(document.getElementById("root")!).render(
   <QueryClientProvider client={client}>
     <BrowserRouter>
-      <App />
+      <ShellBoundary>
+        <App />
+      </ShellBoundary>
     </BrowserRouter>
   </QueryClientProvider>,
 );

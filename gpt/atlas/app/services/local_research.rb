@@ -2,8 +2,11 @@ class LocalResearch
   REGISTRY = { "inventory" => { fields: %w[code name cartons], limit: 25 },
     "training" => { fields: %w[code status], limit: 25 } }.freeze
 
-  def initialize(member)
+  # An explicitly injected local selector receives only authorized evidence.
+  # It can rank references, never supply answer text or execute commands.
+  def initialize(member, selector: nil)
     @member = member
+    @selector = selector
   end
 
   def search(term, offline: false)
@@ -14,6 +17,7 @@ class LocalResearch
       { id: row.id, revision: row.revision, answer: "#{row.code} · #{row.name} has #{row.cartons} cartons.",
         source: row.batch_id, row: row.ordinal, recorded: row.updated_at }
     end
+    rows = verified_selection(rows) if @selector
     # The fixture adapter is intentionally read-only and has no network route.
     external = offline ? [] : rows.filter_map do |row|
       next unless row[:answer].start_with?("W01 ·") && @member.workspace.tenant.name == "Northstar Logistics"
@@ -47,6 +51,22 @@ class LocalResearch
   end
 
   private
+
+  def verified_selection(rows)
+    epoch = @member.epoch
+    selected = @selector.call(rows.deep_dup)
+    raise Pundit::NotAuthorizedError unless @member.reload.permitted? && @member.epoch == epoch
+    unless selected.is_a?(Array) && selected.size <= rows.size && selected.uniq.size == selected.size
+      raise WarehouseImport::Invalid, "Unsupported selection"
+    end
+    candidates = rows.index_by { |row| [ row[:id], row[:revision] ] }
+    current = Entity.where(id: rows.pluck(:id), group_primary_id: nil).pluck(:id, :revision).to_h
+    selected.map do |key|
+      row = candidates[key]
+      raise Pundit::NotAuthorizedError unless row && current[row[:id]] == row[:revision]
+      row
+    end
+  end
 
   def assert_demo!
     raise Pundit::NotAuthorizedError unless (Rails.env.development? || Rails.env.test?) && @member.permitted? && @member.can_export?
