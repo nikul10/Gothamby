@@ -73,6 +73,14 @@ function Brand() {
   );
 }
 function Login() {
+  const [mode, setMode] = useState("session");
+  const [notice, setNotice] = useState("");
+  const title =
+    mode === "session"
+      ? "Sign in"
+      : mode === "activate"
+        ? "Set password"
+        : "Request recovery code";
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   return (
@@ -130,11 +138,17 @@ function Login() {
             e.preventDefault();
             setBusy(true);
             try {
-              await api(
-                "session",
+              const result = await api<{ message: string }>(
+                mode,
                 Object.fromEntries(new FormData(e.currentTarget)),
               );
-              location.replace("/browse");
+              if (mode === "recovery") {
+                setNotice(result.message);
+                setError("");
+                setBusy(false);
+                setMode("activate");
+              } else
+                location.replace(mode === "session" ? "/browse" : "/sign-in");
             } catch (e) {
               setError((e as Error).message);
               setBusy(false);
@@ -142,7 +156,8 @@ function Login() {
           }}
         >
           <Brand />
-          <h1>Sign in</h1>
+          <h1>{title}</h1>
+          {notice && <p role="status">{notice}</p>}
           <p>Access your ATLAS workspace.</p>
           <label>
             Email address
@@ -154,19 +169,50 @@ function Login() {
               placeholder="name@example.invalid"
             />
           </label>
-          <label>
-            Password
-            <input
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              required
-            />
-          </label>
+          {mode === "activate" && (
+            <label>
+              Single-use code
+              <input required name="token" autoComplete="one-time-code" />
+            </label>
+          )}
+          {mode !== "recovery" && (
+            <label>
+              {mode === "activate" ? "New password (12–72 bytes)" : "Password"}
+              <input
+                name="password"
+                type="password"
+                key={mode}
+                autoComplete={
+                  mode === "activate" ? "new-password" : "current-password"
+                }
+                required
+              />
+            </label>
+          )}
           {error && <p role="alert">{error}</p>}
           <button className="primary" disabled={busy}>
-            Sign in <ArrowRight size={17} />
+            {title} <ArrowRight size={17} />
           </button>
+          {["session", "activate", "recovery"]
+            .filter((k) => k !== mode)
+            .map((k) => (
+              <button
+                key={k}
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setMode(k);
+                  setError("");
+                  setNotice("");
+                }}
+              >
+                {k === "session"
+                  ? "Back to sign in"
+                  : k === "activate"
+                    ? "Use a code"
+                    : "Forgot password?"}
+              </button>
+            ))}
           <p className="row">
             <ShieldCheck size={16} />
             Invite-only access · Local demo

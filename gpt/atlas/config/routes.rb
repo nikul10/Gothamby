@@ -2,6 +2,12 @@ Rails.application.routes.draw do
   get "/up" => "rails/health#show"
   get "/ready" => "shell#ready"
   scope "/api/v1" do
+    post "/recovery" => "sessions#recover"
+    post "/activate" => "sessions#activate"
+    post "/invitations" => "governance#invite"
+    post "/retention" => "governance#retain"
+    get "/operations" => "governance#operations"
+    post "/operations/retry" => "governance#retry_failed"
     post "/lookup" => "resources#lookup"
     post "/offline" => "resources#offline"
     get "/media" => "resources#media"

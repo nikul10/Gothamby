@@ -19,7 +19,7 @@ SELECT count(*) FROM memberships WHERE denied OR NOT active;
 SQL
 }
 baseline=$(fingerprint atlas_test)
-dbexec pg_dump -U postgres -Fc --exclude-table-data=sessions --exclude-table-data='solid_queue_*' atlas_test | archive -out "$work/db.enc"
+dbexec pg_dump -U postgres -Fc --exclude-table-data=sessions --exclude-table-data=access_codes --exclude-table-data='solid_queue_*' atlas_test | archive -out "$work/db.enc"
 tar -cf - -C storage demo | archive -out "$work/files.enc"
 mkdir "$work/restored"
 archive -d -in "$work/files.enc" | tar -xf - -C "$work/restored"

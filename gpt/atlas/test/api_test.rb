@@ -13,6 +13,16 @@ class ApiTest < ActionDispatch::IntegrationTest
     @headers = { "X-CSRF-Token" => response.parsed_body["csrf"], "X-Workspace" => response.parsed_body["workspace"] }
   end
 
+  test "T19 operations require an administrator" do
+    sign_in("reader")
+    get "/api/v1/operations", headers: @headers, as: :json
+    assert_response :forbidden
+    sign_in("administrator")
+    get "/api/v1/operations", headers: @headers, as: :json
+    assert_response :success
+    assert_kind_of Integer, response.parsed_body.fetch("failed")
+  end
+
   test "T02 rejects missing identity, forged workspace, CSRF, and reader mutations" do
     get "/api/v1/objects", as: :json
     assert_response :unauthorized

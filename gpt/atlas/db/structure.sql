@@ -62,6 +62,25 @@ SET default_tablespace = '';
 SET default_table_access_method = heap;
 
 --
+-- Name: access_codes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.access_codes (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    workspace_id uuid NOT NULL,
+    email character varying NOT NULL,
+    role character varying,
+    digest character varying NOT NULL,
+    expires_at timestamp(6) without time zone NOT NULL,
+    redeemed_at timestamp(6) without time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+ALTER TABLE ONLY public.access_codes FORCE ROW LEVEL SECURITY;
+
+
+--
 -- Name: ar_internal_metadata; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -752,6 +771,8 @@ CREATE TABLE public.users (
     updated_at timestamp(6) without time zone NOT NULL
 );
 
+ALTER TABLE ONLY public.users FORCE ROW LEVEL SECURITY;
+
 
 --
 -- Name: workspaces; Type: TABLE; Schema: public; Owner: -
@@ -761,7 +782,9 @@ CREATE TABLE public.workspaces (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     tenant_id uuid NOT NULL,
     name character varying NOT NULL,
-    watermark bigint DEFAULT 0 NOT NULL
+    watermark bigint DEFAULT 0 NOT NULL,
+    legal_hold boolean DEFAULT false NOT NULL,
+    retain_days integer DEFAULT 365 NOT NULL
 );
 
 
@@ -861,6 +884,14 @@ ALTER TABLE ONLY public.solid_queue_scheduled_executions ALTER COLUMN id SET DEF
 --
 
 ALTER TABLE ONLY public.solid_queue_semaphores ALTER COLUMN id SET DEFAULT nextval('public.solid_queue_semaphores_id_seq'::regclass);
+
+
+--
+-- Name: access_codes access_codes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.access_codes
+    ADD CONSTRAINT access_codes_pkey PRIMARY KEY (id);
 
 
 --
@@ -1087,6 +1118,20 @@ CREATE INDEX idx_on_entity_id_effective_on_created_at_3acd0967dd ON public.stock
 
 
 --
+-- Name: index_access_codes_on_digest; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_access_codes_on_digest ON public.access_codes USING btree (digest);
+
+
+--
+-- Name: index_access_codes_on_workspace_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_access_codes_on_workspace_id ON public.access_codes USING btree (workspace_id);
+
+
+--
 -- Name: index_artifacts_on_tenant_id_and_workspace_id_and_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1143,6 +1188,13 @@ CREATE UNIQUE INDEX index_entities_on_tenant_id_and_workspace_id_and_id ON publi
 
 
 --
+-- Name: index_entities_on_workspace_id_and_code_and_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_entities_on_workspace_id_and_code_and_id ON public.entities USING btree (workspace_id, code, id);
+
+
+--
 -- Name: index_entities_on_workspace_id_and_kind_and_code; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1182,6 +1234,13 @@ CREATE UNIQUE INDEX index_links_on_origin_id_and_target_id_and_kind ON public.li
 --
 
 CREATE UNIQUE INDEX index_links_on_tenant_id_and_workspace_id_and_id ON public.links USING btree (tenant_id, workspace_id, id);
+
+
+--
+-- Name: index_links_on_workspace_id_and_origin_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_links_on_workspace_id_and_origin_id ON public.links USING btree (workspace_id, origin_id);
 
 
 --
@@ -1589,6 +1648,14 @@ ALTER TABLE ONLY public.solid_queue_ready_executions
 
 
 --
+-- Name: access_codes fk_rails_966f388753; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.access_codes
+    ADD CONSTRAINT fk_rails_966f388753 FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id);
+
+
+--
 -- Name: stock_counts fk_rails_98f1d1374a; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1677,6 +1744,12 @@ ALTER TABLE ONLY public.memberships
 
 
 --
+-- Name: access_codes; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.access_codes ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: memberships admin_edit; Type: POLICY; Schema: public; Owner: -
 --
 
@@ -1712,6 +1785,23 @@ CREATE POLICY authentication ON public.memberships FOR SELECT USING (true);
 ALTER TABLE public.batches ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: access_codes consume; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY consume ON public.access_codes FOR UPDATE USING ((((digest)::text = current_setting('atlas.code'::text, true)) AND (redeemed_at IS NULL) AND (expires_at > statement_timestamp()))) WITH CHECK ((redeemed_at IS NOT NULL));
+
+
+--
+-- Name: memberships enroll; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY enroll ON public.memberships FOR INSERT WITH CHECK (((EXISTS ( SELECT
+   FROM (public.access_codes c
+     JOIN public.users u ON (((u.email)::text = (c.email)::text)))
+  WHERE ((c.workspace_id = memberships.workspace_id) AND ((c.role)::text = (memberships.role)::text) AND (c.expires_at > statement_timestamp()) AND (c.redeemed_at IS NULL) AND (u.id = memberships.user_id)))) AND (NOT finance) AND (NOT can_export)));
+
+
+--
 -- Name: entities; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -1722,6 +1812,15 @@ ALTER TABLE public.entities ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE public.events ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: users invitation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY invitation ON public.users FOR INSERT WITH CHECK ((EXISTS ( SELECT
+   FROM public.access_codes c
+  WHERE (((c.email)::text = (users.email)::text) AND (c.role IS NOT NULL) AND (c.expires_at > statement_timestamp()) AND (c.redeemed_at IS NULL)))));
+
 
 --
 -- Name: links; Type: ROW SECURITY; Schema: public; Owner: -
@@ -1798,10 +1897,51 @@ CREATE POLICY personal ON public.artifacts AS RESTRICTIVE USING (((private_to IS
 
 
 --
+-- Name: access_codes provision; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY provision ON public.access_codes FOR INSERT WITH CHECK ((((role IS NULL) AND (EXISTS ( SELECT
+   FROM (public.users u
+     JOIN public.memberships m ON ((m.user_id = u.id)))
+  WHERE ((m.workspace_id = access_codes.workspace_id) AND ((u.email)::text = (access_codes.email)::text) AND m.active)))) OR (((role)::text = ANY ((ARRAY['reader'::character varying, 'analyst'::character varying, 'steward'::character varying, 'publisher'::character varying, 'auditor'::character varying])::text[])) AND (EXISTS ( SELECT
+   FROM public.memberships m
+  WHERE ((m.workspace_id = access_codes.workspace_id) AND m.active AND (NOT m.denied) AND ((m.role)::text = 'administrator'::text) AND (m.user_id = (NULLIF(current_setting('atlas.actor'::text, true), ''::text))::uuid)))))));
+
+
+--
+-- Name: users recovery; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY recovery ON public.users FOR UPDATE USING ((EXISTS ( SELECT
+   FROM public.access_codes c
+  WHERE (((c.email)::text = (users.email)::text) AND (c.role IS NULL) AND (c.expires_at > statement_timestamp()) AND (c.redeemed_at IS NULL)))));
+
+
+--
+-- Name: access_codes redeem; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY redeem ON public.access_codes FOR SELECT USING (((digest)::text = current_setting('atlas.code'::text, true)));
+
+
+--
+-- Name: users sign_in; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY sign_in ON public.users FOR SELECT USING (true);
+
+
+--
 -- Name: stock_counts; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
 ALTER TABLE public.stock_counts ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: users; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: artifacts valid_member; Type: POLICY; Schema: public; Owner: -

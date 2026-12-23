@@ -1,4 +1,39 @@
 class GovernanceController < WorkspaceController
+  def invite
+    authorize @workspace, :administer?
+    write("invitation.created") do
+      invitation = AccessCode.issue!(workspace: @workspace, email: params.require(:email), role: params.require(:role))
+      { id: invitation.id }
+    end
+  end
+
+  def retain
+    authorize @workspace, :administer?
+    write("retention.changed") do
+      days = params[:days].to_i
+      raise WarehouseImport::Invalid, "Use 1 to 3650 days" unless days.between?(1, 3650)
+      @workspace.update!(legal_hold: params[:hold] == true, retain_days: days)
+      { id: @workspace.id }
+    end
+  end
+
+  def operations
+    authorize @workspace, :administer?
+    source = Rails.root.join("tmp", "restore.json")
+    render json: { hold: @workspace.legal_hold, days: @workspace.retain_days,
+      cutoff: @workspace.retain_days.days.ago.to_date, failed: failed_jobs.count,
+      restore: source.exist? ? JSON.parse(source.read).slice("completed", "elapsed_seconds") : nil,
+      worker: SolidQueue::Process.where(kind: "Worker").maximum(:last_heartbeat_at) }
+  end
+
+  def retry_failed
+    authorize @workspace, :administer?
+    write("operations.retry") do
+      failed_jobs.limit(10).each(&:retry)
+      { id: @workspace.id }
+    end
+  end
+
   def access
     authorize @workspace, :administer?
     members = Membership.where(workspace: @workspace).includes(:user).map do |member|
@@ -46,6 +81,11 @@ class GovernanceController < WorkspaceController
   end
 
   private
+
+  def failed_jobs
+    jobs = SolidQueue::Job.where(class_name: "ReconcileJob").where("arguments::jsonb->'arguments'->>0 = ?", @workspace.id)
+    SolidQueue::FailedExecution.where(job_id: jobs.select(:id))
+  end
 
   def proposal
     Catalog.preview(type: params.require(:type), key: params.require(:key),

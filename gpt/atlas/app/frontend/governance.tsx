@@ -1,3 +1,4 @@
+import { Operation } from "./tools";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, type Account } from "./api";
@@ -68,6 +69,11 @@ export function Access({ account }: { account: Account }) {
   return (
     <>
       <h1>Workspace access</h1>
+      <Operations
+        account={account}
+        revision={data.watermark}
+        refresh={refetch}
+      />
       <p>
         Denial overrides membership and grants. Changes apply on the next
         request.
@@ -281,6 +287,133 @@ export function Catalog({
           <pre>{JSON.stringify(h.body, null, 2)}</pre>
         </details>
       ))}
+    </>
+  );
+}
+
+function Operations({
+  account,
+  revision,
+  refresh,
+}: {
+  account: Account;
+  revision: number;
+  refresh: () => void;
+}) {
+  const { data, error, refetch } = useQuery({
+    queryKey: ["operations", account.workspace],
+    queryFn: () =>
+      api<{
+        hold: boolean;
+        days: number;
+        cutoff: string;
+        failed: number;
+        restore: { completed: string } | null;
+        worker: string | null;
+      }>("operations"),
+    refetchInterval: 15000,
+  });
+  const [message, setMessage] = useState("");
+  if (!data || error) return <p>{error?.message || "Checking worker…"}</p>;
+  const props = {
+    revision,
+    refresh: () => {
+      refresh();
+      refetch();
+    },
+  };
+  return (
+    <>
+      {message && <p role="status">{message}</p>}
+      <div className="workgrid">
+        <section className="card pad flow">
+          <h3>Invite a new account</h3>
+          <Operation
+            {...props}
+            path="invitations"
+            submit="Issue invitation"
+            done={() =>
+              setMessage(
+                "Code saved in the private local mail preview. It expires in 15 minutes.",
+              )
+            }
+          >
+            <label>
+              Email address
+              <input
+                required
+                name="email"
+                type="email"
+                placeholder="person@example.invalid"
+              />
+            </label>
+            <label>
+              Role
+              <select name="role">
+                {["reader", "analyst", "steward", "publisher", "auditor"].map(
+                  (role) => (
+                    <option key={role}>{role}</option>
+                  ),
+                )}
+              </select>
+            </label>
+          </Operation>
+        </section>
+        <section className="card pad flow">
+          <h3>Retention preview</h3>
+          <p>
+            {data.hold ? "On hold" : "Review before " + data.cutoff} · No
+            automatic deletion
+          </p>
+          <Operation
+            {...props}
+            key={String(data.hold) + data.days}
+            path="retention"
+            submit="Save policy"
+            prepare={(fields) => ({ ...fields, hold: fields.hold === "on" })}
+            done={() => setMessage("Retention policy updated.")}
+          >
+            <label>
+              Days
+              <input
+                required
+                type="number"
+                min="1"
+                max="3650"
+                name="days"
+                defaultValue={data.days}
+              />
+            </label>
+            <label className="row">
+              <input type="checkbox" name="hold" defaultChecked={data.hold} />
+              Legal hold
+            </label>
+          </Operation>
+        </section>
+        <section className="card pad flow">
+          <h3>Service health</h3>
+          <p>
+            Last worker heartbeat ·{" "}
+            {data.worker
+              ? new Date(data.worker).toLocaleString()
+              : "Unavailable"}
+          </p>
+          <p>
+            Last test restore ·{" "}
+            {data.restore
+              ? new Date(data.restore.completed).toLocaleString()
+              : "Unavailable"}
+          </p>
+          <p>{data.failed} failed reconciliation jobs</p>
+          {data.failed > 0 && (
+            <Operation
+              {...props}
+              path="operations/retry"
+              submit="Retry up to 10 jobs"
+            />
+          )}
+        </section>
+      </div>
     </>
   );
 }

@@ -1,6 +1,20 @@
 class SessionsController < ApplicationController
-  before_action :authenticate, except: :create
-  rate_limit to: 15, within: 1.minute, only: :create, with: -> { problem("Please wait before trying again", 429) }
+  before_action :authenticate, except: %i[create recover activate]
+  rate_limit to: 15, within: 1.minute, only: %i[create recover activate], with: -> { problem("Please wait before trying again", 429) }
+
+  def recover
+    member = User.find_by(email: params[:email].to_s.strip.downcase)&.memberships&.current&.first
+    AccessCode.issue!(email: member.user.email, workspace: member.workspace) if member
+    render json: { message: "If eligible, a single-use code is available in the private local mail preview." }
+  end
+
+  def activate
+    AccessCode.redeem!(email: params[:email], token: params[:token], password: params[:password])
+    reset_session
+    head :no_content
+  rescue ActiveRecord::RecordNotFound
+    problem("Invalid or expired code", 422)
+  end
 
   def create
     user = User.authenticate_by(email: params[:email].to_s.downcase.strip, password: params[:password].to_s)
