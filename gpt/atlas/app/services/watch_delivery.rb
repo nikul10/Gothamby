@@ -3,9 +3,11 @@ class WatchDelivery
     @member = member
   end
 
-  def save(title:, minimum:, status:, previous: nil)
+  def save(title:, minimum:, status:, previous: nil, priority: nil)
+    priority ||= previous&.body&.fetch("priority", nil) || "normal"
+    raise WarehouseImport::Invalid, "Invalid priority" unless %w[normal high].include?(priority)
     raise WarehouseImport::Invalid, "Invalid watch" unless %w[enabled paused retired].include?(status) && minimum.to_s.match?(/\A\d{1,9}\z/) && previous&.body&.fetch("status") != "retired"
-    body = { "status" => status, "minimum" => minimum.to_i, "baseline" => matches(minimum.to_i),
+    body = { "priority" => priority, "status" => status, "minimum" => minimum.to_i, "baseline" => matches(minimum.to_i),
       "epoch" => @member.epoch, "through" => @member.workspace.watermark }
     Artifact.append!(@member, "watch", title, body, previous: previous, personal: true)
   end
@@ -53,6 +55,20 @@ class WatchDelivery
     end
   end
 
+  def assign(alert, recipient_id)
+    raise Pundit::NotAuthorizedError unless alert.private_to == @member.user_id && alert.body["epoch"] == @member.epoch
+    raise WarehouseImport::Invalid, "Already assigned or acknowledged" unless alert.body["status"] == "unread" && !alert.body["assignment"]
+    recipient = Membership.current.where(workspace_id: @member.workspace_id).where.not(id: @member.id).find(recipient_id)
+    source = Entity.find(alert.body["source"])
+    unless WorkspacePolicy.new(recipient, @member.workspace).publish? && (!(alert.finance || source.finance) || recipient.finance?)
+      raise Pundit::NotAuthorizedError
+    end
+    body = alert.body.merge("recipient" => recipient.id, "recipient_epoch" => recipient.epoch, "status" => "assigned")
+    task = Artifact.append!(@member, "alert", alert.title, body, previous: alert)
+    raise ActiveJob::EnqueueError unless AssignAlertJob.perform_later(@member.id, task.id)
+    task
+  end
+
   private
 
   def emit(watch, id, before, after, revision, watermark)
@@ -62,7 +78,7 @@ class WatchDelivery
     action = !before ? "entered" : after ? "updated" : "exited"
     Artifact.append!(@member, "alert", watch.title, {
       source: id, source_revision: revision || record.revision, trigger: action, status: "unread",
-      watch_id: watch.stream_id, epoch: @member.epoch, source_watermark: watermark
+      priority: watch.body["priority"] || "normal", watch_id: watch.stream_id, epoch: @member.epoch, source_watermark: watermark
     }, personal: true, finance: record.finance)
   end
 

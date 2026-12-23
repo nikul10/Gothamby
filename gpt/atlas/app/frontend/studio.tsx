@@ -41,6 +41,9 @@ type Body = {
   region?: string;
   state?: string;
   status?: string;
+  recipient?: string;
+  assignment?: string;
+  priority?: string;
   minimum?: number;
   trigger?: string;
   scenes: Scene[];
@@ -631,6 +634,34 @@ function Document(ctx: Detail) {
     </>
   );
 }
+function AssignAlert({ ctx }: { ctx: Detail }) {
+  const people = useQuery({
+    queryKey: ["assignees", ctx.account.workspace, ctx.revision],
+    queryFn: () => api<{ id: string; label: string }[]>("assignees"),
+  });
+  if (!people.data?.length) return null;
+  return (
+    <details>
+      <summary>Assign to a colleague</summary>
+      <Change ctx={ctx} op="delegate" label="Assign review">
+        <label>
+          Recipient
+          <select required name="recipient">
+            {people.data.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <small>
+          The recipient gets the record reference and change type after an
+          access check. The watch stays private.
+        </small>
+      </Change>
+    </details>
+  );
+}
 function Card(ctx: Detail) {
   const { item, objects } = ctx;
   const source = objects.find((o) => o.id === item.body.source);
@@ -651,7 +682,8 @@ function Card(ctx: Detail) {
       ) : item.kind === "watch" ? (
         <>
           <b>
-            Stock ≥ {item.body.minimum} · {item.body.status}
+            Stock ≥ {item.body.minimum} · {item.body.status} ·{" "}
+            {item.body.priority || "normal"} priority
           </b>
           {item.body.status !== "retired" && (
             <div className="row">
@@ -675,10 +707,18 @@ function Card(ctx: Detail) {
       ) : item.kind === "alert" ? (
         <>
           <p>
-            {item.body.trigger} · source v{item.body.source_revision} ·{" "}
-            {item.body.status}
+            {item.body.priority || "normal"} priority · {item.body.trigger} ·
+            source v{item.body.source_revision} · {item.body.status}
           </p>
-          {item.body.status !== "acknowledged" && (
+          {ctx.edit &&
+            item.body.status === "unread" &&
+            !item.body.assignment && <AssignAlert ctx={ctx} />}
+          {item.body.recipient && (
+            <small>
+              Assigned for review · {item.body.recipient.slice(0, 8)}
+            </small>
+          )}
+          {!item.body.recipient && item.body.status !== "acknowledged" && (
             <div className="row">
               <Change
                 ctx={ctx}
@@ -750,13 +790,15 @@ export function Studio({ kind, ...props }: ToolProps & { kind: string }) {
   const list = data
     .filter((d) => d.kind === kind || (kind === "watch" && d.kind === "alert"))
     .filter((d) =>
-      filter === "active"
-        ? !d.body.archived
-        : filter === "review"
-          ? d.body.review_due
-          : filter
-            ? d.body.status === filter
-            : true,
+      filter === "high"
+        ? d.body.priority === "high"
+        : filter === "active"
+          ? !d.body.archived
+          : filter === "review"
+            ? d.body.review_due
+            : filter
+              ? d.body.status === filter
+              : true,
     );
   return (
     <>
@@ -774,6 +816,7 @@ export function Studio({ kind, ...props }: ToolProps & { kind: string }) {
                 {kind === "watch" ? (
                   <>
                     <option value="unread">Unread</option>
+                    <option value="high">High priority</option>
                     <option value="assigned">Assigned</option>
                   </>
                 ) : (
@@ -820,10 +863,19 @@ export function Studio({ kind, ...props }: ToolProps & { kind: string }) {
                 </label>
               )}
               {kind === "watch" ? (
-                <label>
-                  Minimum cartons
-                  <input type="number" min="0" name="minimum" required />
-                </label>
+                <>
+                  <label>
+                    Minimum cartons
+                    <input type="number" min="0" name="minimum" required />
+                  </label>
+                  <label>
+                    Priority
+                    <select name="priority">
+                      <option value="normal">Normal</option>
+                      <option value="high">High</option>
+                    </select>
+                  </label>
+                </>
               ) : (
                 <Reference objects={ctx.objects} all={kind === "message"} />
               )}

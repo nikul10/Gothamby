@@ -1,6 +1,12 @@
 class StudioController < WorkspaceController
   TYPES = %w[dossier deck message branch comment watch alert case annotation layout clip hold].freeze
 
+  def assignees
+    authorize @workspace, :publish?
+    members = Membership.current.where(workspace_id: @workspace.id, role: %w[analyst publisher]).where.not(id: @member.id)
+    render json: members.order(:role, :id).map { |m| { id: m.id, label: "#{m.role.capitalize} · #{m.id.first(8)}" } }
+  end
+
   def visuals
     authorize @workspace, :read?
     kind = params[:kind]
@@ -28,7 +34,7 @@ class StudioController < WorkspaceController
       item = case kind
       when "layout" then GraphLayout.save!(@member, title, warehouse, params.require(:positions), params[:expanded] == true, params[:viewport])
       when "case" then CaseReview.new(@member).start(title, warehouse, params[:severity])
-      when "watch" then WatchDelivery.new(@member).save(title: title, minimum: params[:minimum], status: "enabled")
+      when "watch" then WatchDelivery.new(@member).save(title: title, minimum: params[:minimum], status: "enabled", priority: params[:priority])
       when "message", "annotation"
         record = Entity.find(params.require(:source))
         attachment = Artifact.where(kind: "report", finance: false).find(params[:attachment]) if kind == "message" && params[:attachment].present?
@@ -46,7 +52,7 @@ class StudioController < WorkspaceController
 
   def revise
     authorize @workspace, :publish?
-    input = params.permit(:comment, :days, :currency, :previous, :deviations, :version, :cost, :name, :assumptions, :option, :method, :rationale, :outcome,
+    input = params.permit(:recipient, :comment, :days, :currency, :previous, :deviations, :version, :cost, :name, :assumptions, :option, :method, :rationale, :outcome,
       :text, :region, :scene, :warehouse, :branch, :status, :minimum).to_h
     write("studio.revised") do
       item = Artifact.where(kind: TYPES).heads.find(params[:id])
@@ -57,8 +63,13 @@ class StudioController < WorkspaceController
       when "watch"
         WatchDelivery.new(@member).save(title: item.title, minimum: item.body["minimum"], status: input["status"], previous: item)
       when "alert"
-        raise WarehouseImport::Invalid, "Invalid state" unless %w[assigned acknowledged].include?(input["status"])
-        Artifact.append!(@member, "alert", item.title, item.body.merge("status" => input["status"]), previous: item)
+        raise Pundit::NotAuthorizedError unless item.body["epoch"] == @member.epoch && item.private_to == @member.user_id
+        if op == "delegate"
+          WatchDelivery.new(@member).assign(item, input["recipient"])
+        else
+          raise WarehouseImport::Invalid, "Invalid state" if item.body["recipient"] || item.body["status"] == "acknowledged" || !%w[assigned acknowledged].include?(input["status"])
+          Artifact.append!(@member, "alert", item.title, item.body.merge("status" => input["status"]), previous: item)
+        end
       when "message"
         raise Pundit::NotAuthorizedError unless item.author_id == @member.user_id
         Artifact.append!(@member, "message", item.title, item.body.merge("text" => text), previous: item)

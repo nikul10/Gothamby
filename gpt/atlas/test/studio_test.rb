@@ -26,6 +26,32 @@ class StudioTest < ActiveSupport::TestCase
     end
   end
 
+  test "T13 delegated review checks access twice and sends one private reference without the filter" do
+    scenario do |analyst, row, ws|
+      publisher = member("publisher")
+      alert = Artifact.append!(analyst, "alert", "Private watch", {
+        epoch: analyst.epoch, source: row.id, source_revision: row.revision, priority: "high", status: "unread"
+      }, personal: true)
+      service = WatchDelivery.new(analyst)
+      assert_raises(Pundit::NotAuthorizedError) { service.assign(alert, member("reader").id) }
+      assert_raises(ActiveRecord::RecordNotFound) { service.assign(alert, member("publisher", "Sandbox").id) }
+      item = service.assign(alert, publisher.id)
+      2.times { AssignAlertJob.perform_now(analyst.id, item.id) }
+      publisher.within do
+        inbox = Artifact.where(kind: "alert")
+        assert_equal 1, inbox.count
+        assert_equal "high", inbox.first.body["priority"]
+        assert_equal row.id, inbox.first.body["source"]
+        refute_includes inbox.first.to_json, "Private watch"
+      end
+      analyst.within do
+        stale = Artifact.append!(analyst, "alert", "Old", item.body.merge("recipient_epoch" => 0), personal: true)
+        AssignAlertJob.perform_now(analyst.id, stale.id)
+      end
+      publisher.within { assert_equal 1, Artifact.where(kind: "alert").count }
+    end
+  end
+
   test "08 09 duplicate and late watch deliveries are idempotent" do
     scenario do |analyst, row, ws|
       watch = WatchDelivery.new(analyst)
