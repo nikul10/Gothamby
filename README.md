@@ -1,12 +1,12 @@
 # ATLAS
 
-A local logistics workspace built with Ruby on Rails 8.1, React, TypeScript, PostgreSQL 17 and PostGIS. The first working journey covers inventory imports, source evidence, shipment and invoice links, a schematic map, access controls and frozen reports. Use fictional data only.
+A local logistics workspace built with Ruby on Rails 8.1, React, TypeScript, PostgreSQL 17 and PostGIS. Explore inventory, source evidence, graph and map views, duplicate review, alerts, discussions, presentations and supply decisions. See the [24-ticket ledger](gpt/atlas/docs/BUILD_STATUS.md) for verified behavior and remaining work. Use fictional data only.
 
 ![ATLAS inventory screen with synthetic warehouse records](gpt/atlas/docs/screens/inventory.png)
 
 ## Run the pilot
 
-Install Docker with Compose v2, Node 24 LTS and OpenSSL. From the repository root run
+Install Docker with Compose v2, Node 24 LTS and OpenSSL. Install FFmpeg for the generated video exercise. From the repository root run
 
 ```sh
 cd gpt/atlas

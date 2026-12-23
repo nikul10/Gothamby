@@ -22,3 +22,23 @@ The default URL is http://127.0.0.1:3000 on the host running Docker. Use the por
 Run `bin/check` for lint, strict TypeScript, Vitest, Vite, Rails, Brakeman and dependency checks. Run `bin/e2e` for isolated Chromium tests. Use local Chromium at /usr/bin/chromium or install it with `node_modules/.bin/playwright install chromium`. Test port defaults to 3199. Set E2E_PORT to override. Run serially with other browser tests. Never use a real data workspace.
 
 Keep .env, tmp/demo-*.json and the database volume together and private. Re-running bin/setup migrates both local databases. Re-running bin/demo preserves existing credentials. Do not delete the volume to fix a login problem. For a stopped worker, restart it with `docker compose up -d worker`. For failed migrations, preserve the volume and inspect the failure before retrying. Migrations are authoritative. db/structure.sql documents the schema and omits role grants. No restore procedure has been certified for operational data.
+
+## Rehearse in an isolated checkout
+
+Use a private checkout and a dedicated machine with Docker Compose, Node 24, OpenSSL, Chromium and FFmpeg with libx264. Run `bin/ci` to prepare a separate Compose project, repeat setup and seeding, run checks and browser journeys, then rehearse a restore. The script stops its containers on exit and preserves volumes. Use a fresh directory since project files including tmp, storage, compiled assets and .env remain shared within the checkout. The component commands were run in Cloud. A hosted CI workflow has not been enabled.
+
+- `bin/media` generates a ten-second silent pattern and 55 whole-second derivatives. Without FFmpeg, setup still starts the inventory app. Media verification requires these files.
+- `bin/e2e` seeds atlas_test and resets only the synthetic Northstar test Sandbox. The test worker is launched inside its temporary server container to exercise delayed delivery. Do not run two copies in the same checkout.
+- `bin/benchmark` creates and populates a uniquely tagged database. It writes tmp/benchmark.json and drops the generated database after verifying the tag. Leave CPU capacity available. Fixture insertion and validation may take several minutes.
+- `bin/restore-drill` backs up atlas_test and storage/demo to a private disposable directory. Sessions, single-use codes and queue rows are excluded. Only the generated recovery database and generated temporary files are removed on success. The one-use encryption key is discarded. This drill cannot supply an operational backup. Run after the browser suite with writes paused.
+- If a check fails, preserve logs privately. Never commit tmp, log, storage, .env, demo credentials, preview codes or a database archive. A failed ownership check leaves the generated database for manual inspection. Do not drop a database on the basis of its name alone.
+
+## Administration and recovery
+
+Use the administrator account for invitation, membership and retention controls. For a new fictional account, enter an unused example.invalid address. The private code is stored for local review under tmp/mail-development. Select **Use a code** on the login screen within 15 minutes. Recovery invalidates existing sessions. Resetting a seeded password changes it independently of the seed file. No email is sent.
+
+Open workspace access to see the worker heartbeat and failed reconciliation count. A stale heartbeat calls for inspecting the current worker and database, then restarting the worker. Use the retry control only after checking the failure. In the import dialog the submitter can retry or cancel queued and rejected imports. A retry revalidates the complete batch and checks the actor's current epoch. Replace only reviewed stock values as steward. Supply a reason and use existing warehouse codes with unchanged metadata.
+
+For a shared deployment, first provision a durable backup location and separately controlled recovery keys, document rotation and test restoring to a private destination. Keep reads disabled during policy repair. Reconcile source bytes, row counts, stock revisions, report dependencies, audit references and revocations before releasing access. Record any gap against the proposed 15-minute recovery point and four-hour recovery time. The local scripts have no production recovery keys.
+
+Schema migrations are forward changes. Preserve the previous volume and an independently verified backup before upgrading. If a migration fails, stop writers, inspect schema_migrations and repair with a reviewed forward migration. Never load the documentation dump alone as a substitute for the application grants.

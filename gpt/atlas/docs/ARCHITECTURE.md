@@ -17,7 +17,7 @@ erDiagram
   Workspace ||--o{ Event : logs
 ```
 
-The current API under /api/v1 uses an encrypted session cookie, CSRF for writes and X-Workspace for scoped requests. Data commands also require Idempotency-Key and a quoted If-Match workspace revision. Writes lock the workspace, check the revision, persist business data and append a scoped event in one transaction. This ledger does not yet dispatch an outbox. The schema is a fixed logistics subset.
+The current API under /api/v1 uses an encrypted session cookie, CSRF for writes and X-Workspace for scoped requests. Data commands also require Idempotency-Key and a quoted If-Match workspace revision. Writes lock the workspace, check the revision, persist business data and append a scoped event in one transaction. Solid Queue uses the primary database. Data changes enqueue reconciliation within the same transaction. Watch baselines track the current revision and can coalesce intermediate changes. The fixed logistics model and versioned catalog coexist.
 
 | Method and path | Use |
 | --- | --- |
@@ -30,3 +30,19 @@ The current API under /api/v1 uses an encrypted session cookie, CSRF for writes 
 | POST /artifacts | Freeze selected warehouse IDs and inventory revisions |
 | GET /artifacts/{id}, /artifacts/{id}.pdf | Read a frozen inventory report or export an authorized PDF |
 | GET /audit-events | Auditor event metadata |
+| GET /objects/{id}/links, POST /queries | Bounded authorized expansion and server-side grouping, spatial filtering and signed paging |
+| POST /objects/{id}/assertions | Append independent evidence with a source label |
+| GET or POST /runs, POST /runs/{id} | Submit staged imports, view recent receipts, retry or cancel |
+| GET /collections/{id} | Retrieve saved criteria after workspace and visibility checks |
+| GET or POST /schema-revisions, POST /schema-revisions/preview | Additive catalog changes |
+| GET or POST /resolutions, POST /resolutions/{id} | Candidates, review, group notes and split |
+| GET or POST /studio, POST /studio/{id}, GET /studio/{stream_id}/history | Workspace artifacts, current revisions and protected history |
+| GET /visuals/{kind} | Saved graph layouts and map annotations |
+| GET or POST /media, GET /media/{id} | Generated sample ranges, annotation and expiring segment export |
+| POST /lookup, POST /offline | Local deterministic research and encrypted manifest exercise |
+| POST /invitations, /activate, /recovery | Fictional accounts and single-use local codes |
+| GET /access, POST /access/{id}, GET /operations, POST /operations/retry, POST /retention | Administrator grants, health, recovery and policy preview |
+
+Artifact revisions are append-only. A stream ID groups revisions. Selecting the latest version, comparing expected workspace versions and locking mutations prevents two concurrent commands from silently replacing each other. Private drafts and watches also carry private_to. An alert is visible only under its membership epoch. Source dependencies are checked again before returning studio entries.
+
+The measurements initializer emits operation, request ID, status, SQL count and duration for slow or unsuccessful controller calls. The application omits raw searches, response text, authorization headers and file contents from those measurements. This local warning log does not provide a complete audit or external monitoring service.

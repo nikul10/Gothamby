@@ -1,32 +1,35 @@
-# Evidence and verification
+# Verification by scenario
 
-This matrix tracks the original requirements by research section and numbered scenario. A test listed here exercises only the behavior stated in its row. See BUILD_STATUS.md for the remaining work.
+The following evidence exercises the synthetic inventory suite. Paths are relative to gpt/atlas. Browser tests share one ordered test Sandbox reset by bin/e2e. Rails service tests isolate fixture writes with rollback where possible. Check the [ticket ledger](BUILD_STATUS.md) for product scope beyond these examples.
 
-| Research sections | Tickets | Evidence in this increment |
+| Scenario | Tickets | Evidence and limits |
 | --- | --- | --- |
-| 1, 2, 17 | T05–T09, T12–T18 | Browser navigation and screenshots in docs/screens. Independent UI. No interface parity claim. |
-| 3, 4 | T01–T05 | Rails migrations, role boundary, date-aware stock counts and source locators in test/warehouse_test.rb |
-| 5 | T04, T11, T17 | CSV preview, mapping, warnings and replay in test/api_test.rb and e2e/inventory.spec.ts |
-| 6 | T10 | Grouping and reversal pending |
-| 7–9 | T05–T09, T12 | API and permission tests, filter totals in app/frontend/api.test.ts, linked records and two views in e2e/inventory.spec.ts |
-| 10 | T09, T13–T15, T18, T22 | HTML and PDF inventory publication only |
-| 11 | T02, T19 | test/api_test.rb and test/warehouse_test.rb check restricted records, tenant boundaries, denied operations, logout and CSRF |
-| 12 | T01, T20, T21, T23 | Local Compose, Solid Queue probe and repeat setup. No scale or recovery certification. |
-| 13, 19 | T01–T24 | Acceptance status below |
-| 14–16, 18 | T01–T24 | Delivery order and research limitations tracked in BUILD_STATUS.md and DECISIONS.md |
+| 01 | T04, T11, T13 | test/api_test.rb and test/warehouse_test.rb verify replay and W08. test/import_run_test.rb checks duplicate jobs and rollback. No notification job is scheduled for unchanged input. |
+| 02 | T05–08, T12 | e2e/inventory.spec.ts checks 20 depots and 18 pins. test/analysis_test.rb verifies 2,100 cartons and the unknown date bucket. Exhaustive cross-view ID comparison remains open. |
+| 03 | T07, T12 | test/warehouse_test.rb, test/analysis_test.rb and the browser suite cover Finance edges, shipment expansion and one distinct shipment. |
+| 04 | T10 | test/analysis_test.rb verifies 20 → 19 → 20 with W17 corrected to 177 and the note assigned to W07. The browser race submits two different command keys from the same reviewer at the same revision and expects 201 and 409. Different concurrent reviewer identities remain untested. |
+| 05 | T05 | test/warehouse_test.rb uses controlled January 2026 effective and recorded dates. test/analysis_test.rb checks the restricted count of 76, sheet value of 80 and baseline of 70. |
+| 06 | T02, T09 | test/api_test.rb and e2e/inventory.spec.ts verify the denied I03 lookup, reader graph and snapshot without PDF rights. Inventory snapshots only accept unrestricted warehouses. |
+| 07 | T06, T09 | The browser suite opens the same filter link as a reader and compares 21 live records with the 20-record snapshot. |
+| 08 | T02, T08, T09, T13, T18 | test/api_test.rb reuses a session after revocation against inventory, studio, annotations and media ranges. PDF checks authorization again after rendering. No precisely timed long export interruption test. |
+| 09 | T04, T13, T20 | test/studio_test.rb repeats reconciliation against current state. Browser tests stage a job with a stopped worker, retry, start the worker and check the unchanged W21 receipt. No full out-of-order event stream test. |
+| 10 | T20 | bin/restore-drill compares checksums and event references, rejects restored sessions, verifies RLS and revokes a restored reader. See docs/verification/restore.json. |
+| 11 | T16 | test/studio_test.rb verifies retained rationale after changing the input revision. |
+| 12 | T17 | test/resources_test.rb and Chromium simulate a timeout with a specific warning and retained citations. |
+| 13 | T16 | test/studio_test.rb verifies two validations, denies analyst approval and records the publisher choice. |
+| 14 | T16 | The same test checks archived status with a review due, later completion and reopening. |
+| 15 | T16 | The same test rejects an approval after the source revision changes and preserves the prior rationale. |
+| 16 | T07, T08 | app/frontend/api.test.ts delivers the older selection second and a duplicate. The table, map and month controls share the selection gate. A browser network fault injection remains open. |
+| 17 | T14 | test/studio_test.rb verifies stale merge rejection, retained private text and restoring an older revision into a new draft. |
+| 18 | T15 | A reader follows a published warehouse scene. Pan is component-local. Finance scenes are excluded at creation. The mixed-permission presenter matrix remains open. |
+| 19 | T14, T15 | test/studio_test.rb preserves the original comment parent after adding a slide. The UI marks older revisions for manual reattachment. No freeform region geometry editor. |
+| 20 | T15 | test/studio_test.rb verifies the pinned record and schematic style after a source change. Unknown styles show an unavailable state. External layer changes have not been exercised. |
 
-| Scenario | Evidence | Remaining checks |
-| --- | --- | --- |
-| 01 | API replay with different command keys, same batch, unchanged counts and watermark. Invalid date in CSV evidence. | Future notification delivery |
-| 02 | Browser checked 20 warehouses and 18 mapped. Rails counted two without coordinates. | Explorer, explicit round-trip ID assertions |
-| 03 | Analyst versus reader edge counts, invoice access and graph expansion | Aggregate traversal distinctness |
-| 04 | Pending T10 | Review, combined edits and split |
-| 05 | Controlled January 5, 6 and 9 stock correction in test/warehouse_test.rb | Generalized fact histories |
-| 06 | Reader access to frozen inventory, hidden invoice ID checks and no PDF action | Restricted embedded documents, link and cache revocation |
-| 07 | e2e/inventory.spec.ts proves 21 live versus 20 frozen, then reviews the original after a correction | Generalized snapshot dependencies |
-| 08, 09 | Pending T13 and T19 | Revocation during delivery and out-of-order worker replay |
-| 10 | Pending T20 | Restore drill |
-| 11, 13–15 | Pending T16 | Cases and assessments |
-| 12 | Pending T17 | Connector outage |
-| 16 | Pending T12 | Out-of-order selection synchronization |
-| 17–20 | Pending T14–T15 | Private draft conflicts, presenter state, anchored comments and pinned map revisions |
+## Related checks
+
+- test/accounts_test.rb tests single-use invitation and recovery, revoking sessions and invalidating the old password.
+- test/governance_test.rb verifies catalog addition, incompatible type refusal and denial within one workspace.
+- test/input_file_test.rb covers spreadsheet values and formula refusal, nested JSON, GeoJSON points and preserved original bytes. test/import_run_test.rb checks stock-only replacement with a source row reference.
+- test/resources_test.rb checks selector tampering, stale citations, instruction-like source text, manifest expiry, wrong device and reconnection conflicts.
+- app/frontend/api.test.ts covers region totals, inclusive thresholds and selection order. Chromium covers keyboard focus, basic automated accessibility, narrow viewports and missing WebGL. See [screens](screens/).
+- [Performance evidence](verification/) records measured timings and plans. PostgreSQL execution plans include disposable fixture IDs. Credentials and the uploaded handoff are excluded.

@@ -10,3 +10,7 @@ Use generated data in this pilot. You need two separate browser profiles for the
 6. As steward, open a warehouse and record a new count with a date and reason. Review the count history. A newly recorded count for an earlier date does not replace a later effective count.
 
 Sandbox persists across restarts. The browser tests use an independent test database. They reset only the test Sandbox.
+
+7. In the Sandbox, use Analysis as steward to review the W07 and W17 candidates. Choose approve and give a reason. The main inventory now has one fewer record. Add a combined note. Split the group and assign the note to W07. Both source records return.
+8. In Analysis as analyst, choose Sources, search W01 and simulate a timeout. The local count and its citation stay available. Build the in-memory manifest and check reconnection. Discard it when done.
+9. Create a dossier or a slide deck as analyst, cite a warehouse and request review. Use a separate publisher session to approve it. A reader can follow the presenter or pan the captured map locally. Start with Sandbox to keep the Showcase baseline intact.
