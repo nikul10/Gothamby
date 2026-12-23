@@ -7,10 +7,16 @@ import type { Map as LocalMap } from "maplibre-gl";
 import { api, type Item, type Edge } from "./api";
 import { MapPinOff, Network } from "lucide-react";
 type Point = { id: string; x: number; y: number };
+type Viewport = { zoom: number; x: number; y: number };
 type Layout = {
   id: string;
   title: string;
-  body: { source: string; positions: Point[]; expanded: boolean };
+  body: {
+    source: string;
+    positions: Point[];
+    expanded: boolean;
+    viewport?: Viewport;
+  };
 };
 type Note = {
   id: string;
@@ -40,7 +46,23 @@ export function NetworkView({
   const [expanded, setExpanded] = useState(false);
   const graphRef = useRef<Core | null>(null);
   const [origin, choose] = useState("");
-  const [preset, restore] = useState<Point[]>();
+  const [preset, restore] = useState<Layout["body"]>();
+  const [history, record] = useState<string[][]>([[]]);
+  const [cursor, step] = useState(0);
+  const [focused, focus] = useState("");
+  const [only, filter] = useState(false);
+  function hide(ids: string[]) {
+    record([...history.slice(0, cursor + 1), ids]);
+    step(cursor + 1);
+    restore(undefined);
+    focus("");
+  }
+  function resetView() {
+    record([[]]);
+    step(0);
+    focus("");
+    restore(undefined);
+  }
   const layouts = useQuery({
     queryKey: ["layouts", revision],
     queryFn: () => api<Layout[]>("visuals/layout"),
@@ -50,16 +72,24 @@ export function NetworkView({
     rows.find((r) => r.id === origin) ??
     rows.find((r) => links.some((l) => l.origin_id === r.id)) ??
     rows[0];
-  const first = links.filter((l) => l.origin_id === root?.id);
+  const available = links.filter(
+    (l) =>
+      !history[cursor].includes(l.target_id) &&
+      (!preset || preset.positions.some((p) => p.id === l.target_id)),
+  );
+  const first = available.filter((l) => l.origin_id === root?.id);
   const edges = expanded
     ? [
         ...first,
-        ...links.filter((l) => first.some((e) => e.target_id === l.origin_id)),
+        ...available.filter((l) =>
+          first.some((e) => e.target_id === l.origin_id),
+        ),
       ]
     : first;
   const nodes = objects.filter(
     (o) => o.id === root?.id || edges.some((l) => l.target_id === o.id),
   );
+  const active = nodes.find((n) => n.id === focused) ?? root;
   const [error, setError] = useState(false);
   useEffect(() => {
     let disposed = false;
@@ -67,6 +97,9 @@ export function NetworkView({
     import("cytoscape")
       .then(({ default: cy }) => {
         if (disposed || !container.current) return;
+        const palette = getComputedStyle(container.current);
+        const tone = (key: string) =>
+          palette.getPropertyValue("--" + key).trim();
         const graph = cy({
           container: container.current,
           elements: [
@@ -81,7 +114,7 @@ export function NetworkView({
             ? {
                 name: "preset",
                 positions: Object.fromEntries(
-                  preset.map((p) => [p.id, { x: p.x, y: p.y }]),
+                  preset.positions.map((p) => [p.id, { x: p.x, y: p.y }]),
                 ),
                 padding: 55,
               }
@@ -92,25 +125,35 @@ export function NetworkView({
             {
               selector: "node",
               style: {
-                "background-color": "#147c78",
+                "background-color": "#ab600a",
+                "border-width": 2,
+                "border-color": tone("warn"),
                 width: 32,
                 height: 32,
                 label: "data(label)",
                 "font-size": 11,
                 "text-margin-y": -8,
-                color: "#182f46",
+                color: tone("ink"),
               },
             },
             {
               selector: 'node[kind="invoice"]',
               style: {
-                "background-color": "#667b98",
+                "background-color": "#6947ac",
+                "border-color": "#b89dff",
                 shape: "round-rectangle",
               },
             },
             {
               selector: 'node[kind="warehouse"]',
-              style: { "background-color": "#225bd0" },
+              style: {
+                "background-color": "#225bd0",
+                "border-color": "#7bc5ff",
+              },
+            },
+            {
+              selector: "node:selected",
+              style: { "border-color": tone("cyan"), "border-width": 4 },
             },
             {
               selector: "edge",
@@ -122,16 +165,30 @@ export function NetworkView({
                 "target-arrow-shape": "triangle",
                 "target-arrow-color": "#90a6ba",
                 "font-size": 10,
-                "text-background-color": "white",
+                "text-background-color": tone("bg"),
+                "text-background-padding": "4px",
                 "text-background-opacity": 1,
-                color: "#52657b",
+                color: tone("dim"),
               },
             },
           ],
         });
         graphRef.current = graph;
-        graph.on("tap", "node", (e) => open(e.target.id()));
+        if (preset?.viewport) {
+          const { zoom, x, y } = preset.viewport;
+          graph.viewport({
+            zoom,
+            pan: {
+              x: container.current.clientWidth / 2 + x,
+              y: container.current.clientHeight / 2 + y,
+            },
+          });
+        }
+        graph.on("tap", "node", (e) => focus(e.target.id()));
+        const observer = new ResizeObserver(() => graph.resize());
+        observer.observe(container.current);
         destroy = () => {
+          observer.disconnect();
           graphRef.current = null;
           graph.destroy();
         };
@@ -141,7 +198,7 @@ export function NetworkView({
       disposed = true;
       destroy?.();
     };
-  }, [rows, expanded, objects, links, open, origin, preset]);
+  }, [rows, expanded, objects, links, open, origin, preset, history, cursor]);
   const bins = new Map<string, string[]>();
   for (const row of rows) {
     const key = row.inspection?.slice(0, 7) || "Unknown";
@@ -157,7 +214,7 @@ export function NetworkView({
           value={root?.id}
           onChange={(e) => {
             choose(e.target.value);
-            restore(undefined);
+            resetView();
           }}
         >
           {rows.map((r) => (
@@ -168,7 +225,7 @@ export function NetworkView({
         </select>
         <button
           onClick={() => {
-            restore(undefined);
+            resetView();
             setExpanded(!expanded);
           }}
         >
@@ -177,6 +234,15 @@ export function NetworkView({
         <button onClick={() => graphRef.current?.fit(undefined, 55)}>
           Fit graph
         </button>
+        <button disabled={!cursor} onClick={() => step(cursor - 1)}>
+          Undo
+        </button>
+        <button
+          disabled={cursor === history.length - 1}
+          onClick={() => step(cursor + 1)}
+        >
+          Redo
+        </button>
         {layouts.data?.map((layout) => (
           <button
             key={layout.id}
@@ -184,7 +250,8 @@ export function NetworkView({
             onClick={() => {
               choose(layout.body.source);
               setExpanded(layout.body.expanded);
-              restore(layout.body.positions);
+              resetView();
+              restore(layout.body);
             }}
           >
             Restore {layout.title}
@@ -194,8 +261,44 @@ export function NetworkView({
       {error ? (
         <p>Use the linked records below.</p>
       ) : (
-        <div className="canvas" ref={container} />
+        <div className="canvas graph-plane" ref={container} />
       )}
+      <div className="pad row wrap">
+        <label>
+          Inspect node
+          <select
+            value={active.id}
+            onChange={(e) => {
+              focus(e.target.value);
+              const graph = graphRef.current;
+              graph?.nodes().unselect();
+              graph?.getElementById(e.target.value).select();
+            }}
+          >
+            {nodes.map((n) => (
+              <option value={n.id} key={n.id}>
+                {n.code}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button onClick={() => open(active.id)}>Open {active.code}</button>
+        <button
+          disabled={active === root}
+          onClick={() => hide([...history[cursor], active.id])}
+        >
+          Hide from view
+        </button>
+        <button onClick={() => hide([])}>Show all nodes</button>
+        <label className="row">
+          <input
+            type="checkbox"
+            checked={only}
+            onChange={(e) => filter(e.target.checked)}
+          />
+          Selected links only
+        </label>
+      </div>
       <div className="pad row wrap">
         {edit && (
           <Operation
@@ -208,6 +311,11 @@ export function NetworkView({
               kind: "layout",
               source: root.id,
               expanded,
+              viewport: graphRef.current && {
+                zoom: graphRef.current.zoom(),
+                x: graphRef.current.pan().x - graphRef.current.width() / 2,
+                y: graphRef.current.pan().y - graphRef.current.height() / 2,
+              },
               positions: graphRef.current
                 ?.nodes()
                 .map((n) => ({ id: n.id(), ...n.position() })),
@@ -248,13 +356,17 @@ export function NetworkView({
             </tr>
           </thead>
           <tbody>
-            {edges.map((e) => (
-              <tr key={e.origin_id + e.target_id}>
-                <td>{nodes.find((n) => n.id === e.origin_id)?.code}</td>
-                <td>{e.kind}</td>
-                <td>{nodes.find((n) => n.id === e.target_id)?.code}</td>
-              </tr>
-            ))}
+            {edges
+              .filter(
+                (e) => !only || [e.origin_id, e.target_id].includes(active.id),
+              )
+              .map((e) => (
+                <tr key={e.origin_id + e.target_id}>
+                  <td>{nodes.find((n) => n.id === e.origin_id)?.code}</td>
+                  <td>{e.kind}</td>
+                  <td>{nodes.find((n) => n.id === e.target_id)?.code}</td>
+                </tr>
+              ))}
           </tbody>
         </table>
       </div>
@@ -278,6 +390,14 @@ export function MapView({
   select,
   start,
 }: Props & { start: () => (ids: string[]) => void }) {
+  const [month, period] = useState("");
+  const bucket = (r: Item) => r.inspection?.slice(0, 7) || "Unknown";
+  const months = [...new Set(rows.map(bucket))].sort();
+  const subsetRows = rows.filter(
+    (r) => !month || !months.includes(month) || bucket(r) === month,
+  );
+  const fit = useRef<() => void>(() => {});
+  const layer = useRef(true);
   const mapRef = useRef<LocalMap | null>(null);
   const [message, notify] = useState("");
   const notes = useQuery({
@@ -311,7 +431,7 @@ export function MapView({
         cursor = page.next_cursor;
       } while (cursor && subset.size < 1000);
       if (marker !== mapRef.current) return;
-      const ids = rows.filter((r) => subset.has(r.id)).map((r) => r.id);
+      const ids = subsetRows.filter((r) => subset.has(r.id)).map((r) => r.id);
       if (ids.length && !cursor) {
         commit(ids);
         notify("");
@@ -327,7 +447,7 @@ export function MapView({
   }
   const ref = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
-  const plotted = rows.filter((x) => x.point);
+  const plotted = subsetRows.filter((x) => x.point);
   useEffect(() => {
     let disposed = false;
     let cleanup: () => void;
@@ -347,6 +467,8 @@ export function MapView({
             return;
           }
           setWorkerUrl(workerUrl);
+          const dark = !!ref.current.closest(".night");
+          ref.current.dataset.ready = "false";
           const map = new Map({
             container: ref.current,
             attributionControl: false,
@@ -357,7 +479,7 @@ export function MapView({
                 {
                   id: "land",
                   type: "background",
-                  paint: { "background-color": "#e5ede8" },
+                  paint: { "background-color": dark ? "#101d2b" : "#e5ede8" },
                 },
               ],
             },
@@ -378,7 +500,7 @@ export function MapView({
               type: "geojson",
               data: {
                 type: "FeatureCollection",
-                features: Array.from({ length: 14 }, (_, i) => ({
+                features: Array.from({ length: 90 }, (_, i) => ({
                   type: "Feature",
                   properties: {},
                   geometry: {
@@ -386,12 +508,12 @@ export function MapView({
                     coordinates:
                       i % 2
                         ? [
-                            [71.95, 23 + i * 0.016],
-                            [72.25, 22.98 + i * 0.016],
+                            [71.95, 22.95 + i * 0.0038],
+                            [72.25, 23.04 + i * 0.0038],
                           ]
                         : [
-                            [72 + i * 0.018, 22.95],
-                            [71.96 + i * 0.018, 23.25],
+                            [71.9 + i * 0.0045, 22.95],
+                            [71.8 + i * 0.0045, 23.25],
                           ],
                   },
                 })),
@@ -401,7 +523,11 @@ export function MapView({
               id: "streets",
               type: "line",
               source: "network",
-              paint: { "line-color": "#ffffff", "line-width": 4 },
+              layout: { visibility: layer.current ? "visible" : "none" },
+              paint: {
+                "line-color": dark ? "#243549" : "#ffffff",
+                "line-width": 1.5,
+              },
             });
             map.addSource("water", {
               type: "geojson",
@@ -419,7 +545,10 @@ export function MapView({
               id: "river",
               type: "line",
               source: "water",
-              paint: { "line-width": 11, "line-color": "#a9d5e6" },
+              paint: {
+                "line-width": 11,
+                "line-color": dark ? "#185584" : "#a9d5e6",
+              },
             });
           });
           map.addControl(new NavigationControl());
@@ -429,13 +558,18 @@ export function MapView({
             bounds.extend(row.point!);
             const dot = document.createElement("button");
             dot.className = "pin";
+            dot.dataset.code = row.code;
+            dot.dataset.side = String(plotted.indexOf(row) % 2);
             dot.title = row.code + " · " + row.name;
             dot.setAttribute("aria-label", dot.title);
             dot.onclick = () => open(row.id);
             new Marker({ element: dot }).setLngLat(row.point!).addTo(map);
           }
-          if (plotted.length)
-            map.fitBounds(bounds, { padding: 45, maxZoom: 13, duration: 0 });
+          fit.current = () => {
+            if (plotted.length)
+              map.fitBounds(bounds, { padding: 60, maxZoom: 14, duration: 0 });
+          };
+          fit.current();
         },
       )
       .catch(() => setFailed(true));
@@ -443,19 +577,33 @@ export function MapView({
       disposed = true;
       cleanup?.();
     };
-  }, [rows, open]);
+  }, [rows, open, month]);
   return (
     <>
       <div className="pad row wrap">
         <strong>Schematic map</strong> {plotted.length} plotted{" "}
-        <MapPinOff size={16} /> {rows.length - plotted.length} unplotted
+        <MapPinOff size={16} /> {subsetRows.length - plotted.length} unplotted
       </div>
       <div className="row wrap pad">
+        <label>
+          Inspection month
+          <select
+            value={months.includes(month) ? month : ""}
+            onChange={(e) => period(e.target.value)}
+          >
+            <option value="">All dates</option>
+            {months.map((m) => (
+              <option key={m}>{m}</option>
+            ))}
+          </select>
+        </label>
+        {!failed && <button onClick={() => fit.current()}>Fit sites</button>}
         <label className="row">
           <input
             type="checkbox"
             checked={streets}
             onChange={(e) => {
+              layer.current = e.target.checked;
               show(e.target.checked);
               if (mapRef.current?.getLayer("streets"))
                 mapRef.current.setLayoutProperty(
@@ -479,7 +627,9 @@ export function MapView({
         </label>
         {!failed && <button onClick={viewport}>Select in viewport</button>}
         <button onClick={() => select([])}>Clear map selection</button>
-        <small>Blue line · River · Dots · Warehouses</small>
+        <small>
+          ATLAS synthetic grid · Blue river · Warehouse markers · WGS84 degrees
+        </small>
         {message && <span role="status">{message}</span>}
       </div>
       {failed ? (
@@ -501,7 +651,7 @@ export function MapView({
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
+            {subsetRows.map((r) => (
               <tr key={r.id}>
                 <td>
                   <button className="link" onClick={() => open(r.id)}>

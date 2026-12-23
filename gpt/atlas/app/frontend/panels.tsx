@@ -23,10 +23,12 @@ import {
 } from "./api";
 
 export function Modal({
+  drawer = false,
   children,
   close,
   title,
 }: {
+  drawer?: boolean;
   children: ReactNode;
   close: () => void;
   title: string;
@@ -38,7 +40,12 @@ export function Modal({
     return () => el.close();
   }, []);
   return (
-    <dialog ref={ref} onCancel={close} aria-label={title}>
+    <dialog
+      className={drawer ? "record-drawer" : undefined}
+      ref={ref}
+      onCancel={close}
+      aria-label={title}
+    >
       <header className="row spread">
         <h2>{title}</h2>
         <button onClick={close} aria-label="Close">
@@ -397,7 +404,7 @@ export function Profile({
     [e.target_id, e.origin_id].includes(id),
   );
   return (
-    <Modal close={close} title={record?.name || "Record details"}>
+    <Modal drawer close={close} title={record?.name || "Record details"}>
       {error ? (
         <p role="alert">{error.message}</p>
       ) : !record ? (

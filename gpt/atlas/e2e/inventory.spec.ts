@@ -275,6 +275,11 @@ test("T07 T08 remember a private network and pin an observation", async ({
   await page.getByRole("link", { name: "Graph" }).first().click();
   await page.getByText("Expand shipment").click();
   await expect(page.locator(".canvas canvas").first()).toBeVisible();
+  await page.getByLabel("Inspect node").selectOption({ label: "S01" });
+  await page.getByText("Hide from view").click();
+  await expect(page.getByText(/I03.*invoice/)).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(page.getByText(/I03.*invoice/)).toBeVisible();
   await page.getByLabel("Layout name").fill("Inbound paths");
   await page.getByText("Save layout").click();
   await expect(page.getByText("Restore Inbound paths")).toBeVisible();
@@ -282,6 +287,9 @@ test("T07 T08 remember a private network and pin an observation", async ({
   await page.getByText("Restore Inbound paths").click();
   await expect(page.getByText(/I03.*invoice/)).toBeVisible();
   await page.getByRole("link", { name: "Map" }).first().click();
+  await page.getByLabel("Inspection month").selectOption("Unknown");
+  await expect(page.locator("tbody tr")).toHaveCount(1);
+  await page.getByLabel("Inspection month").selectOption("");
   await page.getByText("Add note").first().click();
   await page.getByLabel("Map note W01").fill("Inspect ramp");
   await page.getByText("Pin note").first().click();

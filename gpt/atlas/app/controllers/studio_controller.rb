@@ -26,7 +26,7 @@ class StudioController < WorkspaceController
     kind = params.require(:kind)
     write("studio.created") do
       item = case kind
-      when "layout" then GraphLayout.save!(@member, title, warehouse, params.require(:positions), params[:expanded] == true)
+      when "layout" then GraphLayout.save!(@member, title, warehouse, params.require(:positions), params[:expanded] == true, params[:viewport])
       when "case" then CaseReview.new(@member).start(title, warehouse)
       when "watch" then WatchDelivery.new(@member).save(title: title, minimum: params[:minimum], status: "enabled")
       when "message", "annotation"

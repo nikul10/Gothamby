@@ -808,6 +808,7 @@ function Workspace({ account }: { account: Account }) {
                   </div>
                 ) : view === "graph" ? (
                   <NetworkView
+                    key={String(light)}
                     rows={visible}
                     objects={data.objects}
                     links={data.links}
@@ -819,6 +820,7 @@ function Workspace({ account }: { account: Account }) {
                   />
                 ) : view === "maps" ? (
                   <MapView
+                    key={String(light)}
                     rows={visible}
                     open={open}
                     revision={data.watermark}
