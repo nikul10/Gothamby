@@ -55,6 +55,27 @@ class AnalysisTest < ActiveSupport::TestCase
     end
   end
 
+  test "T06 T07 paging is bound to the sort and graph pages exclude Finance" do
+    reader = member("reader")
+    reader.within do
+      network = RecordView.neighborhood([ Entity.find_by!(code: "W01").id ])
+      assert_equal %w[I01 I02 S01], network[:related].pluck("code")
+      assert_equal 3, network[:links].size
+    end
+    analyst = member
+    analyst.within do |ws|
+      WarehouseImport.new(ws, Fixture.csv(21..73)).publish
+      page = Exploration.new(analyst, sort: -1).call
+      assert_equal "W73", page[:rows].first["code"]
+      assert_equal 50, page[:rows].size
+      following = Exploration.new(analyst, sort: -1, cursor: page[:next_cursor]).call
+      assert_equal 23, following[:rows].size
+      assert_equal "W01", following[:rows].last["code"]
+      assert_raises(WarehouseImport::Invalid) { Exploration.new(analyst, sort: 1, cursor: page[:next_cursor]).call }
+      raise ActiveRecord::Rollback
+    end
+  end
+
   test "02 03 T12 aggregates and spatial filters preserve units and distinct shipments" do
     analyst = member
     analyst.within do

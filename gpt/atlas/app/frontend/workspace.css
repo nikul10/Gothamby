@@ -1220,3 +1220,18 @@ dialog.record-drawer {
 .explore-bars strong {
   text-align: right;
 }
+.column-picker {
+  margin: 0;
+  padding: 6px 20px 12px;
+  color: var(--dim);
+  font-size: 12px;
+  background: var(--surface);
+}
+.column-picker summary {
+  width: max-content;
+  color: var(--accent);
+}
+.column-picker label {
+  text-transform: capitalize;
+  margin-top: 8px;
+}

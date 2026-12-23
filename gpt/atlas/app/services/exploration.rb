@@ -37,18 +37,20 @@ class Exploration
     key = { "region" => "region", "month" => "to_char(inspection, 'YYYY-MM')", "day" => "inspection" }.fetch(mode)
     buckets = scope.group(Arel.sql(key)).pluck(Arel.sql(key), Arel.sql("COUNT(*), SUM(cartons), COUNT(location), percentile_cont(0.5) within group(order by cartons)"))
     offset = 0
-    stamp = [ @member.id, @member.epoch, @member.workspace.watermark, region, minimum, mode, period, @input[:search], @input[:bbox] ]
+    direction = { 0 => nil, 1 => :asc, -1 => :desc }.fetch(Integer(@input[:sort] || 0))
+    stamp = [ direction, @member.id, @member.epoch, @member.workspace.watermark, region, minimum, mode, period, @input[:search], @input[:bbox] ]
     signer = Rails.application.message_verifier(:inventory)
     if @input[:cursor].present?
       payload = signer.verified(@input[:cursor], purpose: stamp.to_json)
       raise WarehouseImport::Invalid, "Selection expired. Refresh the query." unless payload
       offset = payload
     end
+    scope = scope.order(cartons: direction) if direction
     page = scope.order(:code, :id).offset(offset).limit(51).to_a
     cursor = signer.generate(offset + 50, purpose: stamp.to_json, expires_in: 10.minutes) if page.size > 50
     { buckets: buckets.sort_by { |b| b.first.to_s }.map { |label, count, sum, plotted, median| { label: label || "Unknown", count: count, sum: sum, plotted: plotted, median: median } },
       rows: page.first(50).map { |row| RecordView.summary(row) }, next_cursor: cursor,
-      shipments: shipment_count(scope) }
+      shipments: shipment_count(scope.unscope(:order)) }
   rescue ArgumentError, KeyError, TypeError
     raise WarehouseImport::Invalid, "Check grain, stock and bounding box"
   end

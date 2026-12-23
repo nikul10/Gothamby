@@ -355,10 +355,61 @@ function Workspace({ account }: { account: Account }) {
     setMinimum(filterValues.minimum);
     navigate("/browse", { replace: true });
   }, [shared.data, id, path, begin, navigate]);
+  const [columns, chooseColumns] = useState({
+    region: true,
+    location: true,
+    inspection: true,
+  });
+  const [delayed, delay] = useState(search);
+  useEffect(() => {
+    const timer = setTimeout(() => delay(search), 200);
+    return () => clearTimeout(timer);
+  }, [search]);
+  const query = { region, search: delayed, minimum, sort, include_links: true };
+  const paged = !!data?.partial;
+  const pageKey = JSON.stringify([query, data?.watermark]);
+  const [paging, paginate] = useState({ key: "", stack: [] as string[] });
+  useEffect(() => {
+    if (paged) begin(commitSelection)([]);
+  }, [pageKey, paged, begin]);
+  const stack = paging.key === pageKey ? paging.stack : [];
+  const cursor = stack.at(-1);
+  const page = useQuery({
+    queryKey: ["inventory-page", account.workspace, pageKey, cursor],
+    enabled: paged && allowed && search === delayed,
+    queryFn: () =>
+      api<{
+        rows: Item[];
+        next_cursor?: string;
+        buckets: { count: number; sum: number }[];
+        related: Item[];
+        links: Dataset["links"];
+        truncated: boolean;
+      }>("queries", { ...query, cursor }),
+  });
+  const result = search === delayed ? page.data : undefined;
+  const pageData =
+    data && paged && result
+      ? {
+          ...data,
+          objects: [
+            ...result.rows,
+            ...result.related.filter(
+              (r) => !result.rows.some((s) => s.id === r.id),
+            ),
+          ],
+          links: result.links,
+        }
+      : data;
+  function movePage(stack: string[]) {
+    select([]);
+    paginate({ key: pageKey, stack });
+  }
   const rows = useMemo(() => {
+    if (paged) return result?.rows ?? [];
     const list = selectRows(data?.objects || [], search, region, minimum);
     return sort ? list.sort((a, b) => (a.cartons - b.cartons) * sort) : list;
-  }, [data, search, region, minimum, sort]);
+  }, [paged, result, data, search, region, minimum, sort]);
   const visible = useMemo(
     () =>
       selection.length ? rows.filter((r) => selection.includes(r.id)) : rows,
@@ -663,7 +714,10 @@ function Workspace({ account }: { account: Account }) {
                   {canPublish && (
                     <button
                       className="primary"
-                      disabled={!visible.length || data.partial}
+                      disabled={
+                        !visible.length ||
+                        (paged && !rows.some((r) => selection.includes(r.id)))
+                      }
                       onClick={() => launch("publish")}
                     >
                       <FileText size={16} />
@@ -673,7 +727,51 @@ function Workspace({ account }: { account: Account }) {
                 </div>
               </div>
               {data.partial && (
-                <p role="alert">Partial view · first 1,000 records only</p>
+                <div className="card row pad wrap">
+                  {page.error ? (
+                    <span role="alert">
+                      {page.error.message}{" "}
+                      <button onClick={() => movePage([])}>Restart</button>
+                    </span>
+                  ) : result ? (
+                    <>
+                      <strong>
+                        {number(
+                          result.buckets.reduce((n, b) => n + b.count, 0),
+                        )}{" "}
+                        matching warehouses ·{" "}
+                        {number(result.buckets.reduce((n, b) => n + b.sum, 0))}{" "}
+                        cartons
+                      </strong>
+                      <button
+                        disabled={!stack.length}
+                        onClick={() => movePage(stack.slice(0, -1))}
+                      >
+                        Previous page
+                      </button>
+                      <span>Page {stack.length + 1}</span>
+                      <button
+                        disabled={!result.next_cursor}
+                        onClick={() =>
+                          movePage([...stack, result.next_cursor!])
+                        }
+                      >
+                        Next page
+                      </button>
+                      <small>
+                        Metrics, graph and map show this page. Select rows here
+                        to publish.
+                      </small>
+                      {result.truncated && (
+                        <span role="alert">
+                          Showing the first 500 links. Narrow the search.
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    <span role="status">Searching all warehouses…</span>
+                  )}
+                </div>
               )}
               {path === "browse" && id && shared.error && (
                 <p role="alert">Filter unavailable in this workspace.</p>
@@ -736,7 +834,9 @@ function Workspace({ account }: { account: Account }) {
                     <option value="">All regions</option>
                     {[
                       ...new Set(
-                        data.objects.map((o) => o.region).filter(Boolean),
+                        paged
+                          ? Object.keys(brief.data?.regions ?? {})
+                          : data.objects.map((o) => o.region).filter(Boolean),
                       ),
                     ]
                       .sort()
@@ -792,7 +892,28 @@ function Workspace({ account }: { account: Account }) {
                     <button onClick={reset}>Clear</button>
                   ) : null}
                 </div>
-                {!rows.length ? (
+                {view === "browse" && (
+                  <details className="column-picker">
+                    <summary>Columns</summary>
+                    <div className="row wrap">
+                      {(["region", "location", "inspection"] as const).map(
+                        (k) => (
+                          <label key={k} className="row">
+                            <input
+                              type="checkbox"
+                              checked={columns[k]}
+                              onChange={() =>
+                                chooseColumns({ ...columns, [k]: !columns[k] })
+                              }
+                            />
+                            {k}
+                          </label>
+                        ),
+                      )}
+                    </div>
+                  </details>
+                )}
+                {paged && !result ? null : !rows.length ? (
                   <div className="empty">
                     <PackageOpen />
                     <h3>
@@ -810,8 +931,8 @@ function Workspace({ account }: { account: Account }) {
                   <NetworkView
                     key={String(light)}
                     rows={visible}
-                    objects={data.objects}
-                    links={data.links}
+                    objects={pageData!.objects}
+                    links={pageData!.links}
                     revision={data.watermark}
                     edit={canPublish}
                     refresh={refetch}
@@ -837,7 +958,11 @@ function Workspace({ account }: { account: Account }) {
                           <th>
                             <input
                               type="checkbox"
-                              aria-label="Select all results"
+                              aria-label={
+                                paged
+                                  ? "Select this page"
+                                  : "Select all results"
+                              }
                               checked={selection.length === rows.length}
                               onChange={(e) =>
                                 select(
@@ -847,18 +972,21 @@ function Workspace({ account }: { account: Account }) {
                             />
                           </th>
                           <th>Warehouse</th>
-                          <th>Region</th>
+                          {columns.region && <th>Region</th>}
                           <th>
                             <button
                               className="link"
-                              onClick={() => order(sort === 1 ? -1 : 1)}
+                              onClick={() => {
+                                if (paged) select([]);
+                                order(sort === 1 ? -1 : 1);
+                              }}
                             >
                               Stock (cartons)
                               <ArrowUpDown size={13} />
                             </button>
                           </th>
-                          <th>Location</th>
-                          <th>Last inspection</th>
+                          {columns.location && <th>Location</th>}
+                          {columns.inspection && <th>Last inspection</th>}
                           <th />
                         </tr>
                       </thead>
@@ -893,7 +1021,7 @@ function Workspace({ account }: { account: Account }) {
                                 {r.name}
                               </button>
                             </td>
-                            <td>{r.region || "—"}</td>
+                            {columns.region && <td>{r.region || "—"}</td>}
                             <td>
                               <div className="stock">
                                 {number(r.cartons)}
@@ -906,13 +1034,17 @@ function Workspace({ account }: { account: Account }) {
                                 </span>
                               </div>
                             </td>
-                            <td>
-                              <span className={r.point ? "mapped" : "muted"}>
-                                <MapPin size={13} />
-                                {r.point ? "Plotted" : "Unplotted"}
-                              </span>
-                            </td>
-                            <td>{r.inspection || "—"}</td>
+                            {columns.location && (
+                              <td>
+                                <span className={r.point ? "mapped" : "muted"}>
+                                  <MapPin size={13} />
+                                  {r.point ? "Plotted" : "Unplotted"}
+                                </span>
+                              </td>
+                            )}
+                            {columns.inspection && (
+                              <td>{r.inspection || "—"}</td>
+                            )}
                             <td>
                               <button
                                 title={"Inspect " + r.code}
@@ -1006,7 +1138,9 @@ function Workspace({ account }: { account: Account }) {
                   steward={account.role === "steward"}
                   refresh={() => refetch()}
                   id={id}
-                  data={data}
+                  data={
+                    pageData?.objects.some((r) => r.id === id) ? pageData : data
+                  }
                   open={open}
                   close={() => navigate(state?.from || "/browse")}
                 />

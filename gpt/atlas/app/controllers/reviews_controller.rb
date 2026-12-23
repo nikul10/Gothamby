@@ -2,7 +2,9 @@ class ReviewsController < WorkspaceController
   def explore
     authorize @workspace, :read?
     ApplicationRecord.connection.execute("SET LOCAL statement_timeout = '5s'")
-    render json: Exploration.new(@member, params).call
+    result = Exploration.new(@member, params).call
+    result.merge!(RecordView.neighborhood(result[:rows].pluck("id"))) if params[:include_links] == true
+    render json: result
   end
 
   def matches

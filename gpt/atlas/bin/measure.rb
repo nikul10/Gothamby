@@ -69,8 +69,8 @@ end
 samples = sessions.each_with_index.map do |(client, headers), index|
   Thread.new do
     series = { profile: [], filter: [], graph: [] }
-    5.times do |n|
-      id = ids[index * 5 + n]
+    11.times do |n|
+      id = ids[index * 11 + n]
       series.each_key do |operation|
         elapsed = Benchmark.realtime do
           case operation
@@ -91,8 +91,13 @@ samples = sessions.each_with_index.map do |(client, headers), index|
   end
 end.map(&:value)
 report[:rails_in_process] = samples.first.keys.to_h do |key|
-  values = samples.flat_map { |series| series.fetch(key) }.sort
-  [ key, { n: values.size, p50_ms: values[24].round(2), p95_ms: values[47].round(2) } ]
+  # Keep and report the cold first request per session separately as well as the combined run.
+  first = samples.map { |series| series.fetch(key).first }.sort
+  warm = samples.flat_map { |series| series.fetch(key).drop(1) }.sort
+  values = (first + warm).sort
+  [ key, { n: values.size, p50_ms: values[54].round(2), p95_ms: values[104].round(2),
+    first_per_session_ms: first.map { |v| v.round(2) },
+    warm: { n: warm.size, p50_ms: warm[49].round(2), p95_ms: warm[94].round(2) } } ]
 end
 report[:rails_peak] = File.readlines("/proc/self/status").grep(/^VmHWM/).first&.strip
 report[:cpu_model] = File.readlines("/proc/cpuinfo").grep(/^model name/).first&.split(":")&.last&.strip
