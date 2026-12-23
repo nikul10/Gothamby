@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Operation } from "./tools";
 import { useQuery } from "@tanstack/react-query";
 import {
   X,
@@ -317,8 +318,10 @@ export function Profile({
   open,
   close,
   steward,
+  contribute,
   refresh,
 }: {
+  contribute: boolean;
   steward: boolean;
   refresh: () => void;
   id: string;
@@ -333,6 +336,13 @@ export function Profile({
       api<{
         object: Item;
         evidence?: Evidence;
+        assertions: {
+          id: string;
+          title: string;
+          author_id: string;
+          created_at: string;
+          body: { locator: string; cartons: number };
+        }[];
         history: {
           id: string;
           cartons: number;
@@ -364,6 +374,65 @@ export function Profile({
             <h2>
               {record.cartons} cartons · {record.region}
             </h2>
+          )}
+          {profile.assertions.map((a) => (
+            <p key={a.id}>
+              <strong>{a.body.cartons} cartons</strong> ·{" "}
+              {a.title.replace("_", " ")} · {a.body.locator}
+              <br />
+              <small>
+                {new Date(a.created_at).toLocaleString()} · {a.author_id}
+              </small>
+            </p>
+          ))}
+          {contribute && record.kind === "warehouse" && (
+            <details>
+              <summary>Add count evidence</summary>
+              <p>
+                Evidence remains separate from the selected inventory count.
+              </p>
+              <Operation
+                path={"objects/" + id + "/assertions"}
+                revision={data.watermark}
+                refresh={refresh}
+                submit="Record evidence"
+                prepare={(fields) => ({
+                  ...fields,
+                  finance: fields.finance === "on",
+                })}
+              >
+                <label>
+                  Source
+                  <select name="kind">
+                    <option value="sheet">Spreadsheet</option>
+                    <option value="signed_count">Signed count</option>
+                  </select>
+                </label>
+                <label>
+                  Source locator
+                  <input
+                    name="locator"
+                    maxLength={160}
+                    placeholder="Sheet and cell or count reference"
+                    required
+                  />
+                </label>
+                <label>
+                  Observed cartons
+                  <input
+                    name="cartons"
+                    type="number"
+                    min={0}
+                    max={999999999}
+                    required
+                  />
+                </label>
+                <label className="row">
+                  <input type="checkbox" name="finance" />
+                  Restrict to Finance
+                </label>
+              </Operation>
+            </details>
           )}
           {steward && record.kind === "warehouse" && (
             <details>
@@ -616,6 +685,10 @@ export function Snapshot({
                 <tr key={r.id}>
                   <td>
                     {r.code} · {r.name}
+                    <br />
+                    <small>
+                      Record {r.id} · v{r.revision}
+                    </small>
                   </td>
                   <td>{r.region}</td>
                   <td>{r.cartons}</td>

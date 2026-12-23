@@ -6,6 +6,7 @@ class AnalysisTest < ActiveSupport::TestCase
     reviewer.within do
       a, b = %w[W07 W17].map { |code| Entity.find_by!(code: code) }
       service = Resolution.new(reviewer)
+      assert_equal [ "W7", "007" ], service.candidates.first.pluck("alias")
       scope = Entity.where(kind: "warehouse", group_primary_id: nil)
       assert_equal 20, scope.count
       group = service.decide(a.id, b.id, "verified", true)
@@ -19,6 +20,22 @@ class AnalysisTest < ActiveSupport::TestCase
       assert_equal a.id, result.body.fetch("assigned_to")
       assert_equal 177, b.reload.cartons
       assert_equal "Combined", result.body["notes"].first["text"]
+      raise ActiveRecord::Rollback
+    end
+  end
+
+  test "T05 counts keep independent evidence and hide Finance discrepancies" do
+    analyst = member
+    analyst.within do
+      row = Entity.find_by!(code: "W07")
+      StockEvidence.record(analyst, row, kind: "sheet", cartons: 80, locator: "Sheet 1 A8")
+      StockEvidence.record(analyst, row, kind: "signed_count", cartons: 76, locator: "Count 123", finance: true)
+      assert_equal [ 76, 80 ], StockEvidence.visible(row).map { |a| a["body"]["cartons"] }
+      member("reader").within do
+        assert_equal [ 80 ], StockEvidence.visible(row).map { |a| a["body"]["cartons"] }
+        assert_equal 70, row.reload.cartons
+        assert_equal 2100, Entity.where(kind: "warehouse").sum(:cartons)
+      end
       raise ActiveRecord::Rollback
     end
   end

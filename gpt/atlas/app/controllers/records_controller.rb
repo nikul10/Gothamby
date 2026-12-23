@@ -8,12 +8,22 @@ class RecordsController < WorkspaceController
     authorize @workspace, :read?
     records = Entity.where(group_primary_id: nil).order(:code).limit(1001).to_a
     visible = records.first(1000)
-    ids = visible.map(&:id).to_set
-    links = RecordView.graph.select { |l| ids.include?(l["origin_id"]) && ids.include?(l["target_id"]) }
+    links = RecordView.graph(visible.map(&:id))
     render json: { objects: visible.map { |e| RecordView.summary(e) }, links: links,
       partial: records.size > 1000, watermark: @workspace.watermark,
       filters: Artifact.where(kind: "filter", author_id: @member.user_id).order(created_at: :desc).limit(50).map { |f| f.slice(:id, :title, :body) },
       reports: Artifact.where(kind: "report").order(created_at: :desc).limit(50).map { |r| r.slice(:id, :title, :created_at, :watermark) } }
+  end
+
+  def expand
+    authorize @workspace, :read?
+    ApplicationRecord.connection.execute("SET LOCAL statement_timeout = '5s'")
+    origin = Entity.find(params[:id])
+    edges = Link.where(origin_id: origin.id, target_id: Entity.select(:id)).order(:target_id).limit(501).to_a
+    visible = edges.first(500)
+    targets = Entity.where(id: visible.pluck(:target_id))
+    render json: { partial: edges.size > 500, links: visible.map { |l| l.slice(:origin_id, :target_id, :kind) },
+      objects: targets.map { |row| RecordView.summary(row) } }
   end
 
   def show
@@ -22,7 +32,16 @@ class RecordsController < WorkspaceController
     history = record.stock_counts.order(revision: :desc).limit(100).map do |count|
       count.slice(:id, :cartons, :reason, :effective_on, :created_at, :revision, :actor_id)
     end
-    render json: { object: RecordView.summary(record), history: history, evidence: RecordView.evidence(record) }
+    render json: { object: RecordView.summary(record), history: history, assertions: StockEvidence.visible(record), evidence: RecordView.evidence(record) }
+  end
+
+  def assertion
+    authorize @workspace, :import?
+    write("assertion.recorded") do
+      row = Entity.where(kind: "warehouse").find(params[:id])
+      item = StockEvidence.record(@member, row, params)
+      { id: item.id }
+    end
   end
 
   def correct
@@ -109,7 +128,7 @@ class RecordsController < WorkspaceController
     write("report.published") do
       ids = params.require(:ids)
       raise WarehouseImport::Invalid, "Select up to 1,000 warehouses" unless ids.is_a?(Array) && ids.size.between?(1, 1000)
-      rows = Entity.where(kind: "warehouse", group_primary_id: nil, id: ids).order(:code).map { |e| RecordView.summary(e) }
+      rows = Entity.where(kind: "warehouse", group_primary_id: nil, id: ids, finance: false).order(:code).map { |e| RecordView.summary(e) }
       raise ActiveRecord::RecordNotFound unless rows.size == ids.size
       report = Artifact.create!(**@workspace.scope_ids, title: params.require(:title).to_s.strip.first(90),
         author_id: @member.user_id, kind: "report", watermark: @workspace.watermark, body: { rows: rows })
@@ -124,7 +143,9 @@ class RecordsController < WorkspaceController
     raise Pundit::NotAuthorizedError unless Entity.where(id: ids).count == ids.size
     if request.format.pdf?
       authorize @workspace, :export?
-      send_data ReportPdf.render(record), filename: "atlas-#{record.id}.pdf", type: "application/pdf"
+      pdf = ReportPdf.render(record)
+      authorize_after_render!(ids)
+      send_data pdf, filename: "atlas-#{record.id}.pdf", type: "application/pdf"
     else
       render json: record.slice(:id, :title, :created_at, :watermark, :body)
     end
@@ -136,6 +157,11 @@ class RecordsController < WorkspaceController
   end
 
   private
+
+  def authorize_after_render!(ids)
+    raise Pundit::NotAuthorizedError unless Session.where(id: @login.id, expires_at: Time.current..).exists? &&
+      WorkspacePolicy.new(@member.reload, @workspace).export? && Entity.where(id: ids, finance: false).count == ids.size
+  end
 
   def input
     source = params.require(:csv)

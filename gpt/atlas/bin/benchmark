@@ -2,10 +2,14 @@
 source "$(dirname "$0")/isolated-db"
 dbexec pg_dump -U postgres -Fc --schema-only atlas_test | dbexec pg_restore -U postgres -e -d "$target"
 verify_drill
-sql "$target" <<'SQL'
+export VOLUME_KEY
+VOLUME_KEY=$(openssl rand -hex 25)
+docker compose exec -T -e VOLUME_KEY db psql -XqAt -v ON_ERROR_STOP=1 -U postgres -d "$target" <<'SQL'
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+\getenv generated VOLUME_KEY
 INSERT INTO tenants (name) VALUES ('Volume fixture');
 INSERT INTO workspaces(tenant_id,name) SELECT id,'Study' FROM tenants;
-INSERT INTO users(email,password_digest,created_at,updated_at) VALUES('volume@example.invalid','disabled',now(),now());
+INSERT INTO users(email,password_digest,created_at,updated_at) VALUES('volume@example.invalid',crypt(:'generated',gen_salt('bf',4)),now(),now());
 INSERT INTO memberships(user_id,workspace_id,role) SELECT users.id,workspaces.id,'reader' FROM users CROSS JOIN workspaces;
 CREATE TEMP TABLE inputs AS SELECT n,gen_random_uuid() AS id FROM generate_series(1,100000) AS n;
 CREATE UNIQUE INDEX ON inputs(n);
@@ -18,4 +22,5 @@ ANALYZE entities;
 ANALYZE links;
 SQL
 export DRILL_TARGET="$target"
-docker compose run -T --rm --no-deps -e DRILL_TARGET web bundle exec ruby bin/measure.rb | tee tmp/benchmark.json
+docker compose run -T --rm --no-deps -e RAILS_ENV=test -e VOLUME_KEY -e DRILL_TARGET web bundle exec ruby bin/measure.rb
+cat tmp/benchmark.json

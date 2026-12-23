@@ -3,6 +3,15 @@ class Resolution
     @member = member
   end
 
+  def candidates
+    return [] unless @member.workspace.tenant.name == "Northstar Logistics"
+    aliases = CSV.read(Rails.root.join("config/fixtures/aliases.csv"), headers: true)
+    codes = Entity.where(kind: "warehouse", group_primary_id: nil, code: aliases["warehouse_code"]).pluck(:code)
+    aliases.select { |r| codes.include?(r["warehouse_code"]) }
+      .group_by { |r| r["alias"].delete_prefix("W").to_i }.values
+      .flat_map { |rows| rows.combination(2).map { |a, b| [ a.to_h, b.to_h ] } }
+  end
+
   def decide(primary, secondary, reason, approved)
     raise WarehouseImport::Invalid, "Choose two different warehouses" if primary == secondary
     rows = Entity.where(kind: "warehouse", id: [ primary, secondary ]).order(:id).lock.to_a
@@ -13,7 +22,7 @@ class Resolution
     follower = rows.find { |r| r.id == secondary }
     follower.update!(group_primary_id: primary) if approved
     Artifact.append!(@member, "resolution", approved ? "Approved" : "Rejected",
-      { primary: primary, secondary: secondary, reason: reason, notes: [], codes: rows.pluck(:code) },
+      { primary: primary, secondary: secondary, reason: reason, notes: [], codes: rows.pluck(:code), revisions: rows.pluck(:revision), rule: "numeric-alias-v1" },
       finance: rows.any?(&:finance))
   end
 

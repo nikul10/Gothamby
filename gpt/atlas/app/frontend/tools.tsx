@@ -114,20 +114,32 @@ function Resolve(props: ToolProps) {
   const { data, error } = useQuery({
     queryKey: ["matches", props.revision],
     queryFn: () =>
-      api<{ members: (Item & { group?: string })[]; groups: Entry<Match>[] }>(
-        "resolutions",
-      ),
+      api<{
+        members: (Item & { group?: string })[];
+        groups: Entry<Match>[];
+        candidates: { warehouse_code: string; alias: string }[][];
+      }>("resolutions"),
   });
-  const [ids, choose] = useState(["W07", "W17"]);
+  const [chosen, choose] = useState<string[]>();
   if (!data) return <p>{error?.message || "Loading…"}</p>;
   const { groups, members } = data;
+  const ids = chosen ??
+    data.candidates[0]?.map((r) => r.warehouse_code) ?? ["", ""];
   const selected = ids.map((code) => members.find((r) => r.code === code));
   return (
     <>
       <h1>Resolve duplicates</h1>
       <p>
-        Review possible aliases W7 and 007. Both sources remain independent. The
-        first warehouse supplies the displayed stock while grouped.
+        {data.candidates.map((pair) => (
+          <button
+            key={pair[0].alias}
+            onClick={() => choose(pair.map((r) => r.warehouse_code))}
+          >
+            Review possible aliases {pair[0].alias} and {pair[1].alias}
+          </button>
+        ))}{" "}
+        Both sources remain independent. The first warehouse supplies the
+        displayed stock while grouped.
       </p>
       <div className="workgrid">
         {selected.map((row, index) => (

@@ -45,6 +45,57 @@ metrics = queries.to_h do |key, statement|
   plan = db.exec_params("EXPLAIN " + statement, key == :filter ? [] : [ ids.first ]).column_values(0)
   [ key, { n: values.size, p50_ms: values[99].round(2), p95_ms: values[189].round(2), plan: plan } ]
 end
-puts JSON.pretty_generate(objects: 100_000, edges: 500_000, sessions: clients.size, cpus: Etc.nprocessors,
-  client_peak: File.readlines("/proc/self/status").grep(/^VmHWM/).first&.strip, timeouts: 0, results: metrics)
+report = { objects: 100_000, edges: 500_000, sessions: clients.size, cpus: Etc.nprocessors,
+  client_peak: File.readlines("/proc/self/status").grep(/^VmHWM/).first&.strip, timeouts: 0, results: metrics }
 clients.each(&:close)
+
+# Use the Rails request stack on the same disposable volume fixture.
+# No network transport, worker or browser time is included in these samples.
+require_relative "../config/environment"
+abort unless Rails.env.test?
+ActiveRecord::Base.establish_connection(ActiveRecord::Base.connection_db_config.configuration_hash.merge(database: target, pool: 14))
+abort unless ApplicationRecord.connection.current_database == target && Workspace.count == 1
+space = Workspace.first.id
+sessions = Array.new(10) do
+  client = ActionDispatch::Integration::Session.new(Rails.application)
+  client.host! "localhost"
+  client.get "/"
+  csrf = Nokogiri::HTML(client.response.body).at_css('meta[name="csrf-token"]')["content"]
+  client.post "/api/v1/session", params: { email: "volume@example.invalid", password: ENV.fetch("VOLUME_KEY") },
+    headers: { "X-CSRF-Token" => csrf }, as: :json
+  abort "Login failed" unless client.response.successful?
+  [ client, { "X-CSRF-Token" => client.response.parsed_body["csrf"], "X-Workspace" => space } ]
+end
+samples = sessions.each_with_index.map do |(client, headers), index|
+  Thread.new do
+    series = { profile: [], filter: [], graph: [] }
+    5.times do |n|
+      id = ids[index * 5 + n]
+      series.each_key do |operation|
+        elapsed = Benchmark.realtime do
+          case operation
+          when :profile then client.get "/api/v1/objects/#{id}", headers: headers, as: :json
+          when :graph then client.get "/api/v1/objects/#{id}/links", headers: headers, as: :json
+          when :filter then client.post "/api/v1/queries", params: { region: "West", minimum: 100 }, headers: headers, as: :json
+          end
+        end
+        raise "Request failed for #{operation} (#{client.response.status})" unless client.response.successful?
+        body = client.response.parsed_body
+        raise "Wrong profile" if operation == :profile && body.dig("object", "id") != id
+        raise "Wrong link count" if operation == :graph && body.fetch("objects").size != 5
+        raise "Wrong page size" if operation == :filter && body.fetch("rows").size != 50
+        series[operation] << elapsed * 1000
+      end
+    end
+    series
+  end
+end.map(&:value)
+report[:rails_in_process] = samples.first.keys.to_h do |key|
+  values = samples.flat_map { |series| series.fetch(key) }.sort
+  [ key, { n: values.size, p50_ms: values[24].round(2), p95_ms: values[47].round(2) } ]
+end
+report[:rails_peak] = File.readlines("/proc/self/status").grep(/^VmHWM/).first&.strip
+report[:cpu_model] = File.readlines("/proc/cpuinfo").grep(/^model name/).first&.split(":")&.last&.strip
+report[:recorded] = Time.now.utc.iso8601
+File.write("tmp/benchmark.json", JSON.pretty_generate(report) + "\n")
+File.chown(Rails.root.stat.uid, Rails.root.stat.gid, "tmp/benchmark.json") if Process.uid.zero?

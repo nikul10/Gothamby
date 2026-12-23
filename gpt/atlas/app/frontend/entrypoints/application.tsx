@@ -734,6 +734,7 @@ function Workspace({ account }: { account: Account }) {
               {path === "objects" && id && (
                 <Profile
                   key={id}
+                  contribute={canImport}
                   steward={account.role === "steward"}
                   refresh={() => refetch()}
                   id={id}
