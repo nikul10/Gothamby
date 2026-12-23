@@ -1,0 +1,13 @@
+default: &default
+  adapter: postgis
+  encoding: unicode
+  pool: 10
+  host: <%= ENV.fetch("PGHOST") %>
+  username: <%= ENV.fetch("PGUSER") %>
+  password: <%= ENV.fetch("PGPASSWORD") %>
+development:
+  <<: *default
+  database: atlas_development
+test:
+  <<: *default
+  database: atlas_test

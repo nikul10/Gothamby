@@ -1,0 +1,29 @@
+abort "Local only" unless Rails.env.development? || Rails.env.test?
+file = Rails.root.join("tmp", "demo-#{Rails.env}.json")
+roles = %w[analyst reader publisher steward auditor administrator]
+unless file.exist?
+  File.write(file, roles.index_with { SecureRandom.urlsafe_base64(18) }.to_json, mode: "wx", perm: 0600)
+end
+credentials = JSON.parse(file.read)
+ApplicationRecord.transaction do
+  { "Northstar Logistics" => %w[Showcase Sandbox], "Cedar Test" => ["Cedar"] }.each do |name, spaces|
+    tenant = Tenant.find_or_create_by!(name: name)
+    spaces.each do |space|
+      ws = Workspace.find_or_create_by!(tenant: tenant, name: space)
+      roles.each do |role|
+        user = User.find_or_create_by!(email: "#{role}@example.invalid") { |u| u.password = credentials.fetch(role) }
+        Membership.find_or_create_by!(workspace: ws, user: user) do |m|
+          m.role = role
+          m.finance = role == "analyst"
+        end
+      end
+      next if space == "Sandbox" || Entity.exists?(**ws.scope_ids)
+      if space == "Cedar"
+        Entity.create!(**ws.scope_ids, kind: "warehouse", code: "W01", name: "Cedar Depot", cartons: 5)
+      else
+        WarehouseImport.new(ws, Fixture.csv).publish
+        Fixture.link_shipment(ws)
+      end
+    end
+  end
+end

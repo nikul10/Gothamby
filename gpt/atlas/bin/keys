@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -eu
+cd "$(dirname "$0")/.."
+if [ ! -e .env ]; then
+  umask 077
+  set -C
+  for name in POSTGRES_PASSWORD ATLAS_PASSWORD SECRET_KEY_BASE; do
+    printf '%s=%s\n' "$name" "$(openssl rand -hex 64)"
+  done > .env
+fi

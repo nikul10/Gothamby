@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -eu
+cd "$(dirname "$0")/.."
+source .env
+export PGPASSWORD="$POSTGRES_PASSWORD"
+docker compose run --rm -T -e PGUSER=postgres -e PGPASSWORD web bin/rails db:seed
+echo "Private local credentials in tmp/demo-${RAILS_ENV:-development}.json. Append @example.invalid to each role."

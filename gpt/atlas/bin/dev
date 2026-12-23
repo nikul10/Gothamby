@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -eu
+cd "$(dirname "$0")/.."
+PORT=${PORT:-3000}
+while ! node -e 'require("node:net").createServer().on("error",()=>process.exit(1)).listen(+process.argv[1],"127.0.0.1",function(){this.close()})' "$PORT"; do
+  PORT=$((PORT+1))
+  if (( PORT > 65535 )); then exit 1; fi
+done
+export PORT
+echo "ATLAS on http://127.0.0.1:$PORT"
+npm run build
+trap 'kill "$builder" 2>/dev/null || true; docker compose stop web worker' EXIT
+npm run build -- --watch &
+builder=$!
+docker compose up --abort-on-container-exit web worker

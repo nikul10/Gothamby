@@ -1,0 +1,4 @@
+development:
+  adapter: solid_cable
+test:
+  adapter: test

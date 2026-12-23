@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -eu
+cd "$(dirname "$0")/.."
+node -v
+npm -v
+docker compose version
+df -h .
+test -s .env || { echo "Run bin/setup"; exit 1; }
+docker compose exec -T db psql -U postgres -d atlas_development -c "SELECT version(), postgis_version(); SELECT rolname,rolsuper,rolbypassrls FROM pg_roles WHERE rolname='atlas_app'"
+docker compose run --rm -T web bash -ec 'ruby -v; bundle check; bin/rails zeitwerk:check'
+command -v ffmpeg || echo "Optional media tools missing"

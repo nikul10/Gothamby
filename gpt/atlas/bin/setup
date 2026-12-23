@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+bin/keys
+npm ci --no-audit --no-fund
+npm run build
+mount=()
+if [ -n "${ATLAS_CA_BUNDLE:-}" ]; then
+  mount=(-v "$ATLAS_CA_BUNDLE:/etc/ssl/certs/ca-certificates.crt:ro")
+fi
+docker compose run -T --rm --no-deps "${mount[@]}" web bash -c 'bundle check || bundle install'
+bin/db

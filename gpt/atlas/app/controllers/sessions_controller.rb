@@ -1,0 +1,36 @@
+class SessionsController < ApplicationController
+  before_action :authenticate, except: :create
+  rate_limit to: 15, within: 1.minute, only: :create, with: -> { problem("Please wait before trying again", 429) }
+
+  def create
+    user = User.authenticate_by(email: params[:email].to_s.downcase.strip, password: params[:password].to_s)
+    @member = user&.memberships&.where(active: true)&.joins(:workspace)&.order(Arel.sql("workspaces.name DESC"))&.first
+    return problem("Check email and password", 401) unless @member
+    Session.where(id: session[:login]).delete_all if session[:login]
+    reset_session
+    session[:login] = Session.create!(user_id: user.id, expires_at: 8.hours.from_now).id
+    session[:workspace] = @member.workspace_id
+    show
+  end
+
+  def show
+    spaces = @member.user.memberships.where(active: true).includes(workspace: :tenant).map do |membership|
+      ws = membership.workspace
+      { id: ws.id, name: ws.name, tenant: ws.tenant.name }
+    end
+    render json: { role: @member.role, email: @member.user.email, workspace: @member.workspace_id,
+      workspaces: spaces, csrf: form_authenticity_token }
+  end
+
+  def switch
+    @member = @member.user.memberships.where(active: true).find_by!(workspace_id: params.require(:workspace))
+    session[:workspace] = @member.workspace_id
+    show
+  end
+
+  def destroy
+    @login.destroy!
+    reset_session
+    head :no_content
+  end
+end

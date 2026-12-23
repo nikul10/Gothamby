@@ -1,0 +1,40 @@
+name: atlas
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run bin/setup}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+  web: &rails
+    image: ruby:3.4.13
+    working_dir: /app
+    environment:
+      PGHOST: db
+      PGUSER: atlas_app
+      PGPASSWORD: ${ATLAS_PASSWORD:?Run bin/setup}
+      RAILS_ENV: ${RAILS_ENV:-development}
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:?Run bin/setup}
+      BUNDLE_JOBS: 4
+      BUNDLE_SSL_CA_CERT: /etc/ssl/certs/ca-certificates.crt
+    volumes:
+      - .:/app
+      - gems:/usr/local/bundle
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${PORT:-3000}:3000"
+    command: bundle exec rails server -b 0.0.0.0 -p 3000 -P /tmp/atlas.pid
+  worker:
+    <<: *rails
+    ports: []
+    command: bundle exec ruby bin/jobs
+volumes:
+  pgdata:
+  gems:

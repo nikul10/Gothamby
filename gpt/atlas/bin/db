@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+docker compose up -d --wait db
+set -a
+source .env
+set +a
+# Only this bootstrap process receives the database administrator password.
+psql_admin() { docker compose exec -T -e ATLAS_PASSWORD db psql -X -v ON_ERROR_STOP=1 -U postgres "$@"; }
+psql_admin <<'SQL'
+\getenv password ATLAS_PASSWORD
+SELECT format('CREATE ROLE atlas_app LOGIN PASSWORD %L', :'password') WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname='atlas_app') \gexec
+SELECT format('CREATE DATABASE %I', db) FROM (VALUES ('atlas_development'),('atlas_test')) d(db)
+WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname=db) \gexec
+SQL
+for mode in development test; do
+  psql_admin -d "atlas_$mode" <<'SQL'
+CREATE EXTENSION IF NOT EXISTS postgis;
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO atlas_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO atlas_app;
+SQL
+  PGPASSWORD="$POSTGRES_PASSWORD" docker compose run -T --rm --no-deps -e PGUSER=postgres -e PGPASSWORD -e RAILS_ENV="$mode" web bin/rails db:migrate
+done
+docker compose exec -T db pg_dump -U postgres --schema-only --no-owner --no-privileges atlas_development | sed -E '/^\\(un)?restrict /d; /^-- Dumped/d' > db/structure.sql
