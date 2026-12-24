@@ -21,6 +21,12 @@ class StudioController < WorkspaceController
     render json: records.filter_map { |item| present(item) }
   end
 
+  def audience
+    authorize @workspace, :publish?
+    item = Artifact.where(kind: %w[deck dossier]).heads.find(params[:id])
+    render json: Publication.audience(item)
+  end
+
   def versions
     authorize @workspace, :read?
     records = Artifact.where(kind: TYPES, stream_id: params[:id]).order(revision: :desc).limit(50)
@@ -65,7 +71,7 @@ class StudioController < WorkspaceController
 
   def revise
     authorize @workspace, :publish?
-    input = params.permit(:block_kind, :recipient, :comment, :days, :currency, :previous, :deviations, :version, :cost, :name, :assumptions, :option, :method, :rationale, :outcome,
+    input = params.permit(:layout, :block_kind, :recipient, :comment, :days, :currency, :previous, :deviations, :version, :cost, :name, :assumptions, :option, :method, :rationale, :outcome,
       :text, :region, :scene, :warehouse, :branch, :status, :minimum).to_h
     write("studio.revised") do
       item = Artifact.where(kind: TYPES).heads.find(params[:id])
@@ -112,6 +118,10 @@ class StudioController < WorkspaceController
     return if item.kind == "alert" && body["epoch"] != @member.epoch
     ids = [ body["source"], *body.fetch("positions", []).pluck("id"), *body.fetch("scenes", []).map { |s| s.dig("record", "id") } ].compact.uniq
     return if ids.any? && Entity.where(id: ids).count != ids.size
+    if item.kind == "deck" && policy(@workspace).publish?
+      notes = Publication.notes(@member, item).pluck(:body).index_by { |note| note.fetch("scene") }
+      body["notes"] = notes.slice(*body.fetch("scenes").pluck("id")).transform_values { |note| note["text"] }
+    end
     item.snapshot.merge("body" => body)
   end
 

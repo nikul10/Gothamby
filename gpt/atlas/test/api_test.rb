@@ -23,13 +23,24 @@ class ApiTest < ActionDispatch::IntegrationTest
       get "/api/v1/exports/#{draft.id}", headers: @headers
       assert_response :forbidden
       deck = service.revise(draft, "slide", "warehouse" => site.id, "text" => "<script>bad()</script> 北")
+      get "/api/v1/studio/#{deck.id}/audience", headers: @headers
+      assert_response :success
+      assert_equal({ "ready" => true, "sources" => 1, "changed" => 0 }, response.parsed_body)
+      note = service.revise(deck, "speaker_note", "scene" => deck.body.dig("scenes", 0, "id"), "text" => "Author only")
+      get "/api/v1/studio", headers: @headers
+      assert_includes response.body, "Author only"
+      assert_not_includes deck.reload.body.to_json, "Author only"
       pending = service.revise(deck, "submit", {})
       reviewer = member("publisher")
-      published = reviewer.within { Publication.new(reviewer).revise(pending, "publish", {}) }
+      published = reviewer.within do
+        assert_nil Artifact.find_by(id: note.id)
+        Publication.new(reviewer).revise(pending, "publish", {})
+      end
       get "/api/v1/exports/#{published.id}", headers: @headers
       assert_response :success
       assert_includes response.headers["Content-Disposition"], "attachment"
       doc = Nokogiri::HTML5(response.body.force_encoding("UTF-8"))
+      assert_not_includes doc.text, "Author only"
       assert_empty doc.css("script, img, iframe")
       assert_includes doc.at_css("section").text, "<script>bad()</script> 北"
       assert_includes doc.at_css("table").text, "W01"

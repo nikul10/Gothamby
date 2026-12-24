@@ -3,6 +3,17 @@ class Publication
     @member = member
   end
 
+  def self.dependencies(body)
+    [ body.fetch("snapshot"), *body.fetch("scenes").pluck("record") ].uniq { |row| row.fetch("id") }
+  end
+
+  def self.audience(item)
+    rows = dependencies(item.body)
+    current = Entity.where(id: rows.pluck("id"), finance: false).pluck(:id, :revision).to_h
+    return { ready: false } if item.finance || current.size != rows.size
+    { ready: true, sources: current.size, changed: rows.count { |row| current[row["id"]] != row["revision"] } }
+  end
+
   def capture(title, text, source, kind)
     raise WarehouseImport::Invalid, "Invalid document type" unless %w[dossier deck].include?(kind)
     snapshot = RecordView.summary(source)
@@ -60,9 +71,20 @@ class Publication
       raise WarehouseImport::Invalid, "Choose an editable deck" unless item.kind == "deck" && scenes.size < 50
       warehouse = Entity.where(kind: "warehouse").find(input["warehouse"])
       raise Pundit::NotAuthorizedError if warehouse.finance
-      scenes << { "id" => SecureRandom.uuid, "text" => content(input), "record" => RecordView.summary(warehouse),
+      layout = input["layout"].presence || "map"
+      raise WarehouseImport::Invalid, "Choose a scene layout" unless %w[map metric split].include?(layout)
+      scenes << { "layout" => layout, "id" => SecureRandom.uuid, "text" => content(input), "record" => RecordView.summary(warehouse),
         "time" => Time.current, "label_policy" => "warehouse_code", "inspection" => warehouse.inspection, "projection" => "EPSG:4326", "style" => "schematic-v1", "zoom" => 12, "bounds" => [ 71.95, 22.95, 72.25, 23.25 ] }
       body["state"] = "draft"
+    when "speaker_note"
+      scene = scenes.find { |entry| entry["id"] == input["scene"] }
+      raise WarehouseImport::Invalid, "Unknown scene" unless item.kind == "deck" && scene
+      source_ids = self.class.dependencies(body).pluck("id")
+      raise ActiveRecord::RecordNotFound unless Entity.where(id: source_ids).count == source_ids.size
+      previous = self.class.notes(@member, item).find_by("body->>'scene' = ?", scene["id"])
+      return Artifact.append!(@member, "speaker_note", "Presenter notes",
+        { stream: item.stream_id, scene: scene["id"], text: content(input) },
+        previous: previous, personal: true, finance: item.finance)
     when "move", "present"
       index = scenes.index { |scene| scene["id"] == input["scene"] }
       raise WarehouseImport::Invalid, "Unknown scene" unless index
@@ -80,6 +102,7 @@ class Publication
     when "publish"
       raise Pundit::NotAuthorizedError unless @member.role == "publisher" && item.author_id != @member.user_id
       raise WarehouseImport::Invalid, "Review required" unless body["state"] == "in_review"
+      raise Pundit::NotAuthorizedError unless self.class.audience(item)[:ready]
       body["state"] = "published"
       body["published_at"] = Time.current
     else raise WarehouseImport::Invalid, "Unknown operation"
@@ -87,6 +110,10 @@ class Publication
     ids = [ body["source"], *body.fetch("scenes").map { |scene| scene.dig("record", "id") } ].uniq
     raise ActiveRecord::RecordNotFound unless Entity.where(id: ids).count == ids.size
     Artifact.append!(@member, item.kind, item.title, body, previous: item)
+  end
+
+  def self.notes(member, item)
+    Artifact.where(kind: "speaker_note", private_to: member.user_id).where("body->>'stream' = ?", item.stream_id).heads
   end
 
   private

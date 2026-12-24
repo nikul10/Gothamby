@@ -133,6 +133,26 @@ class StudioTest < ActiveSupport::TestCase
     end
   end
 
+  test "T15 preview warns on changed snapshots and blocks a restricted scene before publishing" do
+    scenario do |analyst, row|
+      service = Publication.new(analyst)
+      deck = service.capture("Premises", "Access", row, "deck")
+      site = Entity.find_by!(code: "W02")
+      data = { "text" => "South gate", "warehouse" => site.id, "layout" => "split" }
+      assert_raises(WarehouseImport::Invalid) { service.revise(deck, "slide", data.merge("layout" => "unknown")) }
+      next_version = service.revise(deck, "slide", data)
+      pending = service.revise(next_version, "submit", {})
+      site.update!(revision: site.revision + 1)
+      assert_equal({ ready: true, sources: 2, changed: 1 }, Publication.audience(pending))
+      site.update!(finance: true)
+      assert_equal({ ready: false }, Publication.audience(pending))
+      reviewer = member("publisher")
+      reviewer.within do
+        assert_raises(Pundit::NotAuthorizedError) { Publication.new(reviewer).revise(pending, "publish", {}) }
+      end
+    end
+  end
+
   test "17 19 20 private branch conflict, anchored comments and frozen scenes" do
     scenario do |analyst, row|
       service = Publication.new(analyst)

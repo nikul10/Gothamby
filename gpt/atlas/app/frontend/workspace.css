@@ -1235,3 +1235,43 @@ dialog.record-drawer {
   text-transform: capitalize;
   margin-top: 8px;
 }
+
+dialog.briefing-stage {
+  width: min(1024px, 96vw);
+  overflow-wrap: anywhere;
+}
+.briefing-stage > .row {
+  justify-content: space-between;
+}
+.scene {
+  background: linear-gradient(115deg, #101e30, #0c2f3a);
+  border: 1px solid #376174;
+  overflow-wrap: anywhere;
+}
+.scene .scene-stat strong {
+  font-variant-numeric: tabular-nums;
+  color: #eefffc;
+}
+.scene .scene-stat p,
+.scene small {
+  color: #92dbd9;
+}
+.scene svg {
+  max-height: 36dvh;
+}
+.scene-map {
+  min-width: 0;
+}
+.scene-metric .scene-stat strong {
+  font-size: clamp(28px, 4vw, 64px);
+}
+@media (min-width: 900px) {
+  .scene-split {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: center;
+  }
+  .scene-split > small,
+  .scene-split > h2 {
+    grid-column: 1/-1;
+  }
+}

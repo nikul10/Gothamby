@@ -1,12 +1,13 @@
 import { DocumentBlock, type Block } from "./blocks";
 import { HtmlExport } from "./export";
-import { useState, type ReactNode } from "react";
+import { useState, useRef, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { type Item, type Dataset, api, number } from "./api";
 import { type ToolProps, Operation, type Entry } from "./tools";
 
 type Scene = {
+  layout?: "map" | "metric" | "split";
   bounds?: number[];
   style?: string;
   id: string;
@@ -29,6 +30,7 @@ type Option = {
   baseline: number;
 };
 type Body = {
+  notes?: Record<string, string>;
   severity?: string;
   archived_at?: string;
   blocks?: Block[];
@@ -391,6 +393,141 @@ function FrozenMap({ scene, detach }: { scene: Scene; detach: () => void }) {
   );
 }
 
+function SceneCard({ scene, detach }: { scene: Scene; detach: () => void }) {
+  return (
+    <div className={"scene scene-" + (scene.layout || "map")}>
+      <small>FROZEN · {new Date(scene.time).toLocaleString()}</small>
+      <h2>{scene.text}</h2>
+      {scene.layout !== "metric" && (
+        <div className="scene-map">
+          <FrozenMap scene={scene} key={scene.id} detach={detach} />
+        </div>
+      )}
+      <div className="scene-stat">
+        <strong>
+          {scene.record.code} · {number(scene.record.cartons)} cartons
+        </strong>
+        <p>
+          {scene.record.name} · {scene.record.point?.join(", ") || "Unplotted"}{" "}
+          · v{scene.record.revision}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function Audience({ ctx }: { ctx: Detail }) {
+  const modal = useRef<HTMLDialogElement>(null);
+  const [open, show] = useState(false);
+  const [slide, select] = useState(0);
+  const { item, account } = ctx;
+  const { scenes, snapshot, blocks } = item.body;
+  const scene = scenes[slide];
+  const check = useQuery({
+    queryKey: [
+      "audience",
+      account.workspace,
+      account.epoch,
+      item.id,
+      ctx.revision,
+    ],
+    queryFn: () =>
+      api<{ ready: boolean; sources: number; changed: number }>(
+        "studio/" + item.id + "/audience",
+      ),
+    enabled: open,
+    gcTime: 0,
+  });
+  return (
+    <>
+      <button
+        onClick={() => {
+          select(0);
+          show(true);
+          modal.current?.showModal();
+        }}
+      >
+        Preview as reader
+      </button>
+      <dialog
+        className="briefing-stage"
+        ref={modal}
+        aria-label="Workspace reader preview"
+        onClose={() => show(false)}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowRight" && slide + 1 < scenes.length)
+            select(slide + 1);
+          if (e.key === "ArrowLeft" && slide > 0) select(slide - 1);
+        }}
+      >
+        <div className="row wrap">
+          <b>WORKSPACE READER · PREVIEW</b>
+          <button onClick={() => modal.current?.close()}>Close preview</button>
+        </div>
+        {open &&
+          (check.isFetching ? (
+            <p role="status">Checking source access…</p>
+          ) : check.error ? (
+            <p role="alert">{check.error.message}</p>
+          ) : !check.data?.ready ? (
+            <p role="alert">
+              A source is unavailable to readers. Prepare a new revision with
+              shareable sources before publication.
+            </p>
+          ) : (
+            <>
+              <p>
+                {check.data.sources} shareable{" "}
+                {check.data.sources === 1 ? "source" : "sources"} · Revision{" "}
+                {item.revision}
+              </p>
+              {check.data.changed > 0 && (
+                <p className="warn">
+                  Source data has changed. This preview uses the frozen values.
+                </p>
+              )}
+              <h2>{item.title}</h2>
+              <p className="prose">{item.body.text}</p>
+              {snapshot && (
+                <p>
+                  {snapshot.code} · v{snapshot.revision} ·{" "}
+                  {number(snapshot.cartons)} cartons
+                </p>
+              )}
+              {blocks?.map((block) => (
+                <DocumentBlock
+                  key={block.id}
+                  block={block}
+                  stream={item.stream_id}
+                  editable={false}
+                  refresh={ctx.refresh}
+                />
+              ))}
+              {scene && (
+                <>
+                  <SceneCard key={scene.id} scene={scene} detach={() => {}} />
+                  <footer className="row wrap">
+                    <button disabled={!slide} onClick={() => select(slide - 1)}>
+                      Previous
+                    </button>
+                    <span aria-live="polite">
+                      Scene {slide + 1} of {scenes.length}
+                    </span>
+                    <button
+                      disabled={slide + 1 === scenes.length}
+                      onClick={() => select(slide + 1)}
+                    >
+                      Next
+                    </button>
+                  </footer>
+                </>
+              )}
+            </>
+          ))}
+      </dialog>
+    </>
+  );
+}
 function Slides(ctx: Detail) {
   const { scenes, active } = ctx.item.body;
   const [local, detach] = useState<string | undefined>(() => scenes[0]?.id);
@@ -400,23 +537,41 @@ function Slides(ctx: Detail) {
     <>
       {scene && (
         <>
-          <div className="scene">
-            <small>FROZEN · {new Date(scene.time).toLocaleString()}</small>
-            <h2>{scene.text}</h2>
-            <FrozenMap
-              scene={scene}
-              key={scene.id + resetView}
-              detach={() => detach(scene.id)}
-            />
-            <strong>
-              {scene.record.code} · {number(scene.record.cartons)} cartons
-            </strong>
-            <p>
-              {scene.record.name} ·{" "}
-              {scene.record.point?.join(", ") || "Unplotted"} · v
-              {scene.record.revision}
-            </p>
-          </div>
+          <SceneCard
+            key={scene.id + resetView}
+            scene={scene}
+            detach={() => detach(scene.id)}
+          />
+          {ctx.edit && (
+            <details key={scene.id} className="personal-note">
+              <summary>Private speaker notes</summary>
+              <small>
+                Only you can see these notes. They stay out of the briefing and
+                exports.
+              </small>
+              {ctx.item.body.notes?.[scene.id] && (
+                <p className="prose">{ctx.item.body.notes[scene.id]}</p>
+              )}
+              <Change
+                ctx={ctx}
+                op="speaker_note"
+                label="Save speaker notes"
+                fields={{ scene: scene.id }}
+              >
+                <label>
+                  Notes for this scene
+                  <textarea
+                    key={ctx.item.body.notes?.[scene.id]}
+                    name="text"
+                    rows={3}
+                    required
+                    maxLength={8000}
+                    defaultValue={ctx.item.body.notes?.[scene.id]}
+                  />
+                </label>
+              </Change>
+            </details>
+          )}
           <div className="row wrap">
             <button
               aria-pressed={!local}
@@ -457,6 +612,14 @@ function Slides(ctx: Detail) {
           <Change ctx={ctx} op="slide" label="Pin scene">
             <Reference objects={ctx.objects} name="warehouse" />
             <label>
+              Scene layout
+              <select name="layout">
+                <option value="map">Map with caption</option>
+                <option value="metric">Stock figure</option>
+                <option value="split">Map beside stock</option>
+              </select>
+            </label>
+            <label>
               Caption
               <input required name="text" />
             </label>
@@ -482,6 +645,7 @@ function Document(ctx: Detail) {
         {ctx.account.can_export && doc.state === "published" && (
           <HtmlExport workspace={ctx.account.workspace} id={item.id} />
         )}
+        {ctx.edit && <Audience ctx={ctx} />}
         <button onClick={() => window.print()}>Print view</button>
       </div>
       <p className="prose">{doc.text}</p>

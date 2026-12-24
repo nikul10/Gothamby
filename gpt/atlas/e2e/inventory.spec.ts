@@ -324,20 +324,38 @@ test("Review, annotate, split and keep document publication separate from its so
   await analyst.getByLabel("Text", { exact: true }).fill("Site access");
   await analyst.getByText("Create deck").click();
   await analyst.getByText("Add scene").click();
-  await analyst.getByLabel("Caption").fill("North ramp");
+  await analyst.getByLabel("Scene layout").selectOption("split");
+  await analyst.getByRole("textbox", { name: "Caption" }).fill("North ramp");
   await analyst.getByText("Pin scene").click();
+  await analyst.getByText("Private speaker notes").click();
+  await analyst
+    .getByLabel("Notes for this scene")
+    .fill("Private gate reminder");
+  await analyst.getByText("Save speaker notes").click();
+  await expect(analyst.locator(".personal-note p.prose")).toHaveText(
+    "Private gate reminder",
+  );
+  await analyst.getByText("Preview as reader").click();
+  const preview = analyst.getByRole("dialog", {
+    name: "Workspace reader preview",
+  });
+  await expect(preview.locator(".scene-split h2")).toHaveText("North ramp");
+  await expect(preview).not.toContainText("Private gate reminder");
+  await preview.getByText("Close preview").click();
   await expect(
     analyst.getByRole("heading", { name: "North ramp" }),
   ).toBeVisible();
   await analyst.getByText("Request review").click();
   await expect(analyst.getByText("in_review")).toBeVisible();
   await publisher.goto("/tools/deck");
+  await expect(publisher.getByText("Private gate reminder")).toHaveCount(0);
   await publisher.getByText("Approve and publish").click();
   await expect(publisher.getByText("published", { exact: true })).toBeVisible();
   const file = publisher.waitForEvent("download");
   await publisher.getByText("Download HTML").click();
   const exported = readFileSync(await (await file).path(), "utf8");
   expect(exported).toContain("North ramp");
+  expect(exported).not.toContain("Private gate reminder");
   expect(exported).not.toContain("I03");
   const viewer = await browser.newPage();
   await login(viewer, "reader");
