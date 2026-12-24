@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api, type Account } from "./api";
 
 type Schema = {
-  metadata?: Record<string, Record<string, string>>;
+  metadata?: Record<string, Record<string, string | boolean>>;
   types: Record<string, Record<string, string>>;
   links: Record<string, string[]>;
 };
@@ -274,7 +274,7 @@ export function Catalog({
                       value,
                       ...Object.values(
                         data.metadata?.["types." + type + "." + key] ?? {},
-                      ),
+                      ).map((v) => (v === true ? "retired" : v)),
                     ].join(" · ")}
                   </dd>
                 </div>
@@ -329,7 +329,7 @@ export function Catalog({
               <input name="type" required defaultValue="warehouse" />
             </label>
             <label>
-              New key
+              Field or link key
               <input name="key" required placeholder="capacity" />
             </label>
             <label>
@@ -343,6 +343,7 @@ export function Catalog({
                   "boolean",
                   "geometry",
                   "link",
+                  "retire",
                 ].map((t) => (
                   <option key={t}>{t}</option>
                 ))}
@@ -385,7 +386,7 @@ export function Catalog({
           </div>
           {change && (
             <p>
-              <strong>+ {change.addition}</strong>
+              <strong>{change.addition}</strong>
               <br />
               {change.affected} existing records affected. Existing fields are
               preserved.

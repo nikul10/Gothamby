@@ -1,6 +1,50 @@
 require_relative "test_helper"
 
 class GovernanceTest < ActiveSupport::TestCase
+  test "T03 T05 property revisions keep units, source and precision after retirement" do
+    steward = member("steward")
+    steward.within do |ws|
+      row = Entity.find_by!(code: "W01")
+      preview = Catalog.preview(type: "warehouse", key: "capacity", data_type: "decimal", unit: "kg")
+      first = Artifact.append!(steward, "schema", "Catalog", preview[:schema])
+      ws.increment!(:watermark)
+      field = CatalogField.new(steward, row)
+      assert_empty field.list.first[:history]
+      assert_raises(WarehouseImport::Invalid) { field.record!("capacity", "NaN", "Manifest") }
+      assert_raises(ActiveRecord::RecordNotFound) { field.record!("stock_cartons", "80", "Wrong field") }
+      field.record!("capacity", "9007199254740993.12345", "Initial manifest")
+      field.record!("capacity", "995.25", "Revised manifest")
+      assert_equal [ "995.25", "9007199254740993.12345" ], field.list.first[:history].map { |r| r.dig("body", "value") }
+      assert_equal "kg", field.list.first[:unit]
+      retired = Catalog.preview(type: "warehouse", key: "capacity", data_type: "retire")
+      assert_equal 1, retired[:affected]
+      Artifact.append!(steward, "schema", "Catalog", retired[:schema], previous: first)
+      current = CatalogField.new(steward, row)
+      assert current.list.first[:retired]
+      assert_equal 2, current.list.first[:history].size
+      assert_raises(WarehouseImport::Invalid) { current.record!("capacity", "997.1", "Retry") }
+      assert_raises(WarehouseImport::Invalid) { Catalog.preview(type: "warehouse", key: "stock_cartons", data_type: "retire") }
+      raise ActiveRecord::Rollback
+    end
+  end
+
+  test "T03 T19 protected custom property values are absent without Finance" do
+    steward = member("steward")
+    steward.within do
+      definition = Catalog.preview(type: "warehouse", key: "budget", data_type: "decimal", sensitivity: "finance")
+      Artifact.append!(steward, "schema", "Catalog", definition[:schema])
+      site = Entity.find_by!(code: "W01")
+      assert_empty CatalogField.new(steward, site).list
+      assert_raises(ActiveRecord::RecordNotFound) { CatalogField.new(steward, site).record!("budget", "100", "Quote") }
+      reader = member("reader")
+      reader.within do
+        assert_empty CatalogField.new(reader, site).list
+        assert_raises(Pundit::NotAuthorizedError) { CatalogField.new(reader, site).record!("budget", "100", "Quote") }
+      end
+      raise ActiveRecord::Rollback
+    end
+  end
+
   test "T03 published additions preserve past schema and reject incompatible changes" do
     steward = member("steward")
     steward.within do

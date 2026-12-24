@@ -19,6 +19,16 @@ class Catalog
     raise WarehouseImport::Invalid, "Invalid sensitivity" unless %w[workspace finance].include?(sensitivity)
     metadata = { "sensitivity" => sensitivity }
     fields = schema["types"][type] ||= {}
+    if data_type == "retire"
+      path = "types.#{type}.#{key}"
+      raise WarehouseImport::Invalid, "Only custom properties can be retired" unless fields.key?(key) && !ORIGINAL.fetch(type, {}).key?(key)
+      schema["metadata"] ||= {}
+      spec = schema["metadata"][path] ||= {}
+      raise WarehouseImport::Invalid, "Already retired" if spec["retired"]
+      spec["retired"] = true
+      affected = Artifact.where(kind: "field", title: key).where("body->>'object_type' = ?", type).heads.count
+      return { schema: schema, affected: affected, addition: "Retire #{path} · visible values and history retained, new edits blocked" }
+    end
     if data_type == "link"
       raise WarehouseImport::Invalid, "Unknown destination" unless schema["types"].key?(target)
       raise WarehouseImport::Invalid, "Link key already exists" if schema["links"].key?(key)

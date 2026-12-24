@@ -242,6 +242,20 @@ test("Review, annotate, split and keep document publication separate from its so
     ),
   );
   expect(results.map((r) => r.status()).sort()).toEqual([201, 409]);
+  await page.goto("/catalog");
+  await page.getByLabel("Field or link key").fill("capacity");
+  await page.getByLabel("Type", { exact: true }).selectOption("integer");
+  await page.getByLabel("Units for numeric fields").fill("cartons");
+  await page.getByText("Preview impact").click();
+  await expect(page.getByText(/21 existing records affected/)).toBeVisible();
+  await page.getByText("Publish revision").click();
+  await expect(page.getByText("capacity", { exact: true })).toBeVisible();
+  await page.goto("/objects/" + findId("W01"));
+  await page.getByText("Set capacity").click();
+  await page.getByLabel("Value (cartons)").fill("450");
+  await page.getByLabel("Source or correction reason").fill("Site plan");
+  await page.getByText("Save property").click();
+  await expect(page.getByText("450 cartons", { exact: true })).toBeVisible();
   await page.goto("/tools/explore");
   await expect(page.getByText("1 distinct shipments")).toBeVisible();
   const analyst = await browser.newPage();

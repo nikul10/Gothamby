@@ -522,6 +522,122 @@ export function Importer({
   );
 }
 
+type Property = {
+  key: string;
+  type: string;
+  unit?: string;
+  retired?: boolean;
+  sensitivity?: string;
+  history: {
+    revision: number;
+    created_at: string;
+    body: {
+      value: string | boolean | number | number[];
+      reason: string;
+      schema_revision: number;
+    };
+  }[];
+};
+function Properties({
+  id,
+  revision,
+  steward,
+  refresh,
+}: {
+  id: string;
+  revision: number;
+  steward: boolean;
+  refresh: () => void;
+}) {
+  const fields = useQuery({
+    queryKey: ["properties", id, revision],
+    queryFn: () => api<Property[]>("objects/" + id + "/fields"),
+  });
+  if (fields.error) return <p role="alert">{fields.error.message}</p>;
+  if (!fields.data?.length) return null;
+  return (
+    <section>
+      <h3>Catalog properties</h3>
+      {fields.data.map((field) => {
+        const current = field.history[0];
+        const value = (v: Property["history"][number]) =>
+          String(v.body.value) + (field.unit ? " " + field.unit : "");
+        return (
+          <article key={field.key} className="card pad flow">
+            <div className="row spread wrap">
+              <b>{field.key}</b>
+              <strong>{current ? value(current) : "Unknown"}</strong>
+            </div>
+            <small>
+              {field.type} · {field.sensitivity || "workspace"}{" "}
+              {field.retired && " · retired"}
+            </small>
+            {current && (
+              <details>
+                <summary>Value history · v{current.revision}</summary>
+                {field.history.map((entry) => (
+                  <p key={entry.revision}>
+                    {value(entry)} · {entry.body.reason}
+                    <br />
+                    <small>
+                      Schema v{entry.body.schema_revision} ·{" "}
+                      {new Date(entry.created_at).toLocaleString()}
+                    </small>
+                  </p>
+                ))}
+                {current.revision > 10 && (
+                  <small>Showing ten most recent versions</small>
+                )}
+              </details>
+            )}
+            {steward && !field.retired && (
+              <details>
+                <summary>Set {field.key}</summary>
+                <Operation
+                  path={"objects/" + id + "/fields"}
+                  revision={revision}
+                  refresh={refresh}
+                  submit="Save property"
+                  prepare={(f) => ({ ...f, key: field.key })}
+                >
+                  <label>
+                    Value {field.unit && "(" + field.unit + ")"}
+                    {field.type === "boolean" ? (
+                      <select name="value" required defaultValue="">
+                        <option value="" disabled>
+                          Choose
+                        </option>
+                        <option value="true">True</option>
+                        <option value="false">False</option>
+                      </select>
+                    ) : (
+                      <input
+                        type={field.type === "date" ? "date" : "text"}
+                        name="value"
+                        required
+                        maxLength={1000}
+                        placeholder={
+                          field.type === "geometry"
+                            ? "Longitude, latitude"
+                            : field.type
+                        }
+                      />
+                    )}
+                  </label>
+                  <label>
+                    Source or correction reason
+                    <input required name="reason" maxLength={300} />
+                  </label>
+                </Operation>
+              </details>
+            )}
+          </article>
+        );
+      })}
+    </section>
+  );
+}
+
 type PastCount = {
   cartons: number;
   revision: number;
@@ -811,6 +927,12 @@ export function Profile({
               ))}
             </details>
           )}
+          <Properties
+            id={id}
+            revision={data.watermark}
+            steward={steward}
+            refresh={refresh}
+          />
           <h3>Linked records</h3>
           {edges.length === 0 && <p>No linked records in this view.</p>}
           {edges.map((e) => {

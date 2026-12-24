@@ -40,6 +40,20 @@ class RecordsController < WorkspaceController
     render json: { object: RecordView.summary(record), history: history, assertions: StockEvidence.visible(record), evidence: RecordView.evidence(record) }
   end
 
+  def fields
+    authorize @workspace, :read?
+    render json: CatalogField.new(@member, Entity.find(params[:id])).list
+  end
+
+  def record_field
+    authorize @workspace, :review?
+    write("field.recorded") do
+      record = Entity.find(params[:id])
+      value = CatalogField.new(@member, record).record!(params.require(:key), params.require(:value), params.require(:reason))
+      { id: value.id }
+    end
+  end
+
   def historical_count
     authorize @workspace, :read?
     record = Entity.where(kind: "warehouse").find(params[:id])
