@@ -29,6 +29,7 @@ Use a private checkout and a dedicated machine with Docker Compose, Node 24, Ope
 
 - `bin/media` generates a ten-second silent pattern and 55 whole-second derivatives. Without FFmpeg, setup still starts the inventory app. Media verification requires these files.
 - `bin/e2e` seeds atlas_test and resets only the synthetic Northstar test Sandbox. The test worker is launched inside its temporary server container to exercise delayed delivery. Do not run two copies in the same checkout.
+- Each browser needs a separate run so each journey starts with an empty Sandbox. Chromium is the default. Once Playwright has the appropriate engines installed, use `ATLAS_BROWSER=firefox bin/e2e` and `ATLAS_BROWSER=webkit bin/e2e` in sequence. Selecting a missing engine must fail visibly.
 - `bin/benchmark` creates and populates a uniquely tagged database. It writes tmp/benchmark.json and drops the generated database after verifying the tag. Leave CPU capacity available. Fixture insertion and validation may take several minutes.
 - `bin/restore-drill` backs up atlas_test and storage/demo to a private disposable directory. Sessions, single-use codes and queue rows are excluded. Only the generated recovery database and generated temporary files are removed on success. The one-use encryption key is discarded. This drill cannot supply an operational backup. Run after the browser suite with writes paused.
 - If a check fails, preserve logs privately. Never commit tmp, log, storage, .env, demo credentials, preview codes or a database archive. A failed ownership check leaves the generated database for manual inspection. Do not drop a database on the basis of its name alone.
@@ -42,3 +43,11 @@ Open workspace access to see the worker heartbeat and failed reconciliation coun
 For a shared deployment, first provision a durable backup location and separately controlled recovery keys, document rotation and test restoring to a private destination. Keep reads disabled during policy repair. Reconcile source bytes, row counts, stock revisions, report dependencies, audit references and revocations before releasing access. Record any gap against the proposed 15-minute recovery point and four-hour recovery time. The local scripts have no production recovery keys.
 
 Schema migrations are forward changes. Preserve the previous volume and an independently verified backup before upgrading. If a migration fails, stop writers, inspect schema_migrations and repair with a reviewed forward migration. Never load the documentation dump alone as a substitute for the application grants.
+
+### Local verification and retention
+
+With the development app running on its loopback URL, run `node test/routes.mjs` from this project. Set PORT for a different local port. The script uses the local steward, loads every navigation link directly, checks the initial desktop view using axe and checks for page overflow at 360 pixels. It prints only route metadata, status, width and violation selectors. It does not cover every dialog, an assistive device or a different browser engine.
+
+A steward can open a warehouse and choose **Review retention and dependencies**. Examine linked evidence, shared batch references, archived revisions, releases and downstream attachments. The counters include only accessible records. A release counts an authorized response, including each partial clip response. It cannot establish whether a recipient saved a file.
+
+Administrators can inspect workspace totals and place a legal hold in Workspace access. The counts exclude evidence content and private labels. A review date or zero visible references never authorizes deletion. Reconcile protected dependencies and holds with their owners, account for copies and confirm backup expiry. Apply post-backup access changes and holds before reopening a restore. No automated purge is enabled.

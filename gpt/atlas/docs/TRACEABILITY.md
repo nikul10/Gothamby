@@ -6,14 +6,14 @@ The following evidence exercises the synthetic inventory suite. Paths are relati
 | --- | --- | --- |
 | 01 | T04, T11, T13 | test/api_test.rb and test/warehouse_test.rb verify replay and W08. test/import_run_test.rb checks duplicate jobs and rollback. No notification job is scheduled for unchanged input. |
 | 02 | T05–08, T12 | e2e/inventory.spec.ts checks 20 depots and 18 pins. test/analysis_test.rb verifies 2,100 cartons and the unknown date bucket. Exhaustive cross-view ID comparison remains open. |
-| 03 | T07, T12 | test/warehouse_test.rb, test/analysis_test.rb and the browser suite cover Finance edges, shipment expansion and one distinct shipment. |
+| 03 | T07, T12 | test/warehouse_test.rb, test/analysis_test.rb and the browser suite cover Finance edges, shipment expansion and one distinct shipment. A saved two-hop pattern returns three invoices for the analyst and two for the steward. A restricted intermediate removes its entire path. |
 | 04 | T10 | test/analysis_test.rb verifies 20 → 19 → 20 with W17 corrected to 177 and the note assigned to W07. The browser race submits two different command keys from the same reviewer at the same revision and expects 201 and 409. Different concurrent reviewer identities remain untested. |
 | 05 | T05 | test/warehouse_test.rb uses controlled January 2026 effective and recorded dates. test/analysis_test.rb checks the restricted count of 76, sheet value of 80 and baseline of 70. |
-| 06 | T02, T09 | test/api_test.rb and e2e/inventory.spec.ts verify the denied I03 lookup, reader graph and snapshot without PDF rights. Inventory snapshots only accept unrestricted warehouses. |
+| 06 | T02, T09 | test/api_test.rb and e2e/inventory.spec.ts verify the denied I03 lookup, reader graph and snapshot without PDF rights. An inventory review requires a second publisher. A reader cannot fetch a pending snapshot. test/report_pdf_test.rb covers repeated pages and multilingual labels. |
 | 07 | T06, T09 | The browser suite opens the same filter link as a reader and compares 21 live records with the 20-record snapshot. |
-| 08 | T02, T08, T09, T13, T18 | test/api_test.rb reuses a session after revocation against inventory, studio, annotations and media ranges. PDF checks authorization again after rendering. An integration test changes the export grant in the HTML render callback and checks that the response is denied. The test also checks stale client epochs. |
-| 09 | T04, T13, T20 | test/studio_test.rb replays three committed threshold changes twice and checks the emitted order, distinct revisions and private assignment deduplication. Browser tests stage a job with a stopped worker, retry, start the worker and check the unchanged W21 receipt. No full out-of-order event stream test. |
-| 10 | T20 | bin/restore-drill compares checksums and event references, rejects restored sessions, rebuilds each stock total from immutable counts, verifies RLS and revokes a restored reader. See docs/verification/restore.json. |
+| 08 | T02, T08, T09, T13, T18 | test/api_test.rb reuses a session after revocation against inventory, studio, annotations and media ranges. PDF checks authorization again after rendering. An integration test changes the export grant in the HTML render callback and checks that the response is denied. The test also checks stale client epochs. Browser journey 9 denies a test reader with an open inventory, verifies sign-in replaces the inventory and restores the grant. Release events cover authorized PDF, HTML and clip requests. A partial range is one release request. |
+| 09 | T04, T13, T20 | test/studio_test.rb replays three committed threshold changes twice and checks the emitted order, distinct revisions and private assignment deduplication. Browser tests stage a job with a stopped worker, retry, start the worker and check the unchanged W21 receipt. test/import_run_test.rb injects an interruption and retries after a lost acknowledgement. No full out-of-order event stream test. |
+| 10 | T20 | bin/restore-drill compares checksums and event references, rejects restored sessions, rebuilds each stock total from immutable counts and each group from the latest resolution revisions, verifies RLS and revokes a restored reader. See docs/verification/restore.json. |
 | 11 | T16 | test/studio_test.rb verifies retained rationale after changing the input revision. |
 | 12 | T17 | test/resources_test.rb and Chromium simulate a timeout with a specific warning and retained citations. |
 | 13 | T16 | test/studio_test.rb verifies two validations, denies analyst approval, excludes incompatible proposals and requires validation after a revision. |
@@ -21,14 +21,14 @@ The following evidence exercises the synthetic inventory suite. Paths are relati
 | 15 | T16 | The same test rejects an approval after the source revision changes and preserves the prior rationale. |
 | 16 | T07, T08 | app/frontend/api.test.ts delivers the older selection second and a duplicate. The table, map and month controls share the selection gate. A browser network fault injection remains open. |
 | 17 | T14 | test/studio_test.rb verifies independent block edits, conflicts on the same block, stale private merge rejection and restore into a new draft. test/api_test.rb covers duplicate commands and rejects a reused key with a different payload. |
-| 18 | T15 | A reader follows a published warehouse scene. Pan detaches the viewer. Rejoining restores the presenter view in Chromium. Finance scenes are excluded at creation. The mixed-permission presenter matrix remains open. |
+| 18 | T15 | A reader follows a published warehouse scene. Pan detaches the viewer. Rejoining restores the presenter view in Chromium. Finance scenes are excluded at creation. Private notes stay out of the reader preview, publisher session and HTML. A newly restricted source prevents approval. |
 | 19 | T14, T15 | test/studio_test.rb preserves the original comment parent after adding a slide. The author can reattach a comment to a new section, preserving its previous revision and anchor in history. No freeform region geometry editor. |
 | 20 | T15 | test/studio_test.rb verifies the pinned record and schematic style after a source change. Unknown styles show an unavailable state. External layer changes have not been exercised. |
 
 ## Related checks
 
 - test/accounts_test.rb tests single-use invitation and recovery, revoking sessions and invalidating the old password.
-- test/governance_test.rb verifies catalog addition, incompatible type refusal and denial within one workspace.
+- test/governance_test.rb verifies catalog addition, incompatible type refusal, denial within one workspace, restricted retention counts and de-duplication of downstream references.
 - test/input_file_test.rb covers spreadsheet values and formula refusal, nested JSON, GeoJSON points and preserved original bytes. test/import_run_test.rb checks stock-only replacement with a source row reference.
 - test/resources_test.rb checks selector tampering, stale citations, instruction-like source text, manifest expiry, wrong device and reconnection conflicts.
 - app/frontend/api.test.ts covers region totals, inclusive thresholds and selection order. Chromium covers keyboard focus, basic automated accessibility, narrow viewports and missing WebGL. See [screens](screens/).

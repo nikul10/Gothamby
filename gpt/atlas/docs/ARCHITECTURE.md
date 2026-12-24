@@ -34,9 +34,13 @@ The current API under /api/v1 uses an encrypted session cookie, CSRF for writes 
 | POST /objects/{id}/facts | Steward count correction with cartons, effective_on and reason |
 | GET /fixture, POST /imports/preview, POST /imports | Generated CSV, column review and atomic publish |
 | POST /collections | Save a personal live filter |
-| POST /artifacts | Freeze selected warehouse IDs and inventory revisions |
+| POST /artifacts | Submit a frozen inventory snapshot for review |
+| POST /artifacts/{id}/approve | A distinct publisher checks and releases the reviewed rows |
+| GET /studio/{id}/audience | Check reader access to every source and flag stale revisions |
+| GET /patterns, POST /patterns, POST /patterns/run | List private graph searches, save authorized criteria or follow up to three typed links |
 | GET /artifacts/{id}, /artifacts/{id}.pdf | Read a frozen inventory report or export an authorized PDF |
 | GET /audit-events | Actor, action and UTC date filters, stable pagination and a logged read |
+| GET /objects/{id}/retention | Log a steward review and count visible source references, attachments and releases |
 | GET /objects/{id}/links, POST /queries | Bounded authorized expansion and server-side grouping, spatial filtering and signed paging |
 | POST /objects/{id}/assertions | Append independent evidence with a source label |
 | GET or POST /runs, POST /runs/{id} | Submit staged imports, view recent receipts, retry or cancel |

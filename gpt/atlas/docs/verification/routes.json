@@ -1,0 +1,103 @@
+{
+  "engine": "156.0.8078.79",
+  "role": "steward",
+  "measures": [
+    {
+      "path": "/home",
+      "status": 200,
+      "width": 360,
+      "violations": []
+    },
+    {
+      "path": "/browse",
+      "status": 200,
+      "width": 360,
+      "violations": []
+    },
+    {
+      "path": "/graph",
+      "status": 200,
+      "width": 360,
+      "violations": []
+    },
+    {
+      "path": "/maps",
+      "status": 200,
+      "width": 360,
+      "violations": []
+    },
+    {
+      "path": "/explore",
+      "status": 200,
+      "width": 360,
+      "violations": []
+    },
+    {
+      "path": "/lookup",
+      "status": 200,
+      "width": 360,
+      "violations": []
+    },
+    {
+      "path": "/inbox",
+      "status": 200,
+      "width": 360,
+      "violations": []
+    },
+    {
+      "path": "/cases",
+      "status": 200,
+      "width": 360,
+      "violations": []
+    },
+    {
+      "path": "/chat",
+      "status": 200,
+      "width": 360,
+      "violations": []
+    },
+    {
+      "path": "/tools/dossier",
+      "status": 200,
+      "width": 360,
+      "violations": []
+    },
+    {
+      "path": "/slides",
+      "status": 200,
+      "width": 360,
+      "violations": []
+    },
+    {
+      "path": "/reports",
+      "status": 200,
+      "width": 360,
+      "violations": []
+    },
+    {
+      "path": "/media",
+      "status": 200,
+      "width": 360,
+      "violations": []
+    },
+    {
+      "path": "/imports",
+      "status": 200,
+      "width": 360,
+      "violations": []
+    },
+    {
+      "path": "/catalog",
+      "status": 200,
+      "width": 360,
+      "violations": []
+    },
+    {
+      "path": "/resolve",
+      "status": 200,
+      "width": 360,
+      "violations": []
+    }
+  ],
+  "failures": []
+}
