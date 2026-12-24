@@ -7,6 +7,11 @@ class GovernanceController < WorkspaceController
     end
   end
 
+  def review_retention
+    authorize @workspace, :review?
+    render json: RetentionReview.new(@member).call(params[:id])
+  end
+
   def retain
     authorize @workspace, :administer?
     write("retention.changed") do

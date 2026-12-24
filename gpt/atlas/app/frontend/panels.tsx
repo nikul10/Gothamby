@@ -742,6 +742,97 @@ function CountComparison({ id, revision }: { id: string; revision: number }) {
   );
 }
 
+function RetentionReview({ id, revision }: { id: string; revision: number }) {
+  const [open, toggle] = useState(false);
+  const { data, error, isFetching, refetch } = useQuery({
+    queryKey: ["retention", id, revision],
+    queryFn: () =>
+      api<{
+        hold: boolean;
+        eligible_after: string;
+        watermark: number;
+        counts: number;
+        links: number;
+        shares_batch: boolean;
+        dependencies: Record<string, number>;
+        releases: number;
+      }>("objects/" + id + "/retention"),
+    enabled: open,
+    refetchOnWindowFocus: false,
+  });
+  return (
+    <details onToggle={(e) => toggle(e.currentTarget.open)}>
+      <summary>Review retention and dependencies</summary>
+      {error ? (
+        <p role="alert">{error.message}</p>
+      ) : isFetching ? (
+        <p role="status">Checking sources…</p>
+      ) : (
+        data && (
+          <div className="flow">
+            <p className={data.hold ? "warn" : ""}>
+              {data.hold
+                ? "Legal hold · Preserve this record"
+                : "Review date · " +
+                  new Date(data.eligible_after).toISOString().slice(0, 10)}
+            </p>
+            <small>
+              Visible references at workspace revision {data.watermark}. Private
+              and restricted dependencies can be missing from this review.
+            </small>
+            <table>
+              <caption>Evidence and related revisions</caption>
+              <tbody>
+                <tr>
+                  <th scope="row">Stock counts</th>
+                  <td>{data.counts}</td>
+                </tr>
+                <tr>
+                  <th scope="row">Record links</th>
+                  <td>{data.links}</td>
+                </tr>
+                {Object.entries(data.dependencies).map(([kind, count]) => (
+                  <tr key={kind}>
+                    <th scope="row">{kind.replaceAll("_", " ")}</th>
+                    <td>{count}</td>
+                  </tr>
+                ))}
+                <tr>
+                  <th scope="row">Export requests released</th>
+                  <td>{data.releases}</td>
+                </tr>
+              </tbody>
+            </table>
+            {data.shares_batch && (
+              <p className="warn">
+                Other warehouses use the same source file. Preserve the shared
+                evidence.
+              </p>
+            )}
+            <strong>Before any removal</strong>
+            <ul>
+              <li>
+                Confirm holds and restricted references with the administrator.
+              </li>
+              <li>
+                Review released files and media derivatives. Downloaded copies
+                cannot be recalled.
+              </li>
+              <li>
+                Confirm backup expiry and reapply revocations after a restore.
+              </li>
+            </ul>
+            <small>This review is logged. It does not delete data.</small>
+            <button type="button" onClick={() => refetch()}>
+              Refresh review
+            </button>
+          </div>
+        )
+      )}
+    </details>
+  );
+}
+
 export function Profile({
   id,
   data,
@@ -863,6 +954,9 @@ export function Profile({
                 </label>
               </Operation>
             </details>
+          )}
+          {steward && record.kind === "warehouse" && (
+            <RetentionReview id={id} revision={data.watermark} />
           )}
           {steward && record.kind === "warehouse" && (
             <details>

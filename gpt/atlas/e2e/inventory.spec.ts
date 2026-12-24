@@ -139,6 +139,12 @@ test("01, 02, 03, 06, 07 • import, inspect, publish and compare two readers", 
   await login(steward, "steward");
   await sandbox(steward);
   await steward.getByText("Depot 01", { exact: false }).first().click();
+  await steward.getByText("Review retention and dependencies").click();
+  await expect(steward.getByText("Export requests released")).toBeVisible();
+  await expect(
+    steward.getByText(/Other warehouses use the same source/),
+  ).toBeVisible();
+  await steward.getByText("Review retention and dependencies").click();
   await steward.getByText("Correct stock count").click();
   await steward.getByLabel("Cartons", { exact: true }).fill("12");
   await steward.getByLabel("Correction reason").fill("Signed count");

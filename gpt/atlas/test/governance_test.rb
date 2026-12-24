@@ -1,6 +1,26 @@
 require_relative "test_helper"
 
 class GovernanceTest < ActiveSupport::TestCase
+  test "T19 an impact review counts visible evidence, downstream attachments and releases only once" do
+    steward = member("steward")
+    steward.within do |ws|
+      site = Entity.find_by!(code: "W01")
+      report = Artifact.append!(steward, "report", "Summary", { rows: [ RecordView.summary(site) ] })
+      Artifact.append!(steward, "message", "Private content", { attachment: report.id })
+      Artifact.append!(steward, "message", "Two paths", { attachment: report.id, source: site.id })
+      Event.create!(**ws.scope_ids, actor_id: steward.user_id, resource_id: report.id, action: "export.pdf", watermark: ws.watermark)
+      result = RetentionReview.new(steward).call(site.id)
+      assert_equal 1, result[:dependencies]["report"]
+      assert_equal 2, result[:dependencies]["message"]
+      assert_equal 1, result[:releases]
+      assert result[:shares_batch]
+      assert_not_includes result.to_json, "Private content"
+      assert_raises(Pundit::NotAuthorizedError) { RetentionReview.new(member("reader")).call(site.id) }
+      assert_equal 1, Event.where(action: "retention.reviewed", resource_id: site.id).count
+      raise ActiveRecord::Rollback
+    end
+  end
+
   test "T19 retention is an aggregate for the current administrator only" do
     query = "SELECT * FROM public.atlas_retention_preview()"
     counts = -> { ApplicationRecord.connection.select_all(query).to_a }
