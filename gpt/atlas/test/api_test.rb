@@ -39,6 +39,7 @@ class ApiTest < ActionDispatch::IntegrationTest
       get "/api/v1/exports/#{published.id}", headers: @headers
       assert_response :success
       assert_includes response.headers["Content-Disposition"], "attachment"
+      assert_equal 1, Event.where(action: "export.html", resource_id: published.id, actor_id: author.user_id).count
       doc = Nokogiri::HTML5(response.body.force_encoding("UTF-8"))
       assert_not_includes doc.text, "Author only"
       assert_empty doc.css("script, img, iframe")
@@ -105,6 +106,7 @@ class ApiTest < ActionDispatch::IntegrationTest
       assert changed
       assert_response :forbidden
       refute_includes response.body, report.title
+      assert_not Event.exists?(action: "export.html", resource_id: report.id)
       get "/api/v1/objects", headers: @headers.merge("X-Access-Epoch" => old.to_s)
       assert_response :conflict
       assert_equal (old + 1).to_s, response.headers["X-Access-Epoch"]
@@ -272,6 +274,15 @@ class ApiTest < ActionDispatch::IntegrationTest
     assert_equal 16, response.body.bytesize
     get "/api/v1/media", headers: @headers.merge("Range" => "bytes=999999999-")
     assert_equal 416, response.status
+    analyst = member
+    analyst.within do
+      input = ActionController::Parameters.new(start: 0, finish: 1, title: "Gate")
+      clip = MediaSample.segment(analyst, Entity.find_by!(code: "W01"), input)
+      get "/api/v1/media/#{clip.id}", headers: @headers.merge("Range" => "bytes=0-9")
+      assert_response :partial_content
+      assert_equal 1, Event.where(action: "export.clip", resource_id: clip.id).count
+      raise ActiveRecord::Rollback
+    end
     sign_in("reader")
     get "/api/v1/media/#{SecureRandom.uuid}", headers: @headers
     assert_response :forbidden

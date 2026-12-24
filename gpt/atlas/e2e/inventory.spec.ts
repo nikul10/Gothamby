@@ -1,6 +1,11 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page, type BrowserContext } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
+
+// Reuse a real reader session for the final revocation scenario. Session
+// cookies stay in this worker's memory and are never written to the project.
+let sandboxReader:
+  Awaited<ReturnType<BrowserContext["storageState"]>> | undefined;
 
 async function login(page: Page, role: string) {
   await page.goto("/");
@@ -413,6 +418,7 @@ test("Review, annotate, split and keep document publication separate from its so
   await expect(
     viewer.getByRole("heading", { name: "North ramp" }),
   ).toBeVisible();
+  sandboxReader = await viewer.context().storageState();
   await viewer.close();
   await publisher.close();
   await analyst.goto("/tools/case");
@@ -523,8 +529,9 @@ test("T04 T20 resume a queued import after a stopped worker", async ({
   await expect(page.getByText("2,312", { exact: true })).toBeVisible();
 });
 
-test("T19 administrator sees operational status and no inventory", async ({
+test("T19 administrator sees service health and revokes a reader with an open inventory", async ({
   page,
+  browser,
 }) => {
   await page.goto("/");
   await page.getByLabel("Email address").fill("administrator@example.invalid");
@@ -535,4 +542,44 @@ test("T19 administrator sees operational status and no inventory", async ({
   await expect(page.getByText("Retention preview")).toBeVisible();
   await expect(page.getByText("Service health")).toBeVisible();
   await expect(page.getByText("Warehouse inventory")).toHaveCount(0);
+  // This grant change is confined to the separate test Sandbox.
+  if (!process.env.ATLAS_TEST_CONTAINER) return;
+  const reader = await browser.newPage({ storageState: sandboxReader });
+  if (!sandboxReader) {
+    await login(reader, "reader");
+    await sandbox(reader);
+  }
+  await reader.goto("/browse");
+  await expect(
+    reader.getByText("Depot 01", { exact: false }).first(),
+  ).toBeVisible();
+  await page
+    .getByLabel("Workspace", { exact: true })
+    .selectOption({ label: "Sandbox" });
+  await expect(
+    page.getByLabel("Workspace", { exact: true }).locator("option:checked"),
+  ).toHaveText("Sandbox");
+  const member = page
+    .locator("form")
+    .filter({ hasText: "reader@example.invalid" });
+  const denied = member.getByLabel("Deny access");
+  await expect(denied).not.toBeChecked();
+  page.on("dialog", (dialog) => dialog.accept());
+  const apply = async (deny: boolean) => {
+    await denied.setChecked(deny);
+    await member.getByText("Apply changes").click();
+    await expect(
+      member.getByText(deny ? /reader · Blocked/ : /reader · Active/),
+    ).toBeVisible();
+  };
+  try {
+    await apply(true);
+    await expect(reader.getByLabel("Email address")).toBeVisible({
+      timeout: 20000,
+    });
+    await expect(reader.getByText("Depot 01", { exact: false })).toHaveCount(0);
+  } finally {
+    await apply(false);
+    await reader.close();
+  }
 });

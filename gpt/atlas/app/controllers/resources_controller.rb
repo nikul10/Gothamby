@@ -27,7 +27,8 @@ class ResourcesController < WorkspaceController
     authorize @workspace, :read?
     if params[:id]
       authorize @workspace, :export?
-      file = MediaSample.derivative(Artifact.where(kind: "clip").find(params[:id]))
+      clip = Artifact.where(kind: "clip").find(params[:id])
+      file = MediaSample.derivative(clip)
     else
       file = MediaSample.original
     end
@@ -44,7 +45,13 @@ class ResourcesController < WorkspaceController
       span = spans.first
       response.set_header("Content-Range", "bytes #{span.begin}-#{span.end}/#{size}")
     end
-    send_data file.binread(span&.size || size, span&.begin || 0), filename: file.basename.to_s,
+    bytes = file.binread(span&.size || size, span&.begin || 0)
+    if clip
+      # The actor, evidence and derivative may expire while reading the file.
+      record_release!("clip", clip)
+      MediaSample.derivative(Artifact.where(kind: "clip").find(clip.id))
+    end
+    send_data bytes, filename: file.basename.to_s,
       type: "video/mp4", disposition: params[:id] ? "attachment" : "inline", status: range ? 206 : 200
   end
 end

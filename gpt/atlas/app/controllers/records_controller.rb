@@ -230,6 +230,7 @@ class RecordsController < WorkspaceController
       authorize @workspace, :export?
       pdf = ReportPdf.render(record)
       authorize_after_render!(ids)
+      record_release!("pdf", record)
       send_data pdf, filename: "atlas-#{record.id}.pdf", type: "application/pdf"
     else
       render json: record.slice(:id, :title, :created_at, :watermark, :body).merge(
@@ -251,6 +252,7 @@ class RecordsController < WorkspaceController
       locals: { artifact: artifact, rows: rows, scenes: scenes })
     authorize_after_render!(ids)
     raise Pundit::NotAuthorizedError unless Artifact.where(stream_id: artifact.stream_id).heads.exists?(id: artifact.id)
+    record_release!("html", artifact)
     send_data html, filename: "atlas-#{artifact.id}.html", type: "text/html; charset=utf-8", disposition: "attachment"
   end
 
@@ -268,7 +270,11 @@ class RecordsController < WorkspaceController
       scope = scope.where("(created_at,id) < (?,?)", anchor.created_at, anchor.id)
     end
     page = scope.limit(51).to_a
-    rows = page.first(50).map { |e| e.slice(:id, :action, :watermark, :created_at).merge(actor: e.actor_id.first(8)) }
+    rows = page.first(50).map do |e|
+      row = e.slice(:id, :action, :watermark, :created_at).merge(actor: e.actor_id.first(8))
+      row[:release] = e.resource_id&.first(8) if e.action.start_with?("export.")
+      row
+    end
     Event.create!(**@workspace.scope_ids, actor_id: @member.user_id, action: "audit.viewed", watermark: @workspace.watermark)
     render json: { rows: rows, more: page.size > 50 }
   rescue ArgumentError, TypeError

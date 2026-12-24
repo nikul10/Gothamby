@@ -22,6 +22,7 @@ type Grant = {
   self: boolean;
 };
 type Audit = {
+  release?: string;
   actor: string;
   id: string;
   action: string;
@@ -111,7 +112,15 @@ function AuditHistory({ account }: { account: Account }) {
                     <td>
                       <code>{e.actor}</code>
                     </td>
-                    <td>{e.action}</td>
+                    <td>
+                      {e.action}
+                      {e.release && (
+                        <span>
+                          {" "}
+                          · <code>{e.release}</code>
+                        </span>
+                      )}
+                    </td>
                     <td>{new Date(e.created_at).toISOString()}</td>
                   </tr>
                 ))}

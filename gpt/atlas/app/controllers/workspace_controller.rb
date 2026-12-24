@@ -18,6 +18,13 @@ class WorkspaceController < ApplicationController
     end
   end
 
+  def record_release!(format, artifact)
+    raise Pundit::NotAuthorizedError unless Session.where(id: @login.id, expires_at: Time.current..).exists? &&
+      WorkspacePolicy.new(@member.reload, @workspace).export?
+    Event.create!(**@workspace.scope_ids, actor_id: @member.user_id, action: "export.#{format}",
+      resource_id: artifact.id, watermark: @workspace.watermark)
+  end
+
   def write(action)
     key = request.headers["Idempotency-Key"]
     return problem("Missing command key", 428) unless key&.match?(/\A[\w-]{1,100}\z/)
