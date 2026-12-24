@@ -30,7 +30,9 @@ services:
         condition: service_healthy
     ports:
       - "127.0.0.1:${PORT:-3000}:3000"
-    command: bundle exec rails server -b 0.0.0.0 -p 3000 -P /tmp/atlas.pid
+    tmpfs:
+      - /run/atlas
+    command: bundle exec rails server -b 0.0.0.0 -p 3000 -P /run/atlas/server.pid
   worker:
     <<: *rails
     ports: []

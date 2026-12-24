@@ -128,6 +128,11 @@ test("01, 02, 03, 06, 07 • import, inspect, publish and compare two readers", 
   await expect(steward.getByText("Count history (2)")).toBeVisible();
   await steward.getByText("Count history (2)").click();
   await expect(steward.getByText(/12 cartons · Signed count/)).toBeVisible();
+  await steward.getByText("Compare historical counts").click();
+  await steward.getByRole("button", { name: "Compare counts" }).click();
+  await expect(
+    steward.getByText("Change from later evidence · 0 cartons"),
+  ).toBeVisible();
   await steward.goto(report);
   await expect(steward.getByRole("dialog")).toContainText(
     "20 warehouses · 2,100 cartons",

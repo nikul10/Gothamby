@@ -40,6 +40,29 @@ class ApiTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "T05 scenario 05 compare stock using the effective and recorded dates through the API" do
+    sign_in("steward")
+    steward = member("steward")
+    steward.within do |ws|
+      row = travel_to(Time.utc(2026, 1, 5)) do
+        Entity.create!(**ws.scope_ids, code: "LATE", name: "Historical", kind: "warehouse", cartons: 10)
+      end
+      travel_to(Time.utc(2026, 1, 9)) do
+        row.correct!(cartons: 12, actor: steward.user, effective_on: "2026-01-05", reason: "Late count")
+      end
+      path = "/api/v1/objects/#{row.id}/count"
+      get path, params: { effective: "2026-01-05", known: "2026-01-06" }, headers: @headers
+      assert_response :success
+      assert_equal 10, response.parsed_body.dig("then", "cartons")
+      assert_equal 12, response.parsed_body.dig("now", "cartons")
+      get path, params: { effective: "2026-01-03", known: "2026-01-04" }, headers: @headers
+      assert_nil response.parsed_body.fetch("then")
+      get path, params: { effective: "2026-01-05", known: "2026-01-04" }, headers: @headers
+      assert_response :unprocessable_entity
+      raise ActiveRecord::Rollback
+    end
+  end
+
   test "T02 T09 scenario 08 export permission removed while rendering blocks the response" do
     sign_in("analyst")
     author = member

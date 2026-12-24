@@ -40,6 +40,23 @@ class RecordsController < WorkspaceController
     render json: { object: RecordView.summary(record), history: history, assertions: StockEvidence.visible(record), evidence: RecordView.evidence(record) }
   end
 
+  def historical_count
+    authorize @workspace, :read?
+    record = Entity.where(kind: "warehouse").find(params[:id])
+    effective, known = %i[effective known].map do |key|
+      input = params.require(key)
+      raise ArgumentError unless input.is_a?(String) && input.match?(/\A\d{4}-\d{2}-\d{2}\z/)
+      Date.iso8601(input)
+    end
+    raise ArgumentError if effective > known || known > Time.now.utc.to_date
+    cutoff = Time.utc(known.year, known.month, known.day).end_of_day
+    render json: { effective: effective, known: known,
+      then: record.stock_counts.at(effective: effective, known: cutoff)&.slice(:cartons, :revision, :effective_on, :created_at, :reason),
+      now: record.stock_counts.at(effective: effective, known: Time.current)&.slice(:cartons, :revision, :effective_on, :created_at, :reason) }
+  rescue ArgumentError
+    problem("Use valid dates with the effective date on or before the knowledge date, through today", 422)
+  end
+
   def assertion
     authorize @workspace, :import?
     write("assertion.recorded") do

@@ -522,6 +522,110 @@ export function Importer({
   );
 }
 
+type PastCount = {
+  cartons: number;
+  revision: number;
+  effective_on: string;
+  created_at: string;
+  reason: string;
+} | null;
+
+function CountComparison({ id, revision }: { id: string; revision: number }) {
+  const today = new Date().toISOString().slice(0, 10);
+  const [dates, compare] = useState<{ effective: string; known: string }>();
+  const result = useQuery({
+    queryKey: ["counts", id, dates, revision],
+    enabled: !!dates,
+    queryFn: () =>
+      api<{ then: PastCount; now: PastCount }>(
+        "objects/" + id + "/count?" + new URLSearchParams(dates),
+      ),
+  });
+  return (
+    <details>
+      <summary>Compare historical counts</summary>
+      <p>
+        Choose the stock date and a cutoff for the records available at that
+        time. Dates use UTC.
+      </p>
+      <form
+        className="row wrap"
+        onChange={() => compare(undefined)}
+        onSubmit={(e) => {
+          e.preventDefault();
+          const form = new FormData(e.currentTarget);
+          compare({
+            effective: String(form.get("effective")),
+            known: String(form.get("known")),
+          });
+        }}
+      >
+        <label>
+          Stock date
+          <input
+            type="date"
+            required
+            name="effective"
+            max={today}
+            defaultValue={today}
+          />
+        </label>
+        <label>
+          Known through
+          <input
+            type="date"
+            required
+            name="known"
+            max={today}
+            defaultValue={today}
+          />
+        </label>
+        <button disabled={result.isFetching}>Compare counts</button>
+      </form>
+      {result.error && <p role="alert">{result.error.message}</p>}
+      {dates && result.data && (
+        <section aria-live="polite">
+          <h3>Stock on {dates.effective}</h3>
+          <div className="workgrid">
+            {(["then", "now"] as const).map((key) => {
+              const count = result.data[key];
+              return (
+                <article className="card pad" key={key}>
+                  <small>
+                    {key === "then"
+                      ? "Known through " + dates.known
+                      : "Reconstructed today"}
+                  </small>
+                  {count ? (
+                    <>
+                      <h3>{number(count.cartons)} cartons</h3>
+                      <p>{count.reason}</p>
+                      <small>
+                        v{count.revision} · Effective {count.effective_on} ·
+                        Recorded{" "}
+                        {new Date(count.created_at).toISOString().slice(0, 10)}
+                      </small>
+                    </>
+                  ) : (
+                    <p>No recorded count</p>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+          {result.data.then && result.data.now && (
+            <p>
+              Change from later evidence ·{" "}
+              {number(result.data.now.cartons - result.data.then.cartons)}{" "}
+              cartons
+            </p>
+          )}
+        </section>
+      )}
+    </details>
+  );
+}
+
 export function Profile({
   id,
   data,
@@ -688,6 +792,9 @@ export function Profile({
                 {failure && <p role="alert">{failure}</p>}
               </form>
             </details>
+          )}
+          {record.kind === "warehouse" && (
+            <CountComparison id={id} revision={data.watermark} />
           )}
           {profile.history.length > 0 && (
             <details>
