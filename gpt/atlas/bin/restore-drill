@@ -67,6 +67,42 @@ BEGIN
              WHERE (s.cartons,s.revision) IS DISTINCT FROM (e.cartons,e.revision))
     THEN RAISE EXCEPTION 'Failed stock reconstruction'; END IF;
 END $check$;
+-- Exercise a positive group and any restored split histories. Use the
+-- disposable Showcase only and discard the synthetic group after comparison.
+BEGIN;
+WITH fixture AS (
+ SELECT a.tenant_id, a.workspace_id, a.id AS leader, b.id AS follower, m.user_id
+ FROM entities a JOIN entities b ON b.workspace_id=a.workspace_id
+ JOIN workspaces w ON w.id=a.workspace_id
+ JOIN memberships m ON m.workspace_id=w.id AND m.role='steward'
+ WHERE w.name='Showcase' AND a.code='W07' AND b.code='W17'
+ AND a.group_primary_id IS NULL AND b.group_primary_id IS NULL
+ LIMIT 1
+), inserted AS (
+ INSERT INTO artifacts (tenant_id,workspace_id,kind,title,author_id,body,watermark,created_at,updated_at)
+ SELECT tenant_id,workspace_id,'resolution','Approved',user_id,
+ jsonb_build_object('primary',leader,'secondary',follower),0,now(),now() FROM fixture
+ RETURNING body
+)
+UPDATE entities SET group_primary_id=(body->>'primary')::uuid
+ FROM inserted WHERE id=(body->>'secondary')::uuid;
+CREATE TEMP TABLE expected_groups AS SELECT id,group_primary_id FROM entities;
+UPDATE entities SET group_primary_id=NULL WHERE group_primary_id IS NOT NULL;
+WITH latest AS (
+  SELECT DISTINCT ON (workspace_id,stream_id) workspace_id,tenant_id,title,body
+  FROM artifacts WHERE kind='resolution' ORDER BY workspace_id,stream_id,revision DESC
+)
+UPDATE entities e SET group_primary_id=(r.body->>'primary')::uuid
+ FROM latest r WHERE r.title='Approved' AND e.workspace_id=r.workspace_id
+ AND e.tenant_id=r.tenant_id AND e.id=(r.body->>'secondary')::uuid;
+DO $check$
+BEGIN
+  IF NOT EXISTS(SELECT FROM expected_groups WHERE group_primary_id IS NOT NULL)
+     OR EXISTS(SELECT FROM expected_groups g LEFT JOIN entities e USING(id)
+               WHERE g.group_primary_id IS DISTINCT FROM e.group_primary_id)
+    THEN RAISE EXCEPTION 'Failed group reconstruction'; END IF;
+END $check$;
+ROLLBACK;
 REINDEX TABLE entities;
 REINDEX TABLE links;
 DO $check$
@@ -99,4 +135,4 @@ SQL
 if [[ "$work" =~ ^tmp/drill\.[a-zA-Z0-9]{8}$ ]]; then
   find "$work" -depth -delete
 fi
-printf '{"status":"verified","elapsed_seconds":%d,"lost_fixture_rows":0,"stock_reconstructed":true,"completed":"%s"}\n' "$((SECONDS-started))" "$(date -u +%FT%TZ)" | tee tmp/restore.json
+printf '{"status":"verified","elapsed_seconds":%d,"lost_fixture_rows":0,"stock_reconstructed":true,"groups_reconstructed":true,"completed":"%s"}\n' "$((SECONDS-started))" "$(date -u +%FT%TZ)" | tee tmp/restore.json

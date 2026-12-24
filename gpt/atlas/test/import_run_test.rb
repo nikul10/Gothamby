@@ -35,6 +35,39 @@ class ImportRunTest < ActiveSupport::TestCase
     end
   end
 
+  test "T20 a failure before commit rolls back and lost acknowledgement replays the same receipt" do
+    analyst = member
+    analyst.within do |ws|
+      run = ImportRun.stage!(analyst, { "csv" => Fixture.csv(86..87) })
+      interrupt = lambda do |*args|
+        raise IOError, "worker interrupted" if args.last[:sql].include?('INSERT INTO "events"')
+      end
+      assert_raises(IOError) do
+        ActiveSupport::Notifications.subscribed(interrupt, "sql.active_record") do
+          ImportJob.perform_now(analyst.id, run.id)
+        end
+      end
+      assert_equal "queued", run.reload.status
+      assert_not_empty run.payload
+      assert_equal 0, Entity.where(code: %w[W86 W87]).count
+      assert_equal 0, Event.where(command: "run:#{run.id}").count
+
+      # Simulate loss of the worker reply after the handler has returned.
+      assert_raises(IOError) do
+        ImportJob.perform_now(analyst.id, run.id)
+        raise IOError, "acknowledgement lost"
+      end
+      receipt = run.reload.receipt
+      assert_equal 2, receipt["added"]
+      assert_no_difference [ "Batch.count", "StockCount.count", "Event.count", "Entity.count" ] do
+        ImportJob.perform_now(analyst.id, run.id)
+      end
+      assert_equal receipt, run.reload.receipt
+      assert_equal 1, Event.where(command: "run:#{run.id}").count
+      raise ActiveRecord::Rollback
+    end
+  end
+
   test "T04 01 and 09 delayed and repeated jobs publish once and invalid batches roll back" do
     analyst = member
     analyst.within do |ws|
