@@ -17,13 +17,15 @@ erDiagram
   Workspace ||--o{ Event : logs
 ```
 
-The current API under /api/v1 uses an encrypted session cookie, CSRF for writes and X-Workspace for scoped requests. Data commands also require Idempotency-Key and a quoted If-Match workspace revision. Writes lock the workspace, check the revision, persist business data and append a scoped event in one transaction. Solid Queue uses the primary database. Data changes enqueue reconciliation within the same transaction. Watch baselines track the current revision and can coalesce intermediate changes. The fixed logistics model and versioned catalog coexist.
+The current API under /api/v1 uses an encrypted session cookie, CSRF for writes and X-Workspace for scoped requests. Data commands also require Idempotency-Key and a quoted If-Match workspace revision, except independent dossier block edits which compare the quoted block version. Writes lock the workspace, check the revision, persist business data and append a scoped event in one transaction. Solid Queue uses the primary database. Data changes enqueue reconciliation within the same transaction. Watch baselines track the current revision and can coalesce intermediate changes. The fixed logistics model and versioned catalog coexist.
 
 | Method and path | Use |
 | --- | --- |
 | POST or DELETE /session, GET /me | Start, end or inspect an authenticated session |
 | POST /workspace-switches | Pick an active membership |
 | GET /briefing | Workspace metrics, exceptional records and authorized review actions |
+| GET or POST /objects/{id}/fields | Read the latest ten values per visible custom property or append a steward-sourced revision |
+| POST /studio/{stream}/blocks/{block_id} | Update a draft block with its quoted version token as If-Match. Repeating the same command returns its previous result |
 | GET /objects/{id}/count | Compare the count at a UTC cutoff with the current reconstruction for the same effective date |
 | GET or POST /mappings, POST /imports/validate | Private versioned column assignments and full preflight without mutation |
 | GET /exports/{id} | Download a current, permitted frozen report or reviewed publication in standalone HTML |

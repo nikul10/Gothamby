@@ -14,3 +14,9 @@ Sandbox persists across restarts. The browser tests use an independent test data
 7. In the Sandbox, open Resolve as steward to review the W07 and W17 candidates. Choose approve and give a reason. The main inventory now has one fewer record. Add a combined note. Split the group and assign the note to W07. Both source records return.
 8. As analyst, choose Source lookup, search W01 and simulate a timeout. The local count and its citation stay available. Build the in-memory manifest and check reconnection. Discard it when done.
 9. Create a dossier or a slide deck as analyst, cite a warehouse and request review. Use a separate publisher session to approve it. Download the reviewed HTML from the publisher session. A reader can follow the presenter or pan the captured map locally. Choose Follow presenter again to recenter. Start with Sandbox to keep the Showcase baseline intact.
+
+## Extended workflows
+
+- As steward in Sandbox, choose **Catalog**. Keep the warehouse type, use an unused key such as `capacity`, select integer and enter cartons as the unit. Preview the impact and publish. In Inventory, open W01, choose **Set capacity** and record a value with its source. A second entry retains the earlier value under **Value history**. To stop future changes, preview and publish the retire operation for the same key.
+- As analyst, open **Documents** and create a dossier. Under **Add document block**, insert a heading and a paragraph. Edit the heading and wait for **Block saved**. An independent edit to the paragraph is preserved. Conflicting changes to one block show the saved version alongside the unsent draft.
+- In **Inbox**, create a high priority stock watch. A later stock change can trigger entry, update or exit. Assign an unread alert to a permitted workspace colleague. The receiving job checks both memberships and their grant versions. It excludes the original private watch title.

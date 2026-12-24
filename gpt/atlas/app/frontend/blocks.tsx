@@ -100,6 +100,7 @@ export function DocumentBlock({
           <label>
             Your text
             <textarea
+              aria-label="Your text"
               rows={4}
               maxLength={8000}
               readOnly={busy || !editable}

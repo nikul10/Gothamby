@@ -20,7 +20,7 @@ The following evidence exercises the synthetic inventory suite. Paths are relati
 | 14 | T16 | The same test checks archived status with a review due, later completion and reopening. |
 | 15 | T16 | The same test rejects an approval after the source revision changes and preserves the prior rationale. |
 | 16 | T07, T08 | app/frontend/api.test.ts delivers the older selection second and a duplicate. The table, map and month controls share the selection gate. A browser network fault injection remains open. |
-| 17 | T14 | test/studio_test.rb verifies stale merge rejection, retained private text and restoring an older revision into a new draft. |
+| 17 | T14 | test/studio_test.rb verifies independent block edits, conflicts on the same block, stale private merge rejection and restore into a new draft. test/api_test.rb covers duplicate commands and rejects a reused key with a different payload. |
 | 18 | T15 | A reader follows a published warehouse scene. Pan detaches the viewer. Rejoining restores the presenter view in Chromium. Finance scenes are excluded at creation. The mixed-permission presenter matrix remains open. |
 | 19 | T14, T15 | test/studio_test.rb preserves the original comment parent after adding a slide. The author can reattach a comment to a new section, preserving its previous revision and anchor in history. No freeform region geometry editor. |
 | 20 | T15 | test/studio_test.rb verifies the pinned record and schematic style after a source change. Unknown styles show an unavailable state. External layer changes have not been exercised. |
