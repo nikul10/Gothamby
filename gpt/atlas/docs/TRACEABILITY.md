@@ -11,18 +11,18 @@ The following evidence exercises the synthetic inventory suite. Paths are relati
 | 05 | T05 | test/warehouse_test.rb uses controlled January 2026 effective and recorded dates. test/analysis_test.rb checks the restricted count of 76, sheet value of 80 and baseline of 70. |
 | 06 | T02, T09 | test/api_test.rb and e2e/inventory.spec.ts verify the denied I03 lookup, reader graph and snapshot without PDF rights. Inventory snapshots only accept unrestricted warehouses. |
 | 07 | T06, T09 | The browser suite opens the same filter link as a reader and compares 21 live records with the 20-record snapshot. |
-| 08 | T02, T08, T09, T13, T18 | test/api_test.rb reuses a session after revocation against inventory, studio, annotations and media ranges. PDF checks authorization again after rendering. No precisely timed long export interruption test. |
-| 09 | T04, T13, T20 | test/studio_test.rb repeats reconciliation against current state. Browser tests stage a job with a stopped worker, retry, start the worker and check the unchanged W21 receipt. No full out-of-order event stream test. |
-| 10 | T20 | bin/restore-drill compares checksums and event references, rejects restored sessions, verifies RLS and revokes a restored reader. See docs/verification/restore.json. |
+| 08 | T02, T08, T09, T13, T18 | test/api_test.rb reuses a session after revocation against inventory, studio, annotations and media ranges. PDF checks authorization again after rendering. An integration test changes the export grant in the HTML render callback and checks that the response is denied. The test also checks stale client epochs. |
+| 09 | T04, T13, T20 | test/studio_test.rb replays three committed threshold changes twice and checks the emitted order, distinct revisions and private assignment deduplication. Browser tests stage a job with a stopped worker, retry, start the worker and check the unchanged W21 receipt. No full out-of-order event stream test. |
+| 10 | T20 | bin/restore-drill compares checksums and event references, rejects restored sessions, rebuilds each stock total from immutable counts, verifies RLS and revokes a restored reader. See docs/verification/restore.json. |
 | 11 | T16 | test/studio_test.rb verifies retained rationale after changing the input revision. |
 | 12 | T17 | test/resources_test.rb and Chromium simulate a timeout with a specific warning and retained citations. |
-| 13 | T16 | test/studio_test.rb verifies two validations, denies analyst approval and records the publisher choice. |
+| 13 | T16 | test/studio_test.rb verifies two validations, denies analyst approval, excludes incompatible proposals and requires validation after a revision. |
 | 14 | T16 | The same test checks archived status with a review due, later completion and reopening. |
 | 15 | T16 | The same test rejects an approval after the source revision changes and preserves the prior rationale. |
 | 16 | T07, T08 | app/frontend/api.test.ts delivers the older selection second and a duplicate. The table, map and month controls share the selection gate. A browser network fault injection remains open. |
 | 17 | T14 | test/studio_test.rb verifies stale merge rejection, retained private text and restoring an older revision into a new draft. |
-| 18 | T15 | A reader follows a published warehouse scene. Pan is component-local. Finance scenes are excluded at creation. The mixed-permission presenter matrix remains open. |
-| 19 | T14, T15 | test/studio_test.rb preserves the original comment parent after adding a slide. The UI marks older revisions for manual reattachment. No freeform region geometry editor. |
+| 18 | T15 | A reader follows a published warehouse scene. Pan detaches the viewer. Rejoining restores the presenter view in Chromium. Finance scenes are excluded at creation. The mixed-permission presenter matrix remains open. |
+| 19 | T14, T15 | test/studio_test.rb preserves the original comment parent after adding a slide. The author can reattach a comment to a new section, preserving its previous revision and anchor in history. No freeform region geometry editor. |
 | 20 | T15 | test/studio_test.rb verifies the pinned record and schematic style after a source change. Unknown styles show an unavailable state. External layer changes have not been exercised. |
 
 ## Related checks

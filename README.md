@@ -2,7 +2,7 @@
 
 A local logistics workspace built with Ruby on Rails 8.1, React, TypeScript, PostgreSQL 17 and PostGIS. Explore inventory, source evidence, graph and map views, duplicate review, alerts, discussions, presentations and supply decisions. See the [24-ticket ledger](gpt/atlas/docs/BUILD_STATUS.md) for verified behavior and remaining work. Use fictional data only.
 
-![ATLAS inventory screen with synthetic warehouse records](gpt/atlas/docs/screens/inventory.png)
+![ATLAS command center with synthetic logistics data](gpt/atlas/docs/screens/command-center.png)
 
 ## Run the pilot
 
@@ -17,6 +17,8 @@ bin/dev
 
 Open the printed loopback URL. Sign in as `analyst@example.invalid`. The local file `tmp/demo-development.json` maps each demo role to its password. Keep this file private. Use Ctrl+C to stop the web server and worker. Run `docker compose stop` to stop the database as well.
 
+Open **Command center** for the network, stock chart and review queue. Select W01, follow S01 in the inspector and open the record to inspect its evidence. The sun and moon control switches themes. Press Ctrl+K or Cmd+K to find a record.
+
 Start with [the walkthrough](gpt/atlas/docs/WALKTHROUGH.md). For support see [setup and testing](gpt/atlas/docs/RUNBOOK.md), [verification status](gpt/atlas/docs/BUILD_STATUS.md) and [data architecture](gpt/atlas/docs/ARCHITECTURE.md).
 
-[Inventory map](gpt/atlas/docs/screens/map.png) · [Reader view](gpt/atlas/docs/screens/reader.png) · [Narrow screen](gpt/atlas/docs/screens/narrow.png) · [Empty sandbox](gpt/atlas/docs/screens/empty.png)
+[Mobile dashboard](gpt/atlas/docs/screens/mobile-command.png) · [Inventory](gpt/atlas/docs/screens/inventory.png) · [Graph](gpt/atlas/docs/screens/graph.png) · [Inventory map](gpt/atlas/docs/screens/map.png) · [Reader view](gpt/atlas/docs/screens/reader.png) · [Narrow screen](gpt/atlas/docs/screens/narrow.png) · [Empty sandbox](gpt/atlas/docs/screens/empty.png)

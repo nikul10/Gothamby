@@ -1,6 +1,6 @@
 # ATLAS pilot
 
-The Rails shell serves Vite assets. React Router navigates between inventory, graph, map and reports. TanStack Query keeps one authorized dataset per active workspace in memory. Account changes reload the page. The server checks session, membership and workspace on each request. Membership#within binds transaction-local PostgreSQL settings and runs the operation without query caching.
+The Rails shell serves Vite assets. React Router opens the command center, inventory, graph, map and report views. TanStack Query keeps one authorized dataset per active workspace in memory. Account changes reload the page. The server checks session, membership and workspace on each request. Membership#within binds transaction-local PostgreSQL settings and runs the operation without query caching.
 
 ```mermaid
 erDiagram
@@ -23,13 +23,18 @@ The current API under /api/v1 uses an encrypted session cookie, CSRF for writes 
 | --- | --- |
 | POST or DELETE /session, GET /me | Start, end or inspect an authenticated session |
 | POST /workspace-switches | Pick an active membership |
+| GET /briefing | Workspace metrics, exceptional records and authorized review actions |
+| GET /objects/{id}/count | Compare the count at a UTC cutoff with the current reconstruction for the same effective date |
+| GET or POST /mappings, POST /imports/validate | Private versioned column assignments and full preflight without mutation |
+| GET /exports/{id} | Download a current, permitted frozen report or reviewed publication in standalone HTML |
+| GET /assignees | Eligible workspace colleagues with pseudonymous labels |
 | GET /catalog, /objects, /objects/{id} | Types, scoped inventory and profile with source evidence |
 | POST /objects/{id}/facts | Steward count correction with cartons, effective_on and reason |
 | GET /fixture, POST /imports/preview, POST /imports | Generated CSV, column review and atomic publish |
 | POST /collections | Save a personal live filter |
 | POST /artifacts | Freeze selected warehouse IDs and inventory revisions |
 | GET /artifacts/{id}, /artifacts/{id}.pdf | Read a frozen inventory report or export an authorized PDF |
-| GET /audit-events | Auditor event metadata |
+| GET /audit-events | Actor, action and UTC date filters, stable pagination and a logged read |
 | GET /objects/{id}/links, POST /queries | Bounded authorized expansion and server-side grouping, spatial filtering and signed paging |
 | POST /objects/{id}/assertions | Append independent evidence with a source label |
 | GET or POST /runs, POST /runs/{id} | Submit staged imports, view recent receipts, retry or cancel |
