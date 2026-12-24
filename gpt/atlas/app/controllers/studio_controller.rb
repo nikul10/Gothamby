@@ -50,9 +50,22 @@ class StudioController < WorkspaceController
     end
   end
 
+  def block
+    authorize @workspace, :publish?
+    write("dossier.block_edited") do
+      item = Artifact.where(kind: "dossier", stream_id: params[:stream]).heads.take!
+      changed = Publication.new(@member).revise(item, "edit_block", {
+        "block_id" => params[:block_id], "expected" => request.headers.fetch("If-Match")[1..-2], "text" => params.require(:text)
+      })
+      { id: changed.id }
+    end
+  rescue ActiveRecord::StaleObjectError
+    problem("This block changed. Compare the current text with your draft.", 409)
+  end
+
   def revise
     authorize @workspace, :publish?
-    input = params.permit(:recipient, :comment, :days, :currency, :previous, :deviations, :version, :cost, :name, :assumptions, :option, :method, :rationale, :outcome,
+    input = params.permit(:block_kind, :recipient, :comment, :days, :currency, :previous, :deviations, :version, :cost, :name, :assumptions, :option, :method, :rationale, :outcome,
       :text, :region, :scene, :warehouse, :branch, :status, :minimum).to_h
     write("studio.revised") do
       item = Artifact.where(kind: TYPES).heads.find(params[:id])

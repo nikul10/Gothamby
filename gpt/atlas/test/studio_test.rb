@@ -113,6 +113,26 @@ class StudioTest < ActiveSupport::TestCase
     end
   end
 
+  test "T14 17 independent edits compose and stale writes preserve both committed blocks" do
+    scenario do |analyst, row|
+      service = Publication.new(analyst)
+      doc = service.capture("Closure", "Summary", row, "dossier")
+      %w[heading list].each do |kind|
+        doc = service.revise(doc, "add_block", "block_kind" => kind, "text" => "First draft")
+      end
+      a, b = doc.body["blocks"].map { |v| { "block_id" => v["id"], "expected" => v["version"] } }
+      current = service.revise(doc, "edit_block", a.merge("text" => "Updated heading"))
+      current = service.revise(current, "edit_block", b.merge("text" => "Updated list"))
+      assert_equal [ "Updated heading", "Updated list" ], current.body["blocks"].pluck("text")
+      assert_raises(ActiveRecord::StaleObjectError) { service.revise(current, "edit_block", a.merge("text" => "Conflicting")) }
+      restored = service.revise(current, "restore", "version" => doc.id)
+      assert_raises(ActiveRecord::StaleObjectError) { service.revise(restored, "edit_block", b.merge("text" => "Old tab")) }
+      pending = service.revise(restored, "submit", {})
+      assert_raises(WarehouseImport::Invalid) { service.revise(pending, "edit_block", a) }
+      assert_equal "Updated heading", current.reload.body["blocks"].first["text"]
+    end
+  end
+
   test "17 19 20 private branch conflict, anchored comments and frozen scenes" do
     scenario do |analyst, row|
       service = Publication.new(analyst)

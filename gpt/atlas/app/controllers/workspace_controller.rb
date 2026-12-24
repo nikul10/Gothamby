@@ -31,7 +31,14 @@ class WorkspaceController < ApplicationController
       return render json: { id: previous.resource_id, replay: true }
     end
     return problem("Missing revision", 428) unless request.headers["If-Match"]
-    return problem("Data changed. Reload and review.", 409) unless request.headers["If-Match"] == %("#{@workspace.watermark}")
+    # An independent block edit compares its own opaque version against the
+    # current draft under this same workspace lock. Other commands are global.
+    expected = request.headers["If-Match"]
+    if action == "dossier.block_edited"
+      return problem("Missing block version", 428) unless expected.match?(/\A"[0-9a-f-]{36}"\z/)
+    elsif expected != %("#{@workspace.watermark}")
+      return problem("Data changed. Reload and review.", 409)
+    end
     result = yield
     changed = result.delete(:changed)
     # A new HTTP command can refer to a batch that was already published.

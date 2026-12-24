@@ -94,6 +94,33 @@ class ApiTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "T14 scenario 17 block compare and swap, command replay and conflict" do
+    sign_in("analyst")
+    author = member
+    author.within do
+      service = Publication.new(author)
+      doc = service.capture("Review", "Baseline", Entity.find_by!(code: "W01"), "dossier")
+      initial = service.revise(doc, "add_block", "block_kind" => "heading", "text" => "Original")
+      part = initial.body["blocks"].first
+      path = "/api/v1/studio/#{doc.stream_id}/blocks/#{part['id']}"
+      headers = @headers.merge("Idempotency-Key" => SecureRandom.uuid, "If-Match" => part["version"].to_json)
+      post path, headers: headers, params: { text: "Revision A" }, as: :json
+      assert_response :created
+      id = response.parsed_body["id"]
+      post path, headers: headers, params: { text: "Revision A" }, as: :json
+      assert_response :ok
+      assert response.parsed_body["replay"]
+      assert_equal id, response.parsed_body["id"]
+      post path, headers: headers, params: { text: "Unexpected change" }, as: :json
+      assert_response :conflict
+      post path, headers: headers.merge("Idempotency-Key" => SecureRandom.uuid), params: { text: "Revision B" }, as: :json
+      assert_response :conflict
+      assert_equal "Revision A", Artifact.find(id).body.dig("blocks", 0, "text")
+      assert_equal 3, Artifact.where(stream_id: doc.stream_id).count
+      raise ActiveRecord::Rollback
+    end
+  end
+
   test "T19 audit reads are logged, paged and filtered without exposing command payloads" do
     sign_in("auditor")
     auditor = member("auditor")

@@ -1,3 +1,4 @@
+import { DocumentBlock, type Block } from "./blocks";
 import { HtmlExport } from "./export";
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -30,6 +31,7 @@ type Option = {
 type Body = {
   severity?: string;
   archived_at?: string;
+  blocks?: Block[];
   attachment?: string;
   source?: string;
   source_revision?: number;
@@ -483,6 +485,35 @@ function Document(ctx: Detail) {
         <button onClick={() => window.print()}>Print view</button>
       </div>
       <p className="prose">{doc.text}</p>
+      {doc.blocks?.map((block) => (
+        <DocumentBlock
+          key={block.id}
+          block={block}
+          stream={item.stream_id}
+          editable={ctx.edit && doc.state === "draft"}
+          refresh={ctx.refresh}
+        />
+      ))}
+      {ctx.edit && item.kind === "dossier" && doc.state === "draft" && (
+        <details>
+          <summary>Add document block</summary>
+          <Change ctx={ctx} op="add_block" label="Insert block">
+            <label>
+              Block style
+              <select name="block_kind">
+                {["paragraph", "heading", "list", "citation"].map((k) => (
+                  <option key={k}>{k}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Block content
+              <textarea name="text" required maxLength={8000} rows={4} />
+            </label>
+            <small>For lists, enter one item per line.</small>
+          </Change>
+        </details>
+      )}
       {item.kind === "deck" && <Slides {...ctx} />}
       {ctx.edit && (
         <>
@@ -767,7 +798,8 @@ export function Studio({ kind, ...props }: ToolProps & { kind: string }) {
   const { account, revision } = props;
   const [filter, setFilter] = useState("");
   const { data, error, refetch } = useQuery({
-    queryKey: ["studio", account.workspace, revision],
+    queryKey: ["studio", account.workspace, account.epoch, revision],
+    placeholderData: (previous) => previous,
     queryFn: () => api<RecordEntry[]>("studio"),
     refetchInterval: 4000,
   });

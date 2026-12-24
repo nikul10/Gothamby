@@ -24,6 +24,17 @@
 </header>
 <main>
   <% if artifact.body["text"] %><p><%= artifact.body["text"] %></p><% end %>
+  <% artifact.body.fetch("blocks", []).each do |block| %>
+    <% if block["kind"] == "heading" %>
+      <h2><%= block["text"] %></h2>
+    <% elsif block["kind"] == "list" %>
+      <ul><% block["text"].lines.each do |line| %><li><%= line %></li><% end %></ul>
+    <% elsif block["kind"] == "citation" %>
+      <p><cite><%= block["text"] %></cite></p>
+    <% else %>
+      <p><%= block["text"] %></p>
+    <% end %>
+  <% end %>
   <table>
     <caption>Frozen inventory · <%= rows.size %> sites · <%= rows.sum { |row| row["cartons"] } %> cartons</caption>
     <thead><tr><th scope="col">Site</th><th scope="col">Region</th><th scope="col">Cartons</th><th scope="col">Source and revision</th></tr></thead>

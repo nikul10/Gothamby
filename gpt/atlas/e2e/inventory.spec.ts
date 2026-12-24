@@ -244,7 +244,9 @@ test("Review, annotate, split and keep document publication separate from its so
   expect(results.map((r) => r.status()).sort()).toEqual([201, 409]);
   await page.goto("/catalog");
   await page.getByLabel("Field or link key").fill("capacity");
-  await page.getByLabel("Type", { exact: true }).selectOption("integer");
+  await page
+    .getByLabel("Property type", { exact: true })
+    .selectOption("integer");
   await page.getByLabel("Units for numeric fields").fill("cartons");
   await page.getByText("Preview impact").click();
   await expect(page.getByText(/21 existing records affected/)).toBeVisible();
@@ -267,6 +269,20 @@ test("Review, annotate, split and keep document publication separate from its so
     .getByLabel("Text", { exact: true })
     .fill("Inspect stock count.");
   await analyst.getByText("Create dossier").click();
+  await analyst.getByText("Add document block").click();
+  await analyst.getByLabel("Block style").selectOption("heading");
+  await analyst.getByLabel("Block content").fill("Access plan");
+  await analyst.getByText("Insert block").click();
+  await analyst.getByText("Edit heading", { exact: true }).click();
+  await analyst
+    .getByLabel("Your text", { exact: true })
+    .fill("Revised access plan");
+  await expect(analyst.getByText("Block saved")).toBeVisible({
+    timeout: 12000,
+  });
+  await expect(
+    analyst.getByRole("heading", { name: "Revised access plan" }),
+  ).toBeVisible();
   await analyst.getByText("Request review").click();
   await expect(analyst.getByText("in_review")).toBeVisible();
   const publisher = await browser.newPage();

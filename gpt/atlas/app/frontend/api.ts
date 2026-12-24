@@ -87,8 +87,9 @@ export function identify(account: Account) {
 export async function api<T>(
   path: string,
   body?: unknown,
-  revision?: number,
+  revision?: number | string,
   method = body ? "POST" : "GET",
+  commandKey = crypto.randomUUID(),
 ): Promise<T> {
   const response = await fetch("/api/v1/" + path, {
     method,
@@ -102,7 +103,7 @@ export async function api<T>(
           .content,
       "X-Workspace": user?.workspace || "",
       ...(user ? { "X-Access-Epoch": String(user.epoch) } : {}),
-      "Idempotency-Key": crypto.randomUUID(),
+      "Idempotency-Key": commandKey,
       ...(revision === undefined ? {} : { "If-Match": '"' + revision + '"' }),
     },
   });

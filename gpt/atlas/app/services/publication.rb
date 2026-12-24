@@ -16,9 +16,23 @@ class Publication
     body = item.body.deep_dup
     scenes = body.fetch("scenes")
     case action
+    when "add_block", "edit_block"
+      raise WarehouseImport::Invalid, "Edit an unpublished dossier draft" unless item.kind == "dossier" && body["state"] == "draft"
+      blocks = body["blocks"] ||= []
+      if action == "add_block"
+        kind = input["block_kind"]
+        raise WarehouseImport::Invalid, "Unsupported block or block limit reached" unless %w[heading paragraph list citation].include?(kind) && blocks.size < 50
+        block = { "id" => SecureRandom.uuid, "kind" => kind }
+        blocks << block
+      else
+        block = blocks.find { |entry| entry["id"] == input["block_id"] }
+        raise ActiveRecord::StaleObjectError.new(item, "edit") unless block && input["expected"] == block.fetch("version")
+      end
+      block.merge!("version" => SecureRandom.uuid, "text" => content(input), "author" => @member.user_id, "edited_at" => Time.current)
     when "restore"
       version = Artifact.where(kind: item.kind, stream_id: item.stream_id).find(input["version"])
-      body = version.body.except("published_at").merge("state" => "draft", "restored_from" => version.id)
+      body = version.body.deep_dup.except("published_at").merge("state" => "draft", "restored_from" => version.id)
+      body.fetch("blocks", []).each { |entry| entry["version"] = SecureRandom.uuid }
     when "edit"
       body["text"] = content(input)
       body["state"] = "draft"

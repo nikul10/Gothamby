@@ -334,7 +334,7 @@ export function Catalog({
             </label>
             <label>
               Type
-              <select name="data_type">
+              <select name="data_type" aria-label="Property type">
                 {[
                   "text",
                   "integer",
