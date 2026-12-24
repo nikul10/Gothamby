@@ -263,6 +263,33 @@ test("Review, annotate, split and keep document publication separate from its so
   const analyst = await browser.newPage();
   await login(analyst, "analyst");
   await sandbox(analyst);
+  for (const actor of [page, analyst]) {
+    await actor.goto("/tools/explore");
+    await actor.getByText("Relationship patterns", { exact: true }).click();
+    await actor.getByLabel("Starting code").fill("W01");
+    await actor
+      .getByLabel("Link 1", { exact: true })
+      .selectOption("out/dispatched");
+    await actor.getByText("Add link", { exact: true }).click();
+    await actor
+      .getByLabel("Link 2", { exact: true })
+      .selectOption("out/billed");
+    await actor.getByText("Run pattern").click();
+    const count = actor === analyst ? 3 : 2;
+    await expect(
+      actor.getByText("2 · billed · invoice · " + count + " distinct"),
+    ).toBeVisible();
+  }
+  await expect(page.getByText(/I03/)).toHaveCount(0);
+  await analyst.getByLabel("Pattern name").fill("Warehouse billing");
+  await analyst.getByText("Save private pattern").click();
+  await expect(analyst.getByText("Private pattern saved")).toBeVisible();
+  await analyst.reload();
+  await analyst.getByText("Relationship patterns", { exact: true }).click();
+  await analyst.getByRole("button", { name: "Warehouse billing" }).click();
+  await expect(
+    analyst.getByText("2 · billed · invoice · 3 distinct"),
+  ).toBeVisible();
   await analyst.goto("/tools/dossier");
   await analyst.getByLabel("Title", { exact: true }).fill("Logistics note");
   await analyst

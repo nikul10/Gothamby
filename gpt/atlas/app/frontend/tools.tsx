@@ -1,3 +1,4 @@
+import { Patterns } from "./patterns";
 import { Media, Research } from "./resources";
 import { Studio, sections } from "./studio";
 import { useState, type ReactNode } from "react";
@@ -255,7 +256,8 @@ function Resolve(props: ToolProps) {
     </>
   );
 }
-function Explorer({ revision }: ToolProps) {
+function Explorer(props: ToolProps) {
+  const { revision } = props;
   const [steps, setSteps] = useState<Record<string, string>[]>([{}]);
   const input = steps[steps.length - 1];
   function drill(label: string) {
@@ -276,6 +278,7 @@ function Explorer({ revision }: ToolProps) {
   return (
     <>
       <h1>Explore inventory</h1>
+      <Patterns {...props} />
       <p>
         Each step refines a live query. Median and total stock are measured in
         cartons.

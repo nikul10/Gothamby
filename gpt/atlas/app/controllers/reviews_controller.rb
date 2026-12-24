@@ -1,4 +1,30 @@
 class ReviewsController < WorkspaceController
+  def patterns
+    authorize @workspace, :read?
+    options = GraphPattern.options(@member)
+    keys = options.pluck(:key)
+    patterns = Artifact.where(kind: "pattern", private_to: @member.user_id).order(created_at: :desc).limit(50)
+    visible = patterns.filter_map do |entry|
+      next unless (entry.body.fetch("steps") - keys).empty?
+      next if entry.body["root"] && !Entity.exists?(id: entry.body["root"])
+      entry.slice(:id, :title, :body)
+    end
+    render json: { options: options, patterns: visible }
+  end
+
+  def run_pattern
+    authorize @workspace, :read?
+    render json: GraphPattern.new(@member, params.require(:steps), params[:code]).run
+  end
+
+  def save_pattern
+    authorize @workspace, :publish?
+    write("pattern.saved") do
+      item = GraphPattern.new(@member, params.require(:steps), params[:code]).save!(params.require(:title))
+      { id: item.id }
+    end
+  end
+
   def explore
     authorize @workspace, :read?
     ApplicationRecord.connection.execute("SET LOCAL statement_timeout = '5s'")

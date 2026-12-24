@@ -56,6 +56,33 @@ class AnalysisTest < ActiveSupport::TestCase
     end
   end
 
+  test "T07 T12 pattern traversal checks every link, direction and intermediate, and saves only the query" do
+    analyst = member
+    steps = %w[out/dispatched out/billed]
+    analyst.within do
+      query = GraphPattern.new(analyst, steps, "W01")
+      assert_equal [ 1, 3 ], query.run[:stages].pluck(:count)
+      saved = query.save!("Freight")
+      assert_equal steps, saved.body["steps"]
+      assert_not_includes saved.body.to_json, "I03"
+      assert_equal [ 1, 1 ], GraphPattern.new(analyst, %w[in/billed in/dispatched], nil).run[:stages].pluck(:count)
+      assert_raises(WarehouseImport::Invalid) { GraphPattern.new(analyst, %w[out/billed out/dispatched], nil) }
+      reader = member("reader")
+      reader.within do
+        assert_nil Artifact.find_by(id: saved.id)
+        result = GraphPattern.new(reader, steps, "W01").run
+        assert_equal [ 1, 2 ], result[:stages].pluck(:count)
+        assert_not_includes result.to_json, "I03"
+        assert_equal [ 0, 0 ], GraphPattern.new(reader, %w[in/billed in/dispatched], "I03").run[:stages].pluck(:count)
+      end
+      analyst.within do
+        Entity.find_by!(code: "S01").update!(finance: true)
+        reader.within { assert_equal [ 0, 0 ], GraphPattern.new(reader, steps, "W01").run[:stages].pluck(:count) }
+      end
+      raise ActiveRecord::Rollback
+    end
+  end
+
   test "T06 T07 paging is bound to the sort and graph pages exclude Finance" do
     reader = member("reader")
     reader.within do
