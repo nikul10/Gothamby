@@ -44,7 +44,15 @@ class ApiTest < ActionDispatch::IntegrationTest
       assert_empty doc.css("script, img, iframe")
       assert_includes doc.at_css("section").text, "<script>bad()</script> 北"
       assert_includes doc.at_css("table").text, "W01"
+      author.within do
+        Artifact.append!(author, "message", "Dispatch", { text: "Check the gate", source: site.id, attachment: published.id })
+      end
+      get "/api/v1/studio", headers: @headers
+      assert_includes response.body, "Check the gate"
+      assert_equal "Depot", response.parsed_body.find { |entry| entry["kind"] == "message" }.dig("body", "preview", "summary")
       author.within { service.revise(published, "edit", "text" => "another draft") }
+      get "/api/v1/studio", headers: @headers
+      assert_not_includes response.body, "Check the gate"
       get "/api/v1/exports/#{published.id}", headers: @headers
       assert_response :not_found
       raise ActiveRecord::Rollback

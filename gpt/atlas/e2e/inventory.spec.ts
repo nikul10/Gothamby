@@ -272,7 +272,7 @@ test("Review, annotate, split and keep document publication separate from its so
   await page.getByText("Save property").click();
   await expect(page.getByText("450 cartons", { exact: true })).toBeVisible();
   await page.goto("/tools/explore");
-  await expect(page.getByText("1 distinct shipments")).toBeVisible();
+  await expect(page.getByText("1 distinct shipment")).toBeVisible();
   const analyst = await browser.newPage();
   await login(analyst, "analyst");
   await sandbox(analyst);
@@ -290,7 +290,10 @@ test("Review, annotate, split and keep document publication separate from its so
     await actor.getByText("Run pattern").click();
     const count = actor === analyst ? 3 : 2;
     await expect(
-      actor.getByText("2 · billed · invoice · " + count + " distinct"),
+      actor
+        .locator(".pattern-step")
+        .filter({ hasText: "billed → invoice" })
+        .getByText(count + " distinct"),
     ).toBeVisible();
   }
   await expect(page.getByText(/I03/)).toHaveCount(0);
@@ -301,7 +304,10 @@ test("Review, annotate, split and keep document publication separate from its so
   await analyst.getByText("Relationship patterns", { exact: true }).click();
   await analyst.getByRole("button", { name: "Warehouse billing" }).click();
   await expect(
-    analyst.getByText("2 · billed · invoice · 3 distinct"),
+    analyst
+      .locator(".pattern-step")
+      .filter({ hasText: "billed → invoice" })
+      .getByText("3 distinct"),
   ).toBeVisible();
   await analyst.goto("/tools/dossier");
   await analyst.getByLabel("Title", { exact: true }).fill("Logistics note");
@@ -331,6 +337,18 @@ test("Review, annotate, split and keep document publication separate from its so
   await publisher.goto("/tools/dossier");
   await publisher.getByText("Approve and publish").click();
   await expect(publisher.getByText("published", { exact: true })).toBeVisible();
+  await analyst.goto("/tools/message");
+  await analyst.getByLabel("Attach publication").selectOption({ index: 1 });
+  await analyst
+    .getByLabel("Text", { exact: true })
+    .fill("Review the loading plan");
+  await analyst.getByText("Send to channel").click();
+  await analyst.getByText("Attachment · Logistics note").click();
+  await expect(analyst.getByText("Inspect stock count.")).toBeVisible();
+  await analyst.getByRole("link", { name: "Open attachment" }).click();
+  await expect(
+    analyst.getByRole("heading", { name: "Revised access plan" }),
+  ).toBeVisible();
   // 18 and 20 · a restricted viewer explicitly opts into a pinned scene.
   await analyst.goto("/tools/deck");
   await analyst.getByLabel("Title", { exact: true }).fill("Dispatch briefing");

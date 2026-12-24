@@ -366,7 +366,8 @@ function Explorer(props: ToolProps) {
         {data && (
           <>
             <h3>
-              {data.shipments} distinct shipments ·{" "}
+              {data.shipments} distinct{" "}
+              {data.shipments === 1 ? "shipment" : "shipments"} ·{" "}
               {number(data.buckets.reduce((a, b) => a + b.sum, 0))} cartons
             </h3>
             <div className="explore-bars">
@@ -465,17 +466,6 @@ export function Tools({ tool, ...props }: ToolProps & { tool?: string }) {
   const active = tool && links[tool] ? tool : "explore";
   return (
     <>
-      <nav className="suite">
-        {Object.entries(links).map(([key, label]) => (
-          <Link
-            key={key}
-            className={active === key ? "chosen" : ""}
-            to={"/tools/" + key}
-          >
-            {label}
-          </Link>
-        ))}
-      </nav>
       {active === "media" ? (
         <Media {...props} />
       ) : active === "lookup" ? (

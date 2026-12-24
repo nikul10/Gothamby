@@ -43,11 +43,14 @@ class StudioController < WorkspaceController
       when "watch" then WatchDelivery.new(@member).save(title: title, minimum: params[:minimum], status: "enabled", priority: params[:priority])
       when "message", "annotation"
         record = Entity.find(params.require(:source))
-        attachment = Artifact.where(kind: "report", finance: false).find(params[:attachment]) if kind == "message" && params[:attachment].present?
+        if kind == "message" && params[:attachment].present?
+          attachment = attachment_preview(params[:attachment])
+          raise ActiveRecord::RecordNotFound unless attachment
+        end
         channel = params[:channel].presence || "Workspace"
         raise WarehouseImport::Invalid, "Unknown channel" unless %w[Workspace Dispatch Stock].include?(channel)
         Artifact.append!(@member, kind, kind == "message" ? channel : record.code,
-          { attachment: attachment&.id, text: text, source: record.id, source_revision: record.revision, point: record.location && [ record.location.x, record.location.y ] },
+          { attachment: attachment&.fetch(:id), text: text, source: record.id, source_revision: record.revision, point: record.location && [ record.location.x, record.location.y ] },
           finance: record.finance)
       when "dossier", "deck" then Publication.new(@member).capture(title, text, warehouse, kind)
       else raise WarehouseImport::Invalid, "Unknown artifact type"
@@ -105,10 +108,8 @@ class StudioController < WorkspaceController
   def present(item)
     body = item.body.except("baseline")
     if body["attachment"]
-      report = Artifact.where(kind: "report").find_by(id: body["attachment"])
-      return unless report
-      rows = report.body.fetch("rows").pluck("id")
-      return unless Entity.where(id: rows).count == rows.size
+      body["preview"] = attachment_preview(body["attachment"])
+      return unless body["preview"]
     end
     return if %w[deck dossier].include?(item.kind) && @member.role == "reader" && body["state"] != "published"
     if item.kind == "comment" && @member.role == "reader"
@@ -123,6 +124,22 @@ class StudioController < WorkspaceController
       body["notes"] = notes.slice(*body.fetch("scenes").pluck("id")).transform_values { |note| note["text"] }
     end
     item.snapshot.merge("body" => body)
+  end
+
+  # Resolve the exact approved revision again for every reader, including
+  # history. A new draft or a restricted source withdraws the old preview.
+  def attachment_preview(id)
+    item = Artifact.where(kind: %w[report deck dossier], finance: false).heads.find_by(id: id)
+    return unless item
+    if item.kind == "report"
+      rows = item.body.fetch("rows")
+      return unless Entity.where(id: rows.pluck("id"), finance: false).count == rows.size
+      summary = "#{rows.size} warehouses · #{rows.sum { |row| row.fetch("cartons") }} cartons"
+    else
+      return unless item.body["state"] == "published" && Publication.audience(item)[:ready]
+      summary = item.body.fetch("text").truncate(180)
+    end
+    { id: item.id, kind: item.kind, title: item.title, revision: item.revision, summary: summary }
   end
 
   def text = params.require(:text).to_s.strip.first(8000)

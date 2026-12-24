@@ -62,7 +62,10 @@ export function Patterns({ account, revision, refresh }: ToolProps) {
     }
   }
   return (
-    <details className="card pad" onToggle={(e) => show(e.currentTarget.open)}>
+    <details
+      className="card pad pattern"
+      onToggle={(e) => show(e.currentTarget.open)}
+    >
       <summary>Relationship patterns</summary>
       <p>
         Follow up to three links in either direction. Each step counts distinct
@@ -171,28 +174,39 @@ export function Patterns({ account, revision, refresh }: ToolProps) {
               the first 500.
             </p>
           )}
-          {result.data.stages.map(({ step, rows, count, partial }, i) => (
-            <div key={i}>
-              <h3>
-                {i + 1} · {step.link} · {step.to} · {count}
-                {partial ? "+" : ""} distinct
-              </h3>
-              <div className="row wrap">
-                {rows.map((row) => (
-                  <Link
-                    key={row.id}
-                    className="code"
-                    state={{ from: "/explore" }}
-                    to={"/objects/" + row.id}
-                  >
-                    {row.code} · {row.name}
-                  </Link>
-                ))}
-              </div>
-            </div>
-          ))}
+          <div className="pattern-path">
+            {result.data.stages.map(({ step, rows, count, partial }, i) => (
+              <section className="pattern-step" key={i}>
+                <div className="pattern-head">
+                  <span className="step-number">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <h3>
+                    {step.link} {step.direction === "out" ? "→" : "←"} {step.to}
+                  </h3>
+                  <span className="step-count">
+                    {count}
+                    {partial ? "+" : ""} distinct
+                  </span>
+                </div>
+                <div className="pattern-links">
+                  {rows.map((row) => (
+                    <Link
+                      key={row.id}
+                      state={{ from: "/explore" }}
+                      to={"/objects/" + row.id}
+                    >
+                      <span className="code">{row.code}</span>
+                      <span>{row.name}</span>
+                      <ArrowRight size={14} aria-hidden="true" />
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
           {["analyst", "publisher"].includes(account.role) && (
-            <div className="row wrap">
+            <div className="row wrap pattern-save">
               <label>
                 Pattern name
                 <input

@@ -1,6 +1,6 @@
 import { DocumentBlock, type Block } from "./blocks";
 import { HtmlExport } from "./export";
-import { useState, useRef, type ReactNode } from "react";
+import { useState, useRef, useEffect, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { type Item, type Dataset, api, number } from "./api";
@@ -35,6 +35,7 @@ type Body = {
   archived_at?: string;
   blocks?: Block[];
   attachment?: string;
+  preview?: { kind: string; title: string; revision: number; summary: string };
   source?: string;
   source_revision?: number;
   text?: string;
@@ -860,8 +861,17 @@ function AssignAlert({ ctx }: { ctx: Detail }) {
 function Card(ctx: Detail) {
   const { item, objects } = ctx;
   const source = objects.find((o) => o.id === item.body.source);
+  const target = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (location.hash === "#publication-" + item.id) target.current?.focus();
+  }, [item.id]);
   return (
-    <article className="card pad flow">
+    <article
+      className="card pad flow"
+      id={"publication-" + item.id}
+      ref={target}
+      tabIndex={-1}
+    >
       <h2>{item.title}</h2>
       <small>
         {new Date(item.created_at).toLocaleString()} ·{" "}
@@ -933,10 +943,26 @@ function Card(ctx: Detail) {
       ) : item.kind === "message" ? (
         <>
           <p className="prose">{item.body.text}</p>
-          {item.body.attachment && (
-            <Link to={"/documents/" + item.body.attachment}>
-              Open attached snapshot
-            </Link>
+          {item.body.preview && (
+            <details className="card pad">
+              <summary>Attachment · {item.body.preview.title}</summary>
+              <small>
+                {item.body.preview.kind} · v{item.body.preview.revision}
+              </small>
+              <p className="prose">{item.body.preview.summary}</p>
+              <Link
+                to={
+                  item.body.preview.kind === "report"
+                    ? "/documents/" + item.body.attachment
+                    : "/tools/" +
+                      item.body.preview.kind +
+                      "#publication-" +
+                      item.body.attachment
+                }
+              >
+                Open attachment
+              </Link>
+            </details>
           )}
           {item.author_id === ctx.account.user_id && (
             <details>
@@ -1086,9 +1112,20 @@ export function Studio({ kind, ...props }: ToolProps & { kind: string }) {
                     </select>
                   </label>
                   <label>
-                    Attach frozen report
-                    <select name="attachment">
+                    Attach publication
+                    <select name="attachment" aria-label="Attach publication">
                       <option value="">No attachment</option>
+                      {data
+                        .filter(
+                          (entry) =>
+                            ["deck", "dossier"].includes(entry.kind) &&
+                            entry.body.state === "published",
+                        )
+                        .map((entry) => (
+                          <option key={entry.id} value={entry.id}>
+                            {entry.title} · v{entry.revision}
+                          </option>
+                        ))}
                       {dataset.data.reports
                         .filter((r) => !r.pending)
                         .map((r) => (
