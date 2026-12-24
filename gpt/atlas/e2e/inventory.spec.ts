@@ -77,8 +77,21 @@ test("01, 02, 03, 06, 07 • import, inspect, publish and compare two readers", 
     timeout: 12000,
   });
   await expect(page.locator(".pin")).toHaveCount(18);
-  await page.getByText("Publish report").click();
-  await page.getByText("Publish snapshot").click();
+  await page.getByText("Prepare report").click();
+  await page.getByText("Submit snapshot for review").click();
+  await expect(page.getByText("Awaiting a separate publisher")).toBeVisible();
+  await expect(page.getByText("Download PDF")).toHaveCount(0);
+  const proposal = new URL(page.url()).pathname;
+  const publisher = await browser.newPage();
+  await login(publisher, "publisher");
+  await sandbox(publisher);
+  await publisher.goto("/reports");
+  await publisher.getByText(/In review · Revision/).click();
+  await expect(publisher).toHaveURL(new RegExp(proposal + "$"));
+  await publisher.getByText("Approve snapshot").click();
+  await expect(publisher.getByText("Download PDF")).toBeVisible();
+  await page.goto(new URL(publisher.url()).pathname);
+  await publisher.close();
   await expect(page.getByRole("dialog")).toContainText("2,100 cartons");
   await expect(page).toHaveURL(/\/documents\/[a-f0-9-]+$/);
   const report = new URL(page.url()).pathname;

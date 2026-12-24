@@ -256,6 +256,8 @@ function App() {
       return u;
     },
     refetchInterval: 10000,
+    refetchIntervalInBackground: true,
+    refetchOnReconnect: "always",
   });
   if (me.isPending) return <p className="pad">Opening ATLAS…</p>;
   if (me.error || !me.data) return <Login />;
@@ -666,7 +668,7 @@ function Workspace({ account }: { account: Account }) {
             />
           ) : view === "reports" || path === "documents" ? (
             <>
-              <h1>Published reports</h1>
+              <h1>Inventory reports</h1>
               <p>Frozen inventory snapshots for this workspace.</p>
               <section className="card pad">
                 {!data.reports.length && <p>No published reports yet.</p>}
@@ -678,13 +680,22 @@ function Workspace({ account }: { account: Account }) {
                   >
                     <FileText size={17} />
                     {r.title}
-                    <small>Revision {r.watermark}</small>
+                    <small>
+                      {r.pending ? "In review · " : "Published · "}Revision{" "}
+                      {r.watermark}
+                    </small>
                     <ChevronRight size={16} />
                   </button>
                 ))}
               </section>
               {id && (
                 <Snapshot
+                  key={id}
+                  revision={data.watermark}
+                  approved={(published) => {
+                    refetch();
+                    navigate("/documents/" + published);
+                  }}
                   workspace={account.workspace}
                   id={id}
                   canExport={account.can_export}
@@ -721,7 +732,7 @@ function Workspace({ account }: { account: Account }) {
                       onClick={() => launch("publish")}
                     >
                       <FileText size={16} />
-                      Publish report
+                      Prepare report
                     </button>
                   )}
                 </div>

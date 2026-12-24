@@ -17,7 +17,7 @@ class RecordsController < WorkspaceController
     render json: { objects: visible.map { |e| RecordView.summary(e) }, links: links,
       partial: records.size > 1000, watermark: @workspace.watermark,
       filters: Artifact.where(kind: "filter", author_id: @member.user_id).order(created_at: :desc).limit(50).map { |f| f.slice(:id, :title, :body) },
-      reports: Artifact.where(kind: "report").order(created_at: :desc).limit(50).map { |r| r.slice(:id, :title, :created_at, :watermark) } }
+      reports: report_index }
   end
 
   def expand
@@ -196,29 +196,44 @@ class RecordsController < WorkspaceController
 
   def publish
     authorize @workspace, :publish?
-    write("report.published") do
+    write("report.submitted") do
       ids = params.require(:ids)
       raise WarehouseImport::Invalid, "Select up to 1,000 warehouses" unless ids.is_a?(Array) && ids.size.between?(1, 1000)
       rows = Entity.where(kind: "warehouse", group_primary_id: nil, id: ids, finance: false).order(:code).map { |e| RecordView.summary(e) }
       raise ActiveRecord::RecordNotFound unless rows.size == ids.size
       report = Artifact.create!(**@workspace.scope_ids, title: params.require(:title).to_s.strip.first(90),
-        author_id: @member.user_id, kind: "report", watermark: @workspace.watermark, body: { rows: rows })
+        author_id: @member.user_id, kind: "report_review", watermark: @workspace.watermark, body: { rows: rows })
+      { id: report.id }
+    end
+  end
+
+  def approve
+    authorize @workspace, :publish?
+    raise Pundit::NotAuthorizedError unless @member.role == "publisher"
+    write("report.published") do
+      review = pending_reports.find(params[:id])
+      raise Pundit::NotAuthorizedError if review.author_id == @member.user_id
+      check_rows!(review)
+      report = Artifact.append!(@member, "report", review.title,
+        review.body.merge("review_id" => review.id, "captured_at" => review.created_at, "captured_at_revision" => review.watermark))
       { id: report.id }
     end
   end
 
   def report
     authorize @workspace, :read?
-    record = Artifact.where(kind: "report").find(params[:id])
-    ids = record.body.fetch("rows").pluck("id")
-    raise Pundit::NotAuthorizedError unless Entity.where(id: ids).count == ids.size
+    record = Artifact.where(kind: "report").find_by(id: params[:id]) || pending_reports.find(params[:id])
+    ids = check_rows!(record)
+    review = record.kind == "report_review"
     if request.format.pdf?
+      raise Pundit::NotAuthorizedError if review
       authorize @workspace, :export?
       pdf = ReportPdf.render(record)
       authorize_after_render!(ids)
       send_data pdf, filename: "atlas-#{record.id}.pdf", type: "application/pdf"
     else
-      render json: record.slice(:id, :title, :created_at, :watermark, :body)
+      render json: record.slice(:id, :title, :created_at, :watermark, :body).merge(
+        pending: review, approvable: review && @member.role == "publisher" && record.author_id != @member.user_id)
     end
   end
 
@@ -261,6 +276,39 @@ class RecordsController < WorkspaceController
   end
 
   private
+
+  def pending_reports
+    return Artifact.none unless policy(@workspace).publish?
+    scope = Artifact.where(kind: "report_review").where(<<~SQL)
+      NOT EXISTS (SELECT 1 FROM artifacts published WHERE published.kind = 'report'
+        AND published.body->>'review_id' = artifacts.id::text)
+    SQL
+    @member.role == "publisher" ? scope : scope.where(author_id: @member.user_id)
+  end
+
+  def report_index
+    [ pending_reports, Artifact.where(kind: "report") ].flat_map do |scope|
+      # An inaccessible dependency also hides the title. Check on the server
+      # in one query per list without loading frozen rows into Rails.
+      visible = scope.where(<<~SQL)
+        NOT EXISTS (
+          SELECT 1 FROM jsonb_array_elements(artifacts.body->'rows') AS r
+          WHERE NOT EXISTS (
+            SELECT 1 FROM entities e WHERE e.id = (r->>'id')::uuid AND NOT e.finance
+          )
+        )
+      SQL
+      visible.select(:id, :kind, :title, :created_at, :watermark).order(created_at: :desc).limit(50).map do |item|
+        item.slice(:id, :title, :created_at, :watermark).merge(pending: item.kind == "report_review")
+      end
+    end
+  end
+
+  def check_rows!(record)
+    ids = record.body.fetch("rows").pluck("id")
+    raise Pundit::NotAuthorizedError unless Entity.where(id: ids, finance: false).count == ids.size
+    ids
+  end
 
   def authorize_after_render!(ids)
     raise Pundit::NotAuthorizedError unless Session.where(id: @login.id, expires_at: Time.current..).exists? &&

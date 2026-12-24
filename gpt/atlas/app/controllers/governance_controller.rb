@@ -20,7 +20,8 @@ class GovernanceController < WorkspaceController
   def operations
     authorize @workspace, :administer?
     source = Rails.root.join("tmp", "restore.json")
-    render json: { hold: @workspace.legal_hold, days: @workspace.retain_days,
+    inventory = ApplicationRecord.connection.select_all("SELECT * FROM public.atlas_retention_preview()")
+    render json: { inventory: inventory.to_a, hold: @workspace.legal_hold, days: @workspace.retain_days,
       cutoff: @workspace.retain_days.days.ago.to_date, failed: failed_jobs.count,
       restore: source.exist? ? JSON.parse(source.read).slice("completed", "elapsed_seconds") : nil,
       worker: SolidQueue::Process.where(kind: "Worker").maximum(:last_heartbeat_at) }

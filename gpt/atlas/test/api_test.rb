@@ -163,6 +163,7 @@ class ApiTest < ActionDispatch::IntegrationTest
     get "/api/v1/operations", headers: @headers, as: :json
     assert_response :success
     assert_kind_of Integer, response.parsed_body.fetch("failed")
+    assert_kind_of Array, response.parsed_body.fetch("inventory")
   end
 
   test "T02 rejects missing identity, forged workspace, CSRF, and reader mutations" do
@@ -171,6 +172,17 @@ class ApiTest < ActionDispatch::IntegrationTest
     sign_in("reader")
     get "/api/v1/objects", headers: @headers.merge("X-Workspace" => SecureRandom.uuid), as: :json
     assert_response :conflict
+    analyst = member
+    analyst.within do
+      draft = Artifact.append!(analyst, "report_review", "Not approved", { rows: [ RecordView.summary(Entity.find_by!(code: "W01")) ] })
+      get "/api/v1/artifacts/#{draft.id}", headers: @headers, as: :json
+      assert_response :not_found
+      get "/api/v1/artifacts/#{draft.id}.pdf", headers: @headers
+      assert_response :not_found
+      get "/api/v1/objects", headers: @headers
+      assert_not_includes response.body, "Not approved"
+      raise ActiveRecord::Rollback
+    end
     post "/api/v1/imports", params: { csv: Fixture.csv }, headers: @headers.except("X-CSRF-Token"), as: :json
     assert_response :unauthorized
     post "/api/v1/imports", params: { csv: Fixture.csv }, headers: @headers, as: :json

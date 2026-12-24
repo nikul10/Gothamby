@@ -22,6 +22,8 @@ export type Item = {
 };
 export type Edge = { origin_id: string; target_id: string; kind: string };
 export type Report = {
+  pending: boolean;
+  approvable?: boolean;
   id: string;
   title: string;
   watermark: number;

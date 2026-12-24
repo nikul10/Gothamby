@@ -1,6 +1,32 @@
 require_relative "test_helper"
 
 class GovernanceTest < ActiveSupport::TestCase
+  test "T19 retention is an aggregate for the current administrator only" do
+    query = "SELECT * FROM public.atlas_retention_preview()"
+    counts = -> { ApplicationRecord.connection.select_all(query).to_a }
+    analyst = member
+    administrator = member("administrator")
+    baseline = administrator.within { counts.call }
+    analyst.within do
+      assert_empty counts.call
+      report = Artifact.append!(analyst, "report", "Confidential name", { rows: [ RecordView.summary(Entity.find_by!(code: "W01")) ] })
+      member("administrator", "Sandbox").within do
+        assert_empty Artifact.where(id: report.id)
+      end
+      administrator.within do
+        refute Artifact.exists?(id: report.id)
+        inventory = counts.call
+        assert_not_includes inventory.to_json, report.id
+        assert_not_includes inventory.to_json, report.title
+        prior = baseline.find { |row| row["category"] == "Publications" } || {}
+        result = inventory.find { |row| row["category"] == "Publications" }
+        assert_equal prior["revisions"].to_i + 1, result["revisions"]
+        assert_equal prior["dependencies"].to_i + 1, result["dependencies"]
+      end
+      raise ActiveRecord::Rollback
+    end
+  end
+
   test "T03 T05 property revisions keep units, source and precision after retirement" do
     steward = member("steward")
     steward.within do |ws|

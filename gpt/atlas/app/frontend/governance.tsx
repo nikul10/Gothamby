@@ -421,6 +421,12 @@ function Operations({
     queryKey: ["operations", account.workspace],
     queryFn: () =>
       api<{
+        inventory: {
+          category: string;
+          revisions: number;
+          overdue: number;
+          dependencies: number;
+        }[];
         hold: boolean;
         days: number;
         cutoff: string;
@@ -482,6 +488,38 @@ function Operations({
             {data.hold ? "On hold" : "Review before " + data.cutoff} · No
             automatic deletion
           </p>
+          {data.inventory.length > 0 ? (
+            <div style={{ overflowX: "auto" }}>
+              <table>
+                <caption>Workspace revision counts</caption>
+                <thead>
+                  <tr>
+                    <th>Category</th>
+                    <th>Total</th>
+                    <th>Past cutoff</th>
+                    <th>References</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.inventory.map((row) => (
+                    <tr key={row.category}>
+                      <th scope="row">{row.category}</th>
+                      <td>{row.revisions}</td>
+                      <td>{row.overdue}</td>
+                      <td>{row.dependencies}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p>No saved revisions.</p>
+          )}
+          <small>
+            References count linked sources, saved rows, scenes, graph
+            positions, attachments and revision links. Multiple references may
+            point to the same record. Holds preserve every revision.
+          </small>
           <Operation
             {...props}
             key={String(data.hold) + data.days}

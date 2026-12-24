@@ -1089,11 +1089,13 @@ export function Studio({ kind, ...props }: ToolProps & { kind: string }) {
                     Attach frozen report
                     <select name="attachment">
                       <option value="">No attachment</option>
-                      {dataset.data.reports.map((r) => (
-                        <option key={r.id} value={r.id}>
-                          {r.title}
-                        </option>
-                      ))}
+                      {dataset.data.reports
+                        .filter((r) => !r.pending)
+                        .map((r) => (
+                          <option key={r.id} value={r.id}>
+                            {r.title}
+                          </option>
+                        ))}
                     </select>
                   </label>
                 </>

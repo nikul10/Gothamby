@@ -994,7 +994,7 @@ export function Publish({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   return (
-    <Modal close={close} title="Publish report">
+    <Modal close={close} title="Prepare report">
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -1036,7 +1036,7 @@ export function Publish({
         {error && <p role="alert">{error}</p>}
         <footer>
           <button disabled={busy} className="primary">
-            Publish snapshot
+            Submit snapshot for review
           </button>
         </footer>
       </form>
@@ -1045,6 +1045,8 @@ export function Publish({
 }
 
 export function Snapshot({
+  approved,
+  revision,
   id,
   canExport,
   close,
@@ -1052,6 +1054,8 @@ export function Snapshot({
 }: {
   workspace: string;
   id: string;
+  approved: (id: string) => void;
+  revision: number;
   canExport: boolean;
   close: () => void;
 }) {
@@ -1060,6 +1064,21 @@ export function Snapshot({
     queryFn: () => api<Report & { body: { rows: Item[] } }>("artifacts/" + id),
   });
   const [failure, setFailure] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function approve() {
+    setBusy(true);
+    try {
+      const result = await api<{ id: string }>(
+        "artifacts/" + id + "/approve",
+        {},
+        revision,
+      );
+      approved(result.id);
+    } catch (e) {
+      setFailure((e as Error).message);
+      setBusy(false);
+    }
+  }
   async function download() {
     try {
       const response = await fetch("/api/v1/artifacts/" + id + ".pdf", {
@@ -1135,7 +1154,22 @@ export function Snapshot({
               ))}
             </tbody>
           </table>
-          {canExport && (
+          {data.pending && (
+            <footer>
+              <p>
+                In review · For workspace readers. Check the frozen rows and
+                sources before publication.
+              </p>
+              {data.approvable ? (
+                <button className="primary" disabled={busy} onClick={approve}>
+                  Approve snapshot
+                </button>
+              ) : (
+                <span>Awaiting a separate publisher</span>
+              )}
+            </footer>
+          )}
+          {!data.pending && canExport && (
             <footer>
               <HtmlExport workspace={workspace} id={id} />
               <button onClick={download}>
