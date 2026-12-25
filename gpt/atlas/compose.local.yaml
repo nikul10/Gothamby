@@ -1,0 +1,4 @@
+# This PostGIS tag ships for x86-64. Docker Desktop can emulate it on Apple silicon.
+services:
+  db:
+    platform: linux/amd64

@@ -19,6 +19,22 @@ In Police, CID or Defence, choose **Field review**. Replay a synthetic survey in
 
 ![ATLAS field review](gpt/atlas/docs/screens/field-review.png)
 
+## Run locally on a Mac
+
+For the prebuilt Mac ZIP, follow [Mac Quick Start](Mac%20Quick%20Start.txt). The launcher uses Docker Desktop, creates private training accounts on first use and binds only to 127.0.0.1. Keep the original folder and the Docker volumes. Cloud database records and passwords stay separate.
+
+For a Git working copy with history, install Git, Docker Desktop and Node 24 first. FFmpeg with libx264 enables the optional Logistics clips. In a new folder run
+
+```sh
+git clone https://github.com/nikul10/Gothamby.git
+cd Gothamby
+bash "Start ATLAS.command"
+```
+
+The Git checkout builds its interface on first start. For later frontend edits, run `npm ci` once in `gpt/atlas` and use `npm run build` after changes. Refresh your local browser. Stop with `bash "Stop ATLAS.command"` from the repository root. Keep development secrets private and use a fresh checkout if the folder already has a separate .env. The launcher runs the development database migrations on first setup. To apply later migrations, stop the launcher services, run `COMPOSE_FILE=compose.yaml:compose.local.yaml bin/db` in `gpt/atlas` and restart the launcher.
+
+Maintainers can run `gpt/atlas/bin/package-mac` on a machine with Git, Zip, Unzip, Node 24 and FFmpeg. It builds the committed revision from a clean snapshot and outputs a ZIP under `gpt/atlas/tmp`.
+
 ## Run the pilot
 
 Install Docker with Compose v2, Node 24 LTS and OpenSSL. Install FFmpeg for the generated video exercise. From the repository root run

@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Maintainer build, from a committed revision only. No private runtime data.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+for tool in git npm ffmpeg zip unzip; do
+  command -v "$tool" >/dev/null || { echo "Missing $tool" >&2; exit 1; }
+done
+mkdir -p tmp
+out="$PWD/tmp/ATLAS-Mac-$(git rev-parse --short HEAD).zip"
+scratch=$(mktemp -d "$PWD/tmp/mac-package.XXXXXXXX")
+trap 'rm -rf -- "$scratch"' EXIT
+git -C ../.. archive --format=zip --prefix=ATLAS/ -o "$scratch/ATLAS.zip" HEAD
+cd "$scratch"
+unzip -q ATLAS.zip
+(
+  cd ATLAS/gpt/atlas
+  npm ci --no-audit --no-fund
+  npm run build
+  bin/media
+  test -s public/vite/.vite/manifest.json
+  test -s storage/demo/review.mp4
+  test "$(find storage/demo -name 'clip-*.mp4' | wc -l)" -eq 55
+)
+zip -qr ATLAS.zip ATLAS/gpt/atlas/public/vite ATLAS/gpt/atlas/storage/demo
+unzip -tq ATLAS.zip
+mv ATLAS.zip "$out"
+echo "$out"

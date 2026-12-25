@@ -1,0 +1,41 @@
+ATLAS  |  Local training edition
+
+1. Install Docker Desktop for Mac from https://www.docker.com/products/docker-desktop/
+   Choose the download for your Mac's processor. Open Docker Desktop and wait
+   for Docker to start. Apple silicon Macs need x86-64 emulation for PostGIS.
+
+2. Expand the full ATLAS Mac ZIP, then keep the ATLAS folder in a private
+   location on your Mac. Avoid folders that sync to a shared drive.
+   Double-click Start ATLAS.command in that folder. The first start needs an
+   internet connection for Docker images and Ruby packages. Allow several
+   minutes. The packaged ZIP already includes the web interface and demo videos.
+
+   These scripts are unsigned. If Finder blocks the launcher, inspect it first.
+   You can use Terminal in the ATLAS folder and run
+       bash "Start ATLAS.command"
+   To open Terminal there, Control-click the folder in Finder and choose
+   Services > New Terminal at Folder.
+
+3. The launcher opens the app and selects your private password file in Finder.
+   Open that file in TextEdit. Find the analyst entry and copy just the value
+   inside the quotes. Choose an interface in the browser and sign in with
+   analyst@example.invalid and that password. Use only fictional information.
+   The local web address also appears in Terminal. It can change on restart.
+
+4. Double-click Stop ATLAS.command to stop the web app, worker and database.
+   To use Terminal instead, run
+       bash "Stop ATLAS.command"
+   Start the same copy next time. Closing the browser alone leaves Docker running.
+
+Where things live
+   The source is in gpt/atlas. Open the whole ATLAS folder in your editor.
+   Docker Desktop stores the database on this Mac in a named volume. Keep the
+   entire extracted folder, including gpt/atlas/.env and the private password
+   file gpt/atlas/tmp/demo-development.json. Do not share or commit these files.
+   Stopping preserves records. Removing Docker volumes or resetting Docker
+   Desktop can erase them. Copying the source folder alone is not a database
+   backup. A second fresh extraction creates a separate database.
+
+   This is a source snapshot with a local training database. Cloud records,
+   passwords and Git history are excluded. There is no automatic synchronization.
+   For a Git working copy or for rebuilding the interface, see README.md.

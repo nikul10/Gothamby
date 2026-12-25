@@ -1,0 +1,76 @@
+#!/bin/bash
+# Keep this launcher compatible with macOS Bash 3.2 and Docker Desktop.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export PATH="$HOME/.docker/bin:/Applications/Docker.app/Contents/Resources/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+fail() { printf '\n%s\n' "$*" >&2; exit 1; }
+mode=${1:-start}
+case "$mode" in start|stop) ;; *) fail "Use bin/local start or bin/local stop." ;; esac
+docker compose version >/dev/null 2>&1 || fail "Install Docker Desktop with Compose v2, then open Docker Desktop."
+docker info >/dev/null 2>&1 || fail "Open Docker Desktop, wait until it is running and try again."
+endpoint=${DOCKER_HOST:-$(docker context inspect --format '{{.Endpoints.docker.Host}}')}
+case "$endpoint" in unix://*) ;; *) fail "Select a local Docker Desktop context before running ATLAS." ;; esac
+
+export COMPOSE_FILE="compose.yaml:compose.local.yaml" RAILS_ENV=development
+unset COMPOSE_PROJECT_NAME POSTGRES_PASSWORD ATLAS_PASSWORD SECRET_KEY_BASE
+# A separate project per extraction keeps two copies from sharing a database.
+if [ ! -e .env ]; then
+  if [ "$mode" = stop ]; then echo "This copy has not started yet."; exit 0; fi
+  [ ! -e tmp/demo-development.json ] || fail "The .env for this installation is missing. Restore the original file before starting."
+  command -v openssl >/dev/null || fail "OpenSSL is required to generate local credentials."
+  project=$(openssl rand -hex 8)
+  bash bin/keys
+  printf 'COMPOSE_PROJECT_NAME=atlaslocal%s\n' "$project" >> .env
+fi
+project=$(sed -n 's/^COMPOSE_PROJECT_NAME=//p' .env)
+[[ "$project" =~ ^atlaslocal[0-9a-f]{16}$ ]] || fail "This folder already has a different .env. Keep it intact and use a fresh ATLAS folder for the Mac launcher."
+export COMPOSE_PROJECT_NAME="$project"
+# An automatically assigned loopback port avoids clashes with other local apps.
+export PORT=0
+if [ "$mode" = stop ]; then
+  docker compose stop
+  echo "ATLAS stopped. Your local records are preserved."
+  exit 0
+fi
+mkdir -p tmp log
+if [ ! -s public/vite/.vite/manifest.json ]; then
+  command -v npm >/dev/null || fail "This source checkout needs Node 24. The packaged ZIP already includes the built interface."
+  npm ci --no-audit --no-fund
+  npm run build
+fi
+if [ ! -s storage/demo/review.mp4 ]; then bash bin/media; fi
+if [ -e tmp/local-ready ] && [ ! -s tmp/demo-development.json ]; then
+  fail "Restore the private tmp/demo-development.json for this installation before starting."
+fi
+if [ ! -e tmp/local-ready ] || ! docker volume inspect "${project}_pgdata" "${project}_gems" >/dev/null 2>&1; then
+  echo "Preparing Ruby, PostgreSQL and the local training workspaces. The first run needs internet and can take several minutes."
+  set -- docker compose run -T --rm --no-deps
+  if [ -n "${ATLAS_CA_BUNDLE:-}" ]; then
+    set -- "$@" -v "$ATLAS_CA_BUNDLE:/etc/ssl/certs/ca-certificates.crt:ro"
+  fi
+  "$@" -e ATLAS_DIRECT_INDEX web bash -ec 'bundle check || bin/bundle-atlas install'
+  bash bin/db
+  bash bin/demo
+  touch tmp/local-ready
+fi
+docker compose up -d --wait db web worker
+address=$(docker compose port web 3000)
+case "$address" in 127.0.0.1:*) ;; *) fail "ATLAS did not publish a local web port." ;; esac
+url="http://$address"
+for ((attempt=1;attempt<=90;attempt++)); do
+  if curl --noproxy 127.0.0.1 -fs --max-time 3 "$url/ready" >/dev/null; then
+    echo
+    echo "ATLAS is running at $url"
+    echo "Choose Police, CID, Defence or Logistics."
+    echo "Sign in as analyst@example.invalid using the analyst password in:"
+    echo "$PWD/tmp/demo-development.json"
+    echo "Keep that file private. To stop ATLAS, open Stop ATLAS.command."
+    if [ "$(uname -s)" = Darwin ]; then
+      open -R "$PWD/tmp/demo-development.json" || true
+      open "$url" || true
+    fi
+    exit 0
+  fi
+  sleep 1
+done
+fail "ATLAS did not become ready. Check Docker Desktop and run docker compose logs --tail=40 web worker in this folder."
