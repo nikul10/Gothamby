@@ -100,6 +100,41 @@ class AgencyAccessTest < ActionDispatch::IntegrationTest
     { "X-CSRF-Token" => account["csrf"], "X-Workspace" => account["workspace"] }
   end
 
+  test "report review, save and PDF export each enforce their permissions" do
+    headers = login("analyst", "Defence")
+    author = member("analyst", "Defence")
+    member("administrator", "Defence").within do
+      Membership.connection.execute("SELECT set_config('atlas.manage', 'yes', true)")
+      author.update!(can_export: false)
+      author.within do |workspace|
+        item = AgencyRegister.new(author).create(title: "Training unit", family: "Power", note: "Received")
+        path = "/api/v1/agency/review/#{item.stream_id}"
+        get path, headers: headers
+        assert_response :success
+        assert_includes response.parsed_body.dig("draft", "text"), "Power"
+        get "#{path}/timeline?group=records&order=asc", headers: headers
+        assert_response :success
+        assert_equal item.id, response.parsed_body["events"].first["id"]
+        command = headers.merge("If-Match" => %("#{workspace.watermark}"), "Idempotency-Key" => SecureRandom.uuid)
+        post "#{path}/reports", params: { reviewed: true, note: "Checked", record_id: item.id }, headers: command, as: :json
+        assert_response :created
+        id = response.parsed_body.fetch("id")
+        url = "/api/v1/agency/reports/#{id}/download"
+        get url, headers: headers
+        assert_response :forbidden
+        member("administrator", "Defence").within { author.update!(can_export: true) }
+        get url, headers: headers
+        assert_response :success
+        assert_equal "application/pdf", response.media_type
+        assert response.body.start_with?("%PDF-")
+        assert_equal 1, Event.where(action: "export.agency_pdf", resource_id: id).count
+        get "/api/v1/agency/reports/#{item.id}/download", headers: headers
+        assert_response :not_found
+      end
+      raise ActiveRecord::Rollback
+    end
+  end
+
   test "document publication requires author, review, current version and a single command" do
     input = { title: "Agenda", pages: [ "Register test proof" ], reviewed: true, format: "Text" }
     headers = login("reader", "Defence")

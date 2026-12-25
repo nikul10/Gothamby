@@ -8,6 +8,16 @@ The working directory is `/workspace/Gothamby/gpt/atlas` on local branch `work`,
 
 From `gpt/atlas`, run `bin/setup`, `bin/demo`, then `bin/dev`. Use the printed URL, normally http://127.0.0.1:3000 on the Docker host. Sign in as `analyst@example.invalid` using the analyst entry in the private file `tmp/demo-development.json`. The web and Solid Queue worker share the local database. Stop bin/dev with Ctrl+C and stop remaining services with `docker compose stop`. See the [runbook](RUNBOOK.md), [walkthrough](WALKTHROUGH.md), [decisions](DECISIONS.md) and [scenario matrix](TRACEABILITY.md).
 
+## Record review and Copilot improvements · 2026-12-25
+
+[Record review](RECORD_REVIEW.md) connects agency records to their source revisions, linked documents, timelines and reviewed report snapshots. [Copilot](COPILOT.md) gained a 24-hour deadline report, quoted phrases, all or any term matching, UTC date filters and highlighted search matches.
+
+Cloud verification covered 79 API operations, 85 Rails tests with 2,036 assertions and 30 Vitest tests. Brakeman and the Ruby and npm dependency checks reported no findings. The review page loads on demand. Its own JavaScript and CSS total about 5.8 kB gzip, excluding shared code. The existing MapLibre bundle still exceeds the Vite chunk warning threshold.
+
+The [record review audit](verification/record-review.json) exercised all three graphs, a CID timeline and a Defence report at 360, 768, 1024 and 1440 pixels. The [Copilot audit](verification/copilot.json) covered 28 more screen and width combinations and five document fixtures. No horizontal page overflow or violations of the selected automated accessibility rules were detected. These checks leave manual accessibility testing open.
+
+All 11 Chromium journeys passed in 1.6 minutes. The agency test followed a Police Copilot citation into the graph, filtered the timeline to three follow-up actions, saved a reviewed report and opened its original document from the report citations. The same search in CID returned no results.
+
 ## AI Copilot, search and document intelligence · 2026-12-25
 
 The [Phase 1 guide](COPILOT.md) explains the local question model, read-only report types, quoted document passages, search scopes and review before sharing. There is no external language model connection. Browser workers and English OCR data load from the ATLAS host on demand. The original file is never part of a save request.

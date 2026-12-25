@@ -5,7 +5,7 @@ node test/contracts.mjs
 npm run lint
 npm run typecheck
 npm test
-npm run build
+RAILS_ENV=test npm run build
 RAILS_ENV=test bin/demo
 mount=()
 if [ -n "${ATLAS_CA_BUNDLE:-}" ]; then

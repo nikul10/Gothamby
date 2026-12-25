@@ -5,5 +5,5 @@
     "autoBuild": false
   },
   "development": { "port": 5173 },
-  "test": { "port": 5174 }
+  "test": { "port": 5174, "publicOutputDir": "vite-test" }
 }

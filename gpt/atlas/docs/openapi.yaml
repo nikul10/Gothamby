@@ -32,6 +32,377 @@ components:
 security:
   - session: []
 paths:
+  /agency/review/{stream}:
+    get:
+      operationId: agencies_review
+      tags:
+        - agencies
+      parameters:
+        - name: stream
+          in: path
+          required: true
+          description: stream
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - record
+                  - watermark
+                  - connections
+                  - draft
+                  - documents
+                  - reports
+                  - saved
+                properties:
+                  record:
+                    type: object
+                    required:
+                      - id
+                      - title
+                      - stream_id
+                      - revision
+                      - created_at
+                    properties:
+                      id:
+                        type: string
+                      title:
+                        type: string
+                      stream_id:
+                        type: string
+                      revision:
+                        type: integer
+                      created_at:
+                        type: string
+                  watermark:
+                    type: integer
+                  connections:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - id
+                        - stream_id
+                        - revision
+                        - type
+                        - label
+                        - detail
+                        - relation
+                      properties:
+                        id:
+                          type: string
+                        stream_id:
+                          type: string
+                        revision:
+                          type: integer
+                        type:
+                          type: string
+                        label:
+                          type: string
+                        detail:
+                          type: string
+                        relation:
+                          type: string
+                  draft:
+                    type: object
+                    required:
+                      - title
+                      - text
+                      - references
+                    properties:
+                      title:
+                        type: string
+                      text:
+                        type: string
+                      references:
+                        type: array
+                        items:
+                          type: object
+                          required:
+                            - id
+                            - label
+                            - title
+                          properties:
+                            id:
+                              type: string
+                            label:
+                              type: string
+                            title:
+                              type: string
+                  documents:
+                    type: integer
+                  reports:
+                    type: integer
+                  saved:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - id
+                        - stream_id
+                        - title
+                        - revision
+                        - created_at
+                        - base
+                      properties:
+                        id:
+                          type: string
+                        stream_id:
+                          type: string
+                        title:
+                          type: string
+                        revision:
+                          type: integer
+                        created_at:
+                          type: string
+                        base:
+                          type: string
+        default:
+          $ref: "#/components/responses/Problem"
+  /agency/review/{stream}/timeline:
+    get:
+      operationId: agencies_timeline
+      tags:
+        - agencies
+      parameters:
+        - name: stream
+          in: path
+          required: true
+          description: stream
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          description: Page, starting at 1
+          schema:
+            type: string
+        - name: group
+          in: query
+          required: false
+          description: all, records, documents, tasks or video
+          schema:
+            type: string
+        - name: order
+          in: query
+          required: false
+          description: asc or desc
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - page
+                  - total
+                  - events
+                properties:
+                  page:
+                    type: integer
+                  total:
+                    type: integer
+                  events:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - id
+                        - title
+                        - stream_id
+                        - revision
+                        - created_at
+                        - action
+                        - document
+                        - detail
+                        - state
+                        - actor
+                        - seal
+                        - task
+                      properties:
+                        id:
+                          type: string
+                        title:
+                          type: string
+                        stream_id:
+                          type: string
+                        revision:
+                          type: integer
+                        created_at:
+                          type: string
+                        action:
+                          type: string
+                        document:
+                          type: boolean
+                        detail:
+                          type: string
+                        state:
+                          type: string
+                        actor:
+                          type:
+                            - string
+                            - "null"
+                        seal:
+                          type:
+                            - string
+                            - "null"
+                        task:
+                          type:
+                            - string
+                            - "null"
+        default:
+          $ref: "#/components/responses/Problem"
+  /agency/review/{stream}/reports:
+    post:
+      operationId: agencies_save_report
+      tags:
+        - agencies
+      parameters:
+        - name: stream
+          in: path
+          required: true
+          description: stream
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - record_id
+                - note
+                - reviewed
+              properties:
+                record_id:
+                  type: string
+                note:
+                  type: string
+                  maxLength: 1200
+                reviewed:
+                  const: true
+  /agency/reports/{id}/download:
+    get:
+      operationId: agencies_report_pdf
+      tags:
+        - agencies
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: "#/components/responses/Problem"
   /agency/discover:
     post:
       operationId: agencies_discover

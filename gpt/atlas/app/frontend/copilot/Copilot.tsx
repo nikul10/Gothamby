@@ -214,12 +214,16 @@ export default function Copilot({
   canEdit,
   pick,
   refresh,
+  review,
+  canExport,
 }: {
   portal: AgencyName;
   book: Book;
   canEdit: boolean;
   pick: (r: Entry) => void;
   refresh: () => void;
+  review: (stream: string) => void;
+  canExport: boolean;
 }) {
   const [tab, select] = useState<Mode>("ask");
   const [term, type] = useState("");
@@ -523,6 +527,8 @@ export default function Copilot({
           key={source.id}
           book={book}
           source={source}
+          review={review}
+          canExport={canExport}
           open={open}
           pick={pick}
           close={() => open(undefined)}

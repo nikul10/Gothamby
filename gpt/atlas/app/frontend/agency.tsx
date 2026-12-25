@@ -10,6 +10,7 @@ import {
   ArrowRight,
   ChartNoAxesCombined,
   Sparkles,
+  Network,
   ScanLine,
   ClipboardList,
   Boxes,
@@ -49,6 +50,7 @@ const insightViews = {
     View: lazy(() => import("./insights/Workshop")),
   },
 };
+const Review = lazy(() => import("./review/Review"));
 const Copilot = lazy(() => import("./copilot/Copilot"));
 const ShiftBrief = lazy(() => import("./ShiftBrief"));
 const FieldReview = lazy(() => import("./field/FieldReview"));
@@ -583,6 +585,7 @@ function Defence({
   );
 }
 function RecordPanel({
+  review,
   replay,
   row,
   portal,
@@ -602,6 +605,7 @@ function RecordPanel({
   publisher: boolean;
   canExport: boolean;
   replay: (cue: MediaCue) => void;
+  review: (stream: string) => void;
 }) {
   const b = row.body;
   const history = useQuery({
@@ -626,6 +630,10 @@ function RecordPanel({
           {b.priority && " · " + b.priority}
           {b.hours && " · " + b.hours + " service hours"}
         </div>
+        <button onClick={() => review(row.stream_id)}>
+          <Network size={16} />
+          Explore connections
+        </button>
         {portal === "Police" && (
           <div className="row wrap">
             {b.state === "New"
@@ -899,8 +907,16 @@ export function Agency({
   const p = profiles[portal];
   const [term, search] = useState("");
   const [view, setView] = useState<
-    "register" | "brief" | "insights" | "copilot"
+    "register" | "brief" | "insights" | "copilot" | "review"
   >("register");
+  const [stream, focus] = useState("");
+  const reviewing = view === "review";
+  function review(id: string) {
+    focus(id);
+    pick("");
+    setView("review");
+    announce("");
+  }
   const copilot = view === "copilot";
   const brief = view === "brief";
   const insights = view === "insights";
@@ -1047,13 +1063,15 @@ export function Agency({
             <div>
               <small className="mono">{portal} / Training workspace</small>
               <h1>
-                {copilot
-                  ? "ATLAS AI Copilot"
-                  : brief
-                    ? "Shift brief"
-                    : insights
-                      ? insightName
-                      : p.heading}
+                {reviewing
+                  ? "Record review"
+                  : copilot
+                    ? "ATLAS AI Copilot"
+                    : brief
+                      ? "Shift brief"
+                      : insights
+                        ? insightName
+                        : p.heading}
               </h1>
             </div>
             <div className="row right wrap">
@@ -1066,6 +1084,17 @@ export function Agency({
               >
                 <Sparkles size={16} />
                 {copilot ? "Back to register" : "AI Copilot"}
+              </button>
+              <button
+                aria-pressed={reviewing}
+                onClick={() =>
+                  reviewing
+                    ? setView("register")
+                    : review(book?.items[0]?.stream_id ?? "")
+                }
+              >
+                <Network size={16} />
+                {reviewing ? "Back to register" : "Record review"}
               </button>
               <button
                 aria-pressed={brief}
@@ -1131,9 +1160,24 @@ export function Agency({
                   {portal === "Defence" && " Simulation unavailable."}
                 </p>
               )}
-              {copilot ? (
+              {reviewing ? (
+                <Suspense fallback={<p>Opening record review…</p>}>
+                  <Review
+                    book={book}
+                    portal={portal}
+                    canEdit={canEdit}
+                    canExport={account.can_export}
+                    pick={choose}
+                    stream={stream}
+                    focus={focus}
+                    refresh={() => void query.refetch()}
+                  />
+                </Suspense>
+              ) : copilot ? (
                 <Suspense fallback={<p>Opening Copilot…</p>}>
                   <Copilot
+                    review={review}
+                    canExport={account.can_export}
                     book={book}
                     canEdit={canEdit}
                     pick={choose}
@@ -1198,6 +1242,7 @@ export function Agency({
               ) : (
                 active && (
                   <RecordPanel
+                    review={review}
                     replay={openField}
                     row={active}
                     book={book}

@@ -105,6 +105,50 @@ const schema = {
       },
     ),
   ],
+  "agencies#review": [
+    null,
+    fields("record watermark connections draft documents reports saved", {
+      record: fields("id title stream_id revision created_at", {
+        revision: int,
+      }),
+      watermark: int,
+      connections: array(
+        fields("id stream_id revision type label detail relation", {
+          revision: int,
+        }),
+      ),
+      draft: fields("title text references", {
+        references: array(fields("id label title")),
+      }),
+      documents: int,
+      reports: int,
+      saved: array(
+        fields("id stream_id title revision created_at base", {
+          revision: int,
+        }),
+      ),
+    }),
+  ],
+  "agencies#timeline": [
+    null,
+    fields("page total events", {
+      page: int,
+      total: int,
+      events: array(
+        fields(
+          "id title stream_id revision created_at action document detail state actor seal task",
+          {
+            revision: int,
+            document: bool,
+            actor: { type: ["string", "null"] },
+            seal: { type: ["string", "null"] },
+            task: { type: ["string", "null"] },
+          },
+        ),
+      ),
+    }),
+  ],
+  "agencies#report_pdf": [null, "application/pdf"],
   "agencies#desk_times": [
     null,
     fields("now times", {
@@ -384,6 +428,10 @@ const schema = {
   ],
 };
 const writes = {
+  "agencies#save_report": fields("record_id note reviewed", {
+    note: { type: "string", maxLength: 1200 },
+    reviewed: { const: true },
+  }),
   "agencies#document": fields("title pages format reviewed", {
     title: { type: "string", maxLength: 120 },
     format: { enum: ["Text", "PDF", "Image OCR", "PDF with OCR"] },
@@ -499,6 +547,11 @@ for (const [, verb, route, action] of source.matchAll(
   if (action === "records#audit")
     for (const k of ["before", "actor", "from", "to", "action_name"])
       add(k, "query", false);
+  if (action === "agencies#timeline") {
+    add("page", "query", false, "Page, starting at 1");
+    add("group", "query", false, "all, records, documents, tasks or video");
+    add("order", "query", false, "asc or desc");
+  }
   if (action === "agencies#custody") {
     add(
       "position",

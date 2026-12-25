@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight } from "lucide-react";
 import { Modal } from "../panels";
-import { api } from "../api";
+import { useState } from "react";
+import { api, reportDownload } from "../api";
 import type { Book, Entry } from "../agency";
 import { ownerName, deadline } from "../followUp";
 import { utc } from "../insights/shared";
@@ -10,7 +11,11 @@ import { Pages } from "./Documents";
 export type Ref = { id: string; page?: number | null };
 type Source = Entry & {
   kind: string;
-  body: Entry["body"] & { pages?: string[]; format?: string };
+  body: Entry["body"] & {
+    pages?: string[];
+    format?: string;
+    references?: { id: string; label: string; title: string }[];
+  };
   linked: null | Pick<Entry, "id" | "stream_id" | "title" | "revision">;
 };
 export default function Citation({
@@ -19,13 +24,18 @@ export default function Citation({
   close,
   pick,
   open,
+  review,
+  canExport,
 }: {
   book: Book;
   source: Ref;
   close: () => void;
   pick: (row: Entry) => void;
   open: (r: Ref) => void;
+  review: (stream: string) => void;
+  canExport: boolean;
 }) {
+  const [message, notify] = useState("");
   const query = useQuery({
     queryKey: ["agency-source", book.member, source.id, book.watermark],
     queryFn: () => api<Source>("agency/sources/" + source.id),
@@ -50,6 +60,45 @@ export default function Citation({
             </small>
             <h2>{row.title}</h2>
           </div>
+          {(!body.pages || row.linked) && (
+            <button
+              onClick={() => {
+                close();
+                review(row.linked?.stream_id ?? row.stream_id);
+              }}
+            >
+              Explore current connections <ArrowUpRight size={15} />
+            </button>
+          )}
+          {body.format === "ATLAS report" && (
+            <>
+              {canExport && (
+                <button
+                  onClick={async () => {
+                    try {
+                      await reportDownload(row.id);
+                      notify("Report downloaded.");
+                    } catch (e) {
+                      notify((e as Error).message);
+                    }
+                  }}
+                >
+                  Download PDF
+                </button>
+              )}
+              {message && <p role="status">{message}</p>}
+              <details>
+                <summary>Report citations · {body.references?.length}</summary>
+                <div className="cp-stack">
+                  {body.references?.map((r) => (
+                    <button key={r.id} onClick={() => open({ id: r.id })}>
+                      [{r.label}] {r.title}
+                    </button>
+                  ))}
+                </div>
+              </details>
+            </>
+          )}
           {body.pages ? (
             <>
               {row.linked && (

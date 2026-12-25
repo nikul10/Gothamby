@@ -19,6 +19,12 @@ Open **AI Copilot** in Police, CID or Defence. Ask a supported question, search 
 
 ![ATLAS AI Copilot](gpt/atlas/docs/screens/copilot.png)
 
+## Record review
+
+Open **Record review** in Police, CID or Defence to explore record connections, filter a timeline and prepare a handover, custody review or equipment service brief. Follow a saved report's citations back to the original revisions. See the [Phase 2 guide](gpt/atlas/docs/RECORD_REVIEW.md) for training exercises and export permissions.
+
+![Defence equipment connections](gpt/atlas/docs/screens/review-graph.png)
+
 ## Agency analysis
 
 Open [Desk timing](gpt/atlas/docs/screens/desk-timing.png) in Police to check how long reports waited for assignment. Use the [Custody ledger](gpt/atlas/docs/screens/custody-ledger.png) in CID to trace a single seal. In Defence, compare three relief equipment repair schedules in the [Bay planner](gpt/atlas/docs/screens/bay-planner.png). The [analysis guide](gpt/atlas/docs/AGENCY_ANALYSIS.md) covers the calculations, assumptions and training exercises.

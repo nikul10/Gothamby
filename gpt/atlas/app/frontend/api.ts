@@ -141,29 +141,40 @@ export function selectionGate() {
   };
 }
 
-export async function calendarDownload(id: string) {
-  if (!user?.can_export) throw Error("Calendar export is unavailable.");
+export function calendarDownload(id: string) {
+  return downloadAgency(id, "calendar");
+}
+export function reportDownload(id: string) {
+  return downloadAgency(id, "report");
+}
+async function downloadAgency(id: string, kind: "calendar" | "report") {
+  const report = kind === "report";
+  if (!user?.can_export) throw Error("Export is unavailable.");
   const response = await fetch(
-    "/api/v1/agency/" + encodeURIComponent(id) + "/reminder",
+    report
+      ? "/api/v1/agency/reports/" + encodeURIComponent(id) + "/download"
+      : "/api/v1/agency/" + encodeURIComponent(id) + "/reminder",
     {
       headers: {
         "X-Workspace": user.workspace,
         "X-Access-Epoch": String(user.epoch),
-        Accept: "text/calendar",
+        Accept: report ? "application/pdf" : "text/calendar",
       },
     },
   );
   if (
     !response.ok ||
-    !response.headers.get("Content-Type")?.startsWith("text/calendar")
+    !response.headers
+      .get("Content-Type")
+      ?.startsWith(report ? "application/pdf" : "text/calendar")
   )
     throw Error(
-      "Reminder unavailable. Refresh to check the assignment and permissions.",
+      "Download unavailable. Refresh to check the source and permissions.",
     );
   const url = URL.createObjectURL(await response.blob());
   const a = document.createElement("a");
   a.href = url;
-  a.download = "atlas-follow-up.ics";
+  a.download = report ? "atlas-training-report.pdf" : "atlas-follow-up.ics";
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

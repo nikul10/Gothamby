@@ -22,7 +22,7 @@ export async function readFile(
       const { createWorker } = await import("tesseract.js");
       signal.throwIfAborted();
       worker = await createWorker("eng", 1, {
-        langPath: "/vite/ocr",
+        langPath: import.meta.env.BASE_URL + "ocr",
         corePath,
         workerPath,
         workerBlobURL: false,

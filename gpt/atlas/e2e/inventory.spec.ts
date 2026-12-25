@@ -930,6 +930,27 @@ test("Agency membership opens distinct workspaces and records a Police handover"
   await expect(page.locator(".cp-result h2")).toContainText("2026-01-14");
   await page.locator(".cp-hit").first().click();
   await expect(dialog.locator(".cp-paper")).toContainText(proof);
+  await button("Explore current connections").click();
+  await expect(page.locator(".rv-root")).toContainText(title);
+  await page.getByLabel("Relationship type").selectOption("Document");
+  await expect(page.locator(".rv-node[aria-pressed=true]")).toContainText(
+    "Receipt notes",
+  );
+  await button("Timeline").click();
+  await page.getByLabel("Timeline filter").selectOption("tasks");
+  await expect(page.locator(".rv-event")).toHaveCount(3);
+  await button("Report").click();
+  await expect(page.locator(".rv-paper")).toContainText("Receipt notes");
+  await page.getByLabel("Reviewer note").fill("Reviewed " + proof);
+  await page.getByLabel(/I reviewed this report/).check();
+  await button("Save report").click();
+  await expect(dialog.locator(".cp-paper")).toContainText("Reviewed " + proof);
+  await dialog
+    .locator("summary")
+    .filter({ hasText: "Report citations" })
+    .click();
+  await dialog.getByRole("button", { name: /D1.*Receipt notes/ }).click();
+  await expect(dialog.locator(".cp-paper")).toContainText(proof);
   await page.keyboard.press("Escape");
   await switchTo("CID", "Case files");
   await expect(page.getByText(title)).toHaveCount(0);

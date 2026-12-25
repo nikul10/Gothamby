@@ -6,7 +6,7 @@ Choose Police, CID or Defence and sign in with an active training membership. Op
 
 ## Ask Copilot
 
-Try a suggested question or enter your own wording. Each report shows its scope, calculation time in UTC, total and source list. Select a source to inspect the exact revision used. **Open current record** takes you to the current register entry when it is loaded. Review current details before taking action.
+Try a suggested question or enter your own wording. Each report shows its scope, calculation time in UTC, total and source list. Select a source to inspect the exact revision used. **Open current record** takes you to the current register entry when it is loaded. Choose **Explore current connections** on a record or linked document to open the [knowledge graph, timeline and reports](RECORD_REVIEW.md) for the current record. Review current details before taking action.
 
 | Workspace | Example question | What the report counts |
 | --- | --- | --- |

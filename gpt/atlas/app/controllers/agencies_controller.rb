@@ -1,4 +1,29 @@
 class AgenciesController < WorkspaceController
+  def review
+    authorize @workspace, :read?
+    render json: AgencyReview.new(@member, params[:stream]).overview
+  end
+
+  def timeline
+    authorize @workspace, :read?
+    render json: AgencyReview.new(@member, params[:stream]).timeline(params)
+  end
+
+  def save_report
+    authorize @workspace, :publish?
+    write("agency.report_saved") { { id: AgencyReview.new(@member, params[:stream]).save(params).id } }
+  end
+
+  def report_pdf
+    authorize @workspace, :export?
+    @workspace.lock!
+    report = AgencyLibrary.new(@member).visible.where(kind: AgencyLibrary::DOCUMENT)
+      .where("body->>'format' = ?", AgencyReview::FORMAT).find(params[:id])
+    data = AgencyReportPdf.render(report)
+    record_release!("agency_pdf", report)
+    send_data data, filename: "atlas-training-report.pdf", type: "application/pdf", disposition: "attachment"
+  end
+
   def discover
     authorize @workspace, :read?
     render json: AgencyDiscovery.new(@member).call(params)
