@@ -1,0 +1,90 @@
+{
+  "engine": "156.0.8078.79",
+  "results": [
+    {
+      "label": "interfaces",
+      "width": 1440,
+      "actual": 1440,
+      "violations": []
+    },
+    {
+      "label": "interfaces",
+      "width": 360,
+      "actual": 360,
+      "violations": []
+    },
+    {
+      "label": "Police",
+      "width": 1440,
+      "actual": 1440,
+      "violations": []
+    },
+    {
+      "label": "Police",
+      "width": 360,
+      "actual": 360,
+      "violations": []
+    },
+    {
+      "label": "brief-Police",
+      "width": 1440,
+      "actual": 1440,
+      "violations": []
+    },
+    {
+      "label": "brief-Police",
+      "width": 360,
+      "actual": 360,
+      "violations": []
+    },
+    {
+      "label": "CID",
+      "width": 1440,
+      "actual": 1440,
+      "violations": []
+    },
+    {
+      "label": "CID",
+      "width": 360,
+      "actual": 360,
+      "violations": []
+    },
+    {
+      "label": "brief-CID",
+      "width": 1440,
+      "actual": 1440,
+      "violations": []
+    },
+    {
+      "label": "brief-CID",
+      "width": 360,
+      "actual": 360,
+      "violations": []
+    },
+    {
+      "label": "Defence",
+      "width": 1440,
+      "actual": 1440,
+      "violations": []
+    },
+    {
+      "label": "Defence",
+      "width": 360,
+      "actual": 360,
+      "violations": []
+    },
+    {
+      "label": "brief-Defence",
+      "width": 1440,
+      "actual": 1440,
+      "violations": []
+    },
+    {
+      "label": "brief-Defence",
+      "width": 360,
+      "actual": 360,
+      "violations": []
+    }
+  ],
+  "errors": []
+}

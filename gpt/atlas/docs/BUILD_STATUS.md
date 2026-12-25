@@ -8,6 +8,14 @@ The working directory is `/workspace/Gothamby/gpt/atlas` on local branch `work`,
 
 From `gpt/atlas`, run `bin/setup`, `bin/demo`, then `bin/dev`. Use the printed URL, normally http://127.0.0.1:3000 on the Docker host. Sign in as `analyst@example.invalid` using the analyst entry in the private file `tmp/demo-development.json`. The web and Solid Queue worker share the local database. Stop bin/dev with Ctrl+C and stop remaining services with `docker compose stop`. See the [runbook](RUNBOOK.md), [walkthrough](WALKTHROUGH.md), [decisions](DECISIONS.md) and [scenario matrix](TRACEABILITY.md).
 
+## Shift brief · 2026-12-25
+
+The [handover guide](SHIFT_BRIEF.md) covers the three priority queues, activity windows, follow-up lifecycle and calendar export. Agency training exports start disabled. The [screen audit](verification/shift-brief.json) checked the picker, three registers and three briefs at 360 and 1440 pixels in Chromium. All 14 views fit the viewport and the selected automated accessibility rules found no violations. This covers a subset of accessibility requirements.
+
+The [queue benchmark](verification/shift-performance.json) used 500 synthetic CID files, 50 exhibits per file and 100 eligible owners. Across 101 warm runs in Cloud, median calculation time was 0.98 ms and the 95th percentile was 3.29 ms. Those timings exclude the network, server, database and rendering. The Shift brief JavaScript loaded separately at about 3.4 kB gzip. Vite still warns about the large MapLibre bundle.
+
+The build passed `bin/check` with 71 Rails tests, 1,874 assertions, 19 Vitest tests and 70 API operations. Brakeman and both dependency scans reported no findings. The development screen checks also tested interval selection and clearing. The calendar interoperability check used Mozilla ical.js on a synthetic event. All 11 Chromium journeys passed in 1.4 minutes with `bin/e2e`, including assignment, acceptance, completion and incident resolution from the brief.
+
 ## Field review · 2026-12-25
 
 The [field guide](FIELD_REVIEW.md) documents a new lazy-loaded review page for all three agencies, data formats, device boundaries and the research sources. [Desktop](screens/field-review.png) and [phone](screens/field-review-mobile.png) show the synthetic flight after scanning. No external provider or credential is required. Real hardware and real-world detector accuracy remain unverified.

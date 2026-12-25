@@ -11,7 +11,7 @@ module Atlas
     config.active_record.dump_schema_after_migration = false
     config.active_job.queue_adapter = :solid_queue
     config.session_store :cookie_store, key: "_atlas", same_site: :lax, httponly: true
-    config.filter_parameters += %i[password token file csv email source evidence title note seal description]
+    config.filter_parameters += %i[password token file csv email source evidence title note seal description subject]
     config.log_level = :warn
     config.eager_load = true
     config.public_file_server.enabled = true

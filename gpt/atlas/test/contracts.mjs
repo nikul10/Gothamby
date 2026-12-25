@@ -57,7 +57,7 @@ const schema = {
   "agencies#index": [
     null,
     fields(
-      "items partial desks categories families custodians member watermark",
+      "items partial desks categories families custodians owners member watermark",
       {
         items: array(
           fields("id stream_id title revision body created_at", {
@@ -70,10 +70,27 @@ const schema = {
         categories: array(str),
         families: array(str),
         custodians: array(),
+        owners: array(fields("id label")),
         watermark: int,
       },
     ),
   ],
+  "agencies#briefing": [
+    null,
+    fields("buckets now partial activity", {
+      buckets: array(
+        fields("at opened revised", { opened: int, revised: int }),
+      ),
+      partial: bool,
+      activity: array(
+        fields(
+          "id stream_id revision created_at title action by note state task",
+          { revision: int, task: { type: ["string", "null"] } },
+        ),
+      ),
+    }),
+  ],
+  "agencies#reminder": [null, "text/calendar"],
   "agencies#history": [
     null,
     array(
@@ -319,6 +336,9 @@ const writes = {
     family: str,
   }),
   "agencies#update_record": fields("operation note", {
+    owner: str,
+    subject: { type: "string", maxLength: 120 },
+    due: str,
     source: str,
     tag: { enum: ["Review", "Visibility", "Condition", "Scene change"] },
     time_ms: { type: "integer", minimum: 0, maximum: 14400000 },
@@ -418,6 +438,8 @@ for (const [, verb, route, action] of source.matchAll(
   if (action === "records#audit")
     for (const k of ["before", "actor", "from", "to", "action_name"])
       add(k, "query", false);
+  if (action === "agencies#briefing")
+    add("hours", "query", false, "8, 24 or 168 hours");
   if (action === "records#fixture") add("extra", "query", false);
   if (action === "resources#media") add("Range", "header", false);
   const responses = { default: { $ref: "#/components/responses/Problem" } };

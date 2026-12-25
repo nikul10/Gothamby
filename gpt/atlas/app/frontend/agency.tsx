@@ -9,6 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   ScanLine,
+  ClipboardList,
   Boxes,
   ChevronRight,
   Clock3,
@@ -30,9 +31,12 @@ import { api, type Account, type Portal } from "./api";
 import { Modal } from "./panels";
 import { servicePlan } from "./servicePlan";
 
+import { currentTask, deadline, ownerName, type FollowUp } from "./followUp";
+import { FollowUpPanel, TaskFields } from "./FollowUpPanel";
+const ShiftBrief = lazy(() => import("./ShiftBrief"));
 const FieldReview = lazy(() => import("./field/FieldReview"));
 
-type AgencyName = Exclude<Portal, "Logistics">;
+export type AgencyName = Exclude<Portal, "Logistics">;
 export const profiles = {
   Police: {
     icon: ShieldCheck,
@@ -173,7 +177,7 @@ type Exhibit = {
   pending?: string;
 };
 type MediaCue = { time_ms: number; source: string; tag: string };
-type Entry = {
+export type Entry = {
   id: string;
   stream_id: string;
   title: string;
@@ -192,11 +196,13 @@ type Entry = {
     exhibits?: Exhibit[];
     last_seal?: string;
     media?: MediaCue;
+    follow_up?: FollowUp;
   };
 };
-type Book = {
+export type Book = {
   items: Entry[];
   member: string;
+  owners: { id: string; label: string }[];
   partial: boolean;
   desks: string[];
   categories: string[];
@@ -205,7 +211,7 @@ type Book = {
   watermark: number;
 };
 type Edit = { action: string; row?: Entry; seal?: string; watermark: number };
-type Launch = (action: string, row?: Entry, seal?: string) => void;
+export type Launch = (action: string, row?: Entry, seal?: string) => void;
 type Select = (row: Entry) => void;
 const ref = (r: Entry) => r.stream_id.slice(0, 8).toUpperCase();
 const stamp = (r: Entry) =>
@@ -568,6 +574,7 @@ function RecordPanel({
   launch,
   canEdit,
   publisher,
+  canExport,
 }: {
   row: Entry;
   portal: AgencyName;
@@ -576,6 +583,7 @@ function RecordPanel({
   launch: Launch;
   canEdit: boolean;
   publisher: boolean;
+  canExport: boolean;
   replay: (cue: MediaCue) => void;
 }) {
   const b = row.body;
@@ -608,7 +616,7 @@ function RecordPanel({
               : b.state === "Assigned" && (
                   <>
                     {action("Hand over")}
-                    {action("Resolve")}
+                    {!currentTask(row) && action("Resolve")}
                   </>
                 )}
           </div>
@@ -642,12 +650,21 @@ function RecordPanel({
               <div className="row wrap">
                 {exhibits(row).length < 50 && action("Register exhibit")}
                 {publisher &&
+                  !currentTask(row) &&
                   !exhibits(row).some((e) => e.pending) &&
                   action("Close file")}
               </div>
             )}
           </>
         )}
+        <FollowUpPanel
+          row={row}
+          book={book}
+          launch={launch}
+          publisher={publisher}
+          canEdit={canEdit}
+          canExport={canExport}
+        />
         <h3>
           <Clock3 size={16} />
           Record history
@@ -669,6 +686,13 @@ function RecordPanel({
                   ? "Training flight 01"
                   : "SHA-256 " + v.body.media.source}
               </p>
+            )}
+            {v.body.follow_up && v.body.action.endsWith("follow-up") && (
+              <small>
+                {v.body.follow_up.subject} ·{" "}
+                {ownerName(v.body.follow_up.owner, book)} ·{" "}
+                {deadline(v.body.follow_up.due)}
+              </small>
             )}
             <p>{v.body.note}</p>
             {v.body.media && (
@@ -731,6 +755,9 @@ function EditRecord({
               "agency" + (row ? "/" + row.id : ""),
               {
                 ...payload,
+                due: payload.due
+                  ? new Date(String(payload.due)).toISOString()
+                  : undefined,
                 operation: action,
                 seal: seal || payload.seal,
                 hours: payload.hours ? Number(payload.hours) : undefined,
@@ -772,6 +799,9 @@ function EditRecord({
             "desk",
             book.desks.filter((d) => d !== "Intake" && d !== row?.body.desk),
           )}
+        {(action === "Add follow-up" || action === "Reassign follow-up") && (
+          <TaskFields book={book} task={row && currentTask(row)} />
+        )}
         {action === "Register exhibit" && (
           <>
             <label>
@@ -851,6 +881,7 @@ export function Agency({
 }) {
   const p = profiles[portal];
   const [term, search] = useState("");
+  const [brief, showBrief] = useState(false);
   const [field, openField] = useState<boolean | MediaCue>(false);
   const [selected, pick] = useState("");
   const [edit, setEdit] = useState<Edit>();
@@ -871,6 +902,7 @@ export function Agency({
       r.title,
       ref(r),
       r.body.category,
+      r.body.follow_up?.subject,
       r.body.desk,
       r.body.family,
       ...exhibits(r).map((e) => e.seal),
@@ -991,9 +1023,19 @@ export function Agency({
           <div className="row wrap agency-head">
             <div>
               <small className="mono">{portal} / Training workspace</small>
-              <h1>{p.heading}</h1>
+              <h1>{brief ? "Shift brief" : p.heading}</h1>
             </div>
-            <div className="row right">
+            <div className="row right wrap">
+              <button
+                aria-pressed={brief}
+                onClick={() => {
+                  showBrief(!brief);
+                  announce("");
+                }}
+              >
+                <ClipboardList size={16} />
+                {brief ? "Back to register" : "Shift brief"}
+              </button>
               <button
                 aria-label="Refresh records"
                 onClick={() => query.refetch()}
@@ -1032,36 +1074,53 @@ export function Agency({
             <>
               {book.partial && (
                 <p role="alert">
-                  Showing the 500 most recent records. Counts include only these
-                  records. Simulation unavailable.
+                  Showing up to 500 records, active follow-ups first. Register
+                  and queue counts cover these records only.
+                  {brief && " Activity includes the full workspace."}
+                  {portal === "Defence" && " Simulation unavailable."}
                 </p>
               )}
-              <Metrics items={status} />
-              <div className="row wrap agency-tools">
-                <label className="row">
-                  <Search size={16} />
-                  <input
-                    aria-label="Search register"
-                    placeholder={
-                      portal === "CID"
-                        ? "Search title, file ID or seal"
-                        : "Search " + p.noun + "s"
-                    }
-                    value={term}
-                    onChange={(e) => search(e.target.value)}
+              {brief ? (
+                <Suspense fallback={<p>Loading shift brief…</p>}>
+                  <ShiftBrief
+                    book={book}
+                    portal={portal}
+                    pick={choose}
+                    canEdit={canEdit}
+                    launch={launch}
                   />
-                </label>
-                <small className="right">
-                  {visible.length} of {rows.length} records · r{book.watermark}
-                  {!canEdit ? " · Read only" : ""}
-                </small>
-              </div>
-              {portal === "Police" ? (
-                <Police rows={visible} pick={choose} />
-              ) : portal === "CID" ? (
-                <Cases rows={visible} pick={choose} book={book} />
+                </Suspense>
               ) : (
-                <Defence rows={visible} pick={choose} book={book} />
+                <>
+                  <Metrics items={status} />
+                  <div className="row wrap agency-tools">
+                    <label className="row">
+                      <Search size={16} />
+                      <input
+                        aria-label="Search register"
+                        placeholder={
+                          portal === "CID"
+                            ? "Search title, file ID or seal"
+                            : "Search " + p.noun + "s"
+                        }
+                        value={term}
+                        onChange={(e) => search(e.target.value)}
+                      />
+                    </label>
+                    <small className="right">
+                      {visible.length} of {rows.length} records · r
+                      {book.watermark}
+                      {!canEdit ? " · Read only" : ""}
+                    </small>
+                  </div>
+                  {portal === "Police" ? (
+                    <Police rows={visible} pick={choose} />
+                  ) : portal === "CID" ? (
+                    <Cases rows={visible} pick={choose} book={book} />
+                  ) : (
+                    <Defence rows={visible} pick={choose} book={book} />
+                  )}
+                </>
               )}
               {edit ? (
                 <EditRecord
@@ -1081,13 +1140,15 @@ export function Agency({
                     launch={launch}
                     canEdit={canEdit}
                     publisher={account.role === "publisher"}
+                    canExport={account.can_export}
                     close={() => pick("")}
                   />
                 )
               )}
               <small className="agency-disclaimer">
-                Fictional data · {portal} training tenant · Updated every 15
-                seconds
+                Fictional data · {portal} training tenant · Register refreshes
+                every 15 seconds
+                {brief && " · Activity refreshes every minute"}
               </small>
             </>
           )}

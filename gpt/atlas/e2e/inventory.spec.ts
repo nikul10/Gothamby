@@ -876,8 +876,23 @@ test("Agency membership opens distinct workspaces and records a Police handover"
   await button("Hand over").click();
   await dialog.getByLabel("Receiving desk").selectOption("Property office");
   await save("Handover confirmed", 5);
+  await button("Add follow-up").click();
+  await dialog
+    .getByLabel("Follow-up title")
+    .fill("Confirm the training handover");
+  await save("Next step", 6);
+  await expect(button("Resolve")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await button("Shift brief").click();
+  await page.getByRole("button", { name: /My work/ }).click();
+  await page.getByLabel("Filter shift priorities").fill(title);
+  await page.locator(".shift-source").filter({ hasText: title }).click();
+  await button("Accept follow-up").click();
+  await save("Owner accepted", 7);
+  await button("Complete follow-up").click();
+  await save("Task finished", 8);
   await button("Resolve").click();
-  await save("Returned", 6);
+  await save("Returned", 9);
   await expect(dialog.getByText("Training intake")).toBeVisible();
   await page.keyboard.press("Escape");
   await switchTo("CID", "Case files");

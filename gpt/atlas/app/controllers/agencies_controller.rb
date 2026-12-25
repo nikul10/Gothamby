@@ -4,6 +4,20 @@ class AgenciesController < WorkspaceController
     render json: AgencyRegister.new(@member).overview
   end
 
+  def briefing
+    authorize @workspace, :read?
+    render json: ShiftBrief.new(@member).call(params)
+  end
+
+  def reminder
+    authorize @workspace, :export?
+    @workspace.lock!
+    item = AgencyRegister.new(@member).calendar_record(params[:id])
+    data = AgencyFollowUp.new(@member).calendar(item)
+    record_release!("calendar", item)
+    send_data data, filename: "atlas-follow-up.ics", type: "text/calendar; charset=utf-8", disposition: "attachment"
+  end
+
   def history
     authorize @workspace, :read?
     render json: AgencyRegister.new(@member).history(params[:id])

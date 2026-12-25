@@ -13,14 +13,19 @@ class AgencyRegister
 
   def overview
     scope = Artifact.where(kind: @kind).heads
-    rows = scope.order(created_at: :desc, id: :asc).limit(501).to_a
+    rows = scope.order(Arel.sql("CASE WHEN body #>> '{follow_up,state}' IN ('Assigned','Accepted') THEN 0 ELSE 1 END"), created_at: :desc, id: :asc).limit(501).to_a
     { items: rows.first(500).map { |item| entry(item) }, partial: rows.size > 500,
       desks: DESKS, families: FAMILIES, categories: CATEGORIES, custodians: custodians.map { |m| { id: m.id, label: label(m) } },
+      owners: AgencyFollowUp.candidates(@member).map { |m| { id: m.id, label: label(m) } },
       member: @member.id, watermark: @member.workspace.watermark }
   end
 
   def history(stream)
     Artifact.where(kind: @kind, stream_id: stream).order(revision: :desc).limit(50).map { |item| entry(item) }
+  end
+
+  def calendar_record(id)
+    Artifact.where(kind: @kind).heads.find(id)
   end
 
   def create(input)
@@ -42,6 +47,14 @@ class AgencyRegister
     body = current.body.deep_dup
     body.delete("media")
     action = input[:operation]
+    if AgencyFollowUp::OPERATIONS.include?(action)
+      body.delete("last_seal")
+      AgencyFollowUp.new(@member).apply(body, input)
+      return save(current.title, body, action, text(input, :note), current)
+    end
+    if [ "Resolve", "Close file" ].include?(action) && AgencyFollowUp::OPEN.include?(body.dig("follow_up", "state"))
+      raise WarehouseImport::Invalid, "Complete or cancel the active follow-up first."
+    end
     if action == "Video observation"
       invalid if %w[Closed Resolved].include?(body["state"])
       body.delete("last_seal")

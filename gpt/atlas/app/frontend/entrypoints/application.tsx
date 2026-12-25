@@ -81,6 +81,7 @@ import "../style.css";
 import "../workspace.css";
 import "../intelligence.css";
 import "../agency.css";
+import "../shift.css";
 
 const client = new QueryClient({
   defaultOptions: {

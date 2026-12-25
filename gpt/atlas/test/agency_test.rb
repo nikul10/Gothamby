@@ -100,6 +100,39 @@ class AgencyAccessTest < ActionDispatch::IntegrationTest
     { "X-CSRF-Token" => account["csrf"], "X-Workspace" => account["workspace"] }
   end
 
+  test "a private iCalendar reminder needs a current owner, an export grant and a current record" do
+    headers = login("analyst", "Police")
+    author = member("analyst", "Police")
+    member("administrator", "Police").within do
+      Membership.connection.execute("SELECT set_config('atlas.manage', 'yes', true)")
+      author.update!(can_export: false)
+      author.within do
+        book = AgencyRegister.new(author)
+        item = book.create(title: "Private title", category: "Lost property", priority: "Routine", note: "Private note")
+        due = 2.hours.from_now.utc
+        task = book.change(item.id, operation: "Add follow-up", subject: "Private task", note: "Private note", owner: author.id, due: due.iso8601)
+        get "/api/v1/agency/briefing?hours=24", headers: headers
+        assert_response :success
+        assert_equal 24, response.parsed_body["buckets"].length
+        path = "/api/v1/agency/#{task.id}/reminder"
+        get path, headers: headers
+        assert_response :forbidden
+        member("administrator", "Police").within { author.update!(can_export: true) }
+        get path, headers: headers
+        assert_response :success
+        assert_equal "text/calendar", response.media_type
+        assert_includes response.body, "DTSTART:#{due.strftime("%Y%m%dT%H%M%SZ")}\r\n"
+        assert_not_includes response.body, "Private"
+        assert_equal 1, Event.where(action: "export.calendar", resource_id: task.id).count
+        assert_raises(Pundit::NotAuthorizedError) { AgencyFollowUp.new(member("publisher", "Police")).calendar(task) }
+        book.change(task.id, operation: "Cancel follow-up", note: "Closed")
+        get path, headers: headers
+        assert_response :not_found
+      end
+      raise ActiveRecord::Rollback
+    end
+  end
+
   test "interface selection verifies membership and keeps reader permissions and tenant boundaries" do
     login("reader", "Unknown")
     assert_response :unauthorized

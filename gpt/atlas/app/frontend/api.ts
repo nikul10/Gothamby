@@ -140,3 +140,30 @@ export function selectionGate() {
     };
   };
 }
+
+export async function calendarDownload(id: string) {
+  if (!user?.can_export) throw Error("Calendar export is unavailable.");
+  const response = await fetch(
+    "/api/v1/agency/" + encodeURIComponent(id) + "/reminder",
+    {
+      headers: {
+        "X-Workspace": user.workspace,
+        "X-Access-Epoch": String(user.epoch),
+        Accept: "text/calendar",
+      },
+    },
+  );
+  if (
+    !response.ok ||
+    !response.headers.get("Content-Type")?.startsWith("text/calendar")
+  )
+    throw Error(
+      "Reminder unavailable. Refresh to check the assignment and permissions.",
+    );
+  const url = URL.createObjectURL(await response.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "atlas-follow-up.ics";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

@@ -3,6 +3,8 @@ Rails.application.routes.draw do
   get "/ready" => "shell#ready"
   scope "/api/v1" do
     get "/agency" => "agencies#index"
+    get "/agency/briefing" => "agencies#briefing"
+    get "/agency/:id/reminder" => "agencies#reminder"
     get "/agency/:id/history" => "agencies#history"
     post "/agency" => "agencies#create"
     post "/agency/:id" => "agencies#update_record"

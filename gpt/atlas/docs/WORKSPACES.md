@@ -4,6 +4,8 @@ Open the [start screen](screens/interfaces.png) or [phone layout](screens/interf
 
 For these exercises, use `analyst@example.invalid` and the analyst password from the private local file `tmp/demo-development.json`. Use fictional details only. Each demo role has training memberships in all three agency tenants so one person can compare interfaces. A selection grants no permissions. The server checks the signed-in user's active membership, workspace and role.
 
+Choose [Shift brief](SHIFT_BRIEF.md) for priorities, personal tasks, deadlines and activity history. Complete or cancel open follow-ups before resolving incidents or closing files.
+
 Choose [Field review](FIELD_REVIEW.md) within any agency register to explore a 3D survey, scan a local video or connect a bench telemetry receiver.
 
 ## Police
@@ -26,6 +28,6 @@ Choose [Field review](FIELD_REVIEW.md) within any agency register to explore a 3
 
 ## Pilot boundaries
 
-Analysts and publishers can change records. Readers and stewards can inspect them. Administrators and auditors retain their access and audit screens. The agency registers store revisions with notes and role plus abbreviated membership identifiers. A stale edit requires reopening the action. Each view covers the latest 500 records and displays the last 50 revisions per record. The simulator is disabled if the equipment list is incomplete.
+Analysts and publishers can change records. Readers and stewards can inspect them. Administrators and auditors retain their access and audit screens. The agency registers store revisions with notes and role plus abbreviated membership identifiers. A stale edit requires reopening the action. Each register covers up to 500 records, active follow-ups first, and displays the last 50 revisions per record. The simulator is disabled if the equipment list is incomplete.
 
 These are synthetic exercises. The training interfaces are mapped to the fixed workspace and tenant names in the demo seed. They have no live dispatch, evidence-system or fleet integrations. The CID exercise has no legal chain-of-custody certification. Do not use real case information, personal data or operational records.

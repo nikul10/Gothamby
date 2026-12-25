@@ -63,6 +63,24 @@ try {
     await page.getByRole("heading", { name: heading }).waitFor();
     await page.getByLabel("Search register").waitFor();
     await inspect(portal);
+    await button("Shift brief").click();
+    await page.getByRole("heading", { name: "Shift brief" }).waitFor();
+    await page.locator(".shift-bars button").nth(23).waitFor();
+    await inspect("brief-" + portal);
+    await page.getByLabel("Activity window").selectOption("168");
+    await page.locator(".shift-bars button").nth(6).waitFor();
+    assert.equal(await page.locator(".shift-bars button").count(), 7);
+    const column = page.locator(".shift-bars button").last();
+    await column.click();
+    assert.equal(await column.getAttribute("aria-pressed"), "true");
+    await page.locator(".shift-clear").click();
+    assert.equal(await column.getAttribute("aria-pressed"), "false");
+    if (await page.locator(".shift-action").count()) {
+      await page.locator(".shift-action").first().click();
+      await page.getByRole("dialog").waitFor();
+      await page.keyboard.press("Escape");
+    }
+    await button("Back to register").click();
     await page.reload();
     await page.getByRole("heading", { name: heading }).waitFor();
     await page.getByLabel("Search register").waitFor();

@@ -64,6 +64,7 @@ paths:
                   - categories
                   - families
                   - custodians
+                  - owners
                   - member
                   - watermark
                 properties:
@@ -109,6 +110,18 @@ paths:
                     type: array
                     items:
                       type: object
+                  owners:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - id
+                        - label
+                      properties:
+                        id:
+                          type: string
+                        label:
+                          type: string
                   member:
                     type: string
                   watermark:
@@ -195,6 +208,136 @@ paths:
                   type: string
                 family:
                   type: string
+  /agency/briefing:
+    get:
+      operationId: agencies_briefing
+      tags:
+        - agencies
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: hours
+          in: query
+          required: false
+          description: 8, 24 or 168 hours
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - buckets
+                  - now
+                  - partial
+                  - activity
+                properties:
+                  buckets:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - at
+                        - opened
+                        - revised
+                      properties:
+                        at:
+                          type: string
+                        opened:
+                          type: integer
+                        revised:
+                          type: integer
+                  now:
+                    type: string
+                  partial:
+                    type: boolean
+                  activity:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - id
+                        - stream_id
+                        - revision
+                        - created_at
+                        - title
+                        - action
+                        - by
+                        - note
+                        - state
+                        - task
+                      properties:
+                        id:
+                          type: string
+                        stream_id:
+                          type: string
+                        revision:
+                          type: integer
+                        created_at:
+                          type: string
+                        title:
+                          type: string
+                        action:
+                          type: string
+                        by:
+                          type: string
+                        note:
+                          type: string
+                        state:
+                          type: string
+                        task:
+                          type:
+                            - string
+                            - "null"
+        default:
+          $ref: "#/components/responses/Problem"
+  /agency/{id}/reminder:
+    get:
+      operationId: agencies_reminder
+      tags:
+        - agencies
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            text/calendar:
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: "#/components/responses/Problem"
   /agency/{id}/history:
     get:
       operationId: agencies_history
@@ -327,6 +470,13 @@ paths:
                 operation:
                   type: string
                 note:
+                  type: string
+                owner:
+                  type: string
+                subject:
+                  type: string
+                  maxLength: 120
+                due:
                   type: string
                 source:
                   type: string

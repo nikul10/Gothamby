@@ -1,0 +1,9 @@
+{
+  "runtime": "v24.22.3",
+  "files": 500,
+  "exhibitsPerFile": 50,
+  "owners": 100,
+  "rounds": 101,
+  "medianQueueMs": 0.98,
+  "p95QueueMs": 3.292
+}
