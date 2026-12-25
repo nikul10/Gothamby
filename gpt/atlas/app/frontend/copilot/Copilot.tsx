@@ -21,7 +21,9 @@ import Documents from "./Documents";
 import Citation, { type Ref } from "./Source";
 import "./copilot.css";
 type Scope = "all" | "records" | "history" | "documents" | "video";
-type Query = {
+type Filters = { match: "all" | "any"; from: string; through: string };
+const defaults: Filters = { match: "all", from: "", through: "" };
+type Query = Partial<Filters> & {
   mode: "ask" | "search";
   question: string;
   scope: Scope;
@@ -70,6 +72,22 @@ const scopes = {
   documents: "Documents",
   video: "Video notes",
 };
+function Marked({ text, request }: { text: string; request: Query }) {
+  if (request.mode !== "search") return text;
+  const words = (request.question.match(/"[^"]*"|[^"\s]+/g) ?? [])
+    .map((t) => t.replaceAll('"', "").trim())
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length);
+  if (!words.length) return text;
+  const safe = words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return (
+    <>
+      {text
+        .split(new RegExp("(" + safe.join("|") + ")", "gi"))
+        .map((part, i) => (i % 2 ? <mark key={i}>{part}</mark> : part))}
+    </>
+  );
+}
 function Results({
   book,
   request,
@@ -144,8 +162,12 @@ function Results({
                   : "Past revision"}{" "}
               · {r.label} · {r.page ? "p" + r.page : "r" + r.revision}
             </small>
-            <b>{r.title}</b>
-            <span>{r.excerpt}</span>
+            <b>
+              <Marked text={r.title} request={request} />
+            </b>
+            <span>
+              <Marked text={r.excerpt} request={request} />
+            </span>
             <small>
               {r.stream_id.slice(0, 8).toUpperCase()} · {utc(r.created_at)}
             </small>
@@ -202,6 +224,7 @@ export default function Copilot({
   const [tab, select] = useState<Mode>("ask");
   const [term, type] = useState("");
   const [scope, filter] = useState<Scope>("all");
+  const [filters, setFilters] = useState(defaults);
   const [request, run] = useState<Query>();
   const [source, open] = useState<Ref>();
   const [notice, announce] = useState("");
@@ -212,12 +235,18 @@ export default function Copilot({
     run(undefined);
     type("");
     filter("all");
+    setFilters(defaults);
     announce("");
   }
   function search(next: Query) {
     announce("");
     type(next.question);
     filter(next.scope);
+    setFilters({
+      match: next.match ?? "all",
+      from: next.from ?? "",
+      through: next.through ?? "",
+    });
     select(next.mode);
     run(next);
     setRecent(
@@ -298,13 +327,19 @@ export default function Copilot({
               <p>
                 {askMode
                   ? "Ask a supported question for a source-linked report. Other questions return matching passages when available."
-                  : "Search titles, IDs, notes, follow-ups, exhibits, video observations and reviewed documents. Every word must match within a source."}
+                  : "Search titles, IDs, notes, follow-ups, exhibits, video observations and reviewed documents. Use double quotes for an exact phrase. Filter by the date of each revision."}
               </p>
               <form
                 className="cp-question"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  search({ mode: tab, question: term.trim(), scope, page: 1 });
+                  search({
+                    mode: tab,
+                    question: term.trim(),
+                    scope,
+                    page: 1,
+                    ...(!askMode ? filters : {}),
+                  });
                 }}
               >
                 {!askMode && (
@@ -345,10 +380,52 @@ export default function Copilot({
                   <ArrowRight size={15} />
                 </button>
               </form>
+              {!askMode && (
+                <div className="cp-filters row wrap">
+                  <label>
+                    Match
+                    <select
+                      aria-label="Match"
+                      value={filters.match}
+                      onChange={(e) => {
+                        setFilters({
+                          ...filters,
+                          match: e.target.value as Filters["match"],
+                        });
+                        run(undefined);
+                      }}
+                    >
+                      <option value="all">All terms</option>
+                      <option value="any">Any term</option>
+                    </select>
+                  </label>
+                  {(["from", "through"] as const).map((k) => (
+                    <label key={k}>
+                      {k === "from" ? "From UTC" : "Through UTC"}
+                      <input
+                        type="date"
+                        value={filters[k]}
+                        onChange={(e) => {
+                          setFilters({ ...filters, [k]: e.target.value });
+                          run(undefined);
+                        }}
+                      />
+                    </label>
+                  ))}
+                  <button
+                    onClick={() => {
+                      setFilters(defaults);
+                      run(undefined);
+                    }}
+                  >
+                    Reset filters
+                  </button>
+                </div>
+              )}
               <small>
                 {askMode
                   ? "Read-only answers · Check the cited evidence before acting."
-                  : "Includes records beyond the first 500 · Up to 12 words · Newest first"}
+                  : "Includes records beyond the first 500 · Up to 12 terms · Newest first"}
               </small>
             </section>
             {request ? (
@@ -399,6 +476,13 @@ export default function Copilot({
               <button onClick={() => switchTab("docs")}>
                 <ScanText size={16} />
                 Read a document
+                <ArrowRight className="right" size={15} />
+              </button>
+              <button
+                onClick={() => ask("Follow-ups due in the next 24 hours")}
+              >
+                <Clock3 size={16} />
+                Due in 24 hours
                 <ArrowRight className="right" size={15} />
               </button>
               <button onClick={() => ask("Video observations")}>

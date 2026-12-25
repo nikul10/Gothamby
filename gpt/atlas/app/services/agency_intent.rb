@@ -2,6 +2,7 @@
 # synthetic phrases. Output is a fixed report identifier or an abstention.
 class AgencyIntent
   SHARED = {
+    soon: [ "follow-ups due in the next 24 hours", "upcoming deadlines", "tasks due soon", "what is due in the next 24 hours" ],
     overdue: [ "overdue follow ups", "overdue tasks", "what tasks are late", "missed deadlines", "past due followups", "what work is overdue" ],
     mine: [ "my tasks", "show my follow ups", "work assigned to me", "my open assignments", "show my work" ],
     today: [ "today shift summary", "today activity", "what changed today", "today handover report", "today updates" ],

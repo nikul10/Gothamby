@@ -141,6 +141,14 @@ paths:
                 question:
                   type: string
                   maxLength: 200
+                match:
+                  enum:
+                    - all
+                    - any
+                from:
+                  type: string
+                through:
+                  type: string
                 scope:
                   enum:
                     - all

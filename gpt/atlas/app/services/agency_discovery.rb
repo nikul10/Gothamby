@@ -3,9 +3,9 @@
 class AgencyDiscovery
   PAGE = 10
   TEXT = <<~SQL.squish.freeze
-    concat_ws(' ', title, stream_id::text, body->>'note', body->>'action',
+    concat_ws(chr(10), title, stream_id::text, body->>'note', body->>'action',
       body->>'state', body->>'category', body->>'priority', body->>'desk', body->>'family',
-      body#>>'{media,tag}', body#>>'{follow_up,subject}', body->>'pages',
+      body#>>'{media,tag}', body#>>'{follow_up,subject}', (SELECT string_agg(page, chr(10)) FROM jsonb_array_elements_text(body->'pages') AS page),
       jsonb_path_query_array(body, '$.exhibits[*].seal')::text,
       jsonb_path_query_array(body, '$.exhibits[*].description')::text)
   SQL
@@ -29,7 +29,7 @@ class AgencyDiscovery
     invalid if question.blank? && (mode == "ask" || scope != "documents")
     @page = page
     @terms = []
-    return search(question, scope) if mode == "search"
+    return search(question, scope, filters: input) if mode == "search"
     model = MODELS.fetch(@portal)
     age = @portal == "Police" && question.match(/\b(?:over|longer than|more than|at least)\s+(\d{1,4})\s+(hour|day)s?\b/i)
     text = age ? question.sub(age[0], "") : question
@@ -49,7 +49,17 @@ class AgencyDiscovery
 
   private
 
-  def search(question, scope, fallback: false)
+  def search_date(value)
+    return if value.nil? || value == ""
+    invalid unless value.is_a?(String) && value.match?(/\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/)
+    date = Date.iso8601(value)
+    invalid unless date.year.positive?
+    Time.utc(date.year, date.month, date.day)
+  rescue Date::Error
+    invalid
+  end
+
+  def search(question, scope, fallback: false, filters: {})
     rows = case scope
     when "records" then @library.records.heads
     when "documents" then @library.visible.where(kind: AgencyLibrary::DOCUMENT)
@@ -57,11 +67,20 @@ class AgencyDiscovery
     when "video" then @library.records.where("body->>'action' = 'Video observation'")
     else @library.visible
     end
-    @terms = question.downcase.split.uniq
-    invalid if @terms.length > 12
-    @terms.each do |term|
-      rows = rows.where("#{TEXT} ILIKE ?", "%#{ApplicationRecord.sanitize_sql_like(term)}%")
+    first = search_date(filters[:from])
+    last = search_date(filters[:through])
+    raise WarehouseImport::Invalid, "Start date must be on or before the end date." if first && last && first > last
+    rows = rows.where("created_at >= ?", first) if first
+    rows = rows.where("created_at < ?", last + 1.day) if last
+    match = filters.fetch(:match, "all")
+    invalid unless %w[any all].include?(match)
+    raise WarehouseImport::Invalid, "Close the quoted phrase." if question.count('"').odd?
+    @terms = question.downcase.scan(/"([^"]*)"|([^"\s]+)/).flatten.compact.map(&:strip).uniq
+    invalid if @terms.length > 12 || @terms.any?(&:blank?)
+    predicates = @terms.map do |term|
+      rows.where("#{TEXT} ILIKE ?", "%#{ApplicationRecord.sanitize_sql_like(term)}%")
     end
+    rows = predicates.reduce { |combined, clause| match == "any" ? combined.or(clause) : combined.and(clause) } || rows
     response = result(rows, fallback ? "I cannot verify a direct answer. Review these keyword matches." : "Search results", fallback ? "lookup" : "search")
     cite_passage(response, rows) if fallback && @question && @page == 1 && @terms.length >= 2
     response
@@ -118,9 +137,11 @@ class AgencyDiscovery
       result(service, "Units in service · #{hours} estimated workshop hours")
     when :ready
       result(rows.where("body->>'state' = 'Ready'"), "Equipment marked ready")
-    when :mine, :overdue
+    when :mine, :overdue, :soon
       active = rows.where("body#>>'{follow_up,state}' IN ('Assigned','Accepted')")
-      if intent == :mine
+      if intent == :soon
+        result(active.where("(body#>>'{follow_up,due}')::timestamptz BETWEEN ? AND ?", @now, @now + 24.hours), "Active follow-ups due in the next 24 hours")
+      elsif intent == :mine
         result(active.where("body#>>'{follow_up,owner}' = ?", @member.id), "Active follow-ups assigned to you")
       else
         result(active.where("(body#>>'{follow_up,due}')::timestamptz < ?", @now), "Overdue active follow-ups")

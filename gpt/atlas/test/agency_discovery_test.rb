@@ -68,6 +68,22 @@ class AgencyDiscoveryTest < ActiveSupport::TestCase
     end
   end
 
+  test "phrases, OR matching, date boundaries and due-soon counts keep source scope" do
+    exercise("CID") do |book, library, discovery|
+      source = travel_to(Time.utc(2026, 3, 8, 23, 59, 59)) { library.save(document.merge(pages: [ "Rack 59 blue folder", "area seven" ])) }
+      library.save(document.merge(pages: [ "Rack blue 59 folder" ]))
+      search = { mode: "search", scope: "documents", question: '"Rack 59" absent', match: "any", from: "2026-03-08", through: "2026-03-08" }
+      assert_equal [ source.id ], discovery.call(search)[:sources].pluck(:id)
+      assert_equal 0, discovery.call(search.merge(match: "all"))[:total]
+      assert_equal 0, discovery.call(search.merge(question: '"folder area"'))[:total]
+      assert_raises(WarehouseImport::Invalid) { discovery.call(search.merge(from: "2026-03-09")) }
+      assert_raises(WarehouseImport::Invalid) { discovery.call(search.merge(question: '"unfinished')) }
+      file = book.create(title: "Intake", note: "Receipt")
+      task = book.change(file.id, operation: "Add follow-up", owner: member("analyst", "CID").id, subject: "Review", due: 2.hours.from_now.utc.iso8601, note: "Check")
+      assert_includes discovery.call(mode: "ask", question: "Follow-ups due in the next 24 hours")[:sources].pluck(:id), task.id
+    end
+  end
+
   test "a direct passage must come from one complete reviewed sentence" do
     exercise("Defence") do |_, library, discovery|
       line = "The replacement valve is due on 2026-01-19."

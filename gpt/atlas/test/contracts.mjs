@@ -58,6 +58,9 @@ const schema = {
     fields("mode question", {
       mode: { enum: ["ask", "search"] },
       question: { type: "string", maxLength: 200 },
+      match: { enum: ["all", "any"] },
+      from: str,
+      through: str,
       scope: { enum: ["all", "records", "history", "video", "documents"] },
       page: int,
     }),

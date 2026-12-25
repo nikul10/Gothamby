@@ -18,6 +18,7 @@ Try a suggested question or enter your own wording. Each report shows its scope,
 | Defence | Which relief units are available? | Units marked ready |
 | All three | Today’s shift summary | New agency records and updates since midnight UTC. Document additions are separate. |
 | All three | My follow-ups | Active tasks assigned to the current membership |
+| All three | Follow-ups due in the next 24 hours | Active tasks with a deadline from now through 24 hours ahead |
 | All three | Overdue follow-ups | Active tasks that have passed their deadline |
 | All three | Video observations | Individual video notes across record history |
 
@@ -31,7 +32,7 @@ Unknown or ambiguous questions fall back to keyword matches or an unsupported me
 
 ## Universal search
 
-Choose **Universal search** and try `ARC-014` in CID, `Community` in Police or `generator` in Defence. Try a record ID, desk, reference, exhibit description, follow-up title or text from a video note. Use up to 12 space-separated terms within 200 characters. Every term must appear in the same source. Matching ignores case and accepts partial words.
+Choose **Universal search** and try `ARC-014` in CID, `Community` in Police or `generator` in Defence. Try a record ID, desk, reference, exhibit description, follow-up title or text from a video note. Use up to 12 space-separated terms within 200 characters. Use double quotes to keep a phrase together. Choose **All terms** to require every term within one source or **Any term** to match alternatives. **From UTC** and **Through UTC** include both selected dates and refer to the revision timestamp. Matching ignores case and accepts partial words.
 
 - **All sources** includes authorized agency revisions and reviewed documents. A record can appear more than once.
 - **Current records** limits matches to the newest revision in each record stream.

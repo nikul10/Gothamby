@@ -136,7 +136,22 @@ try {
     await page.getByLabel("Search all sources").fill(keyword);
     await button("Search").click();
     await page.locator(".cp-hit").first().waitFor();
-    if (portal === "CID") await inspect("universal-search");
+    if (portal === "CID") {
+      await page.getByLabel("Match", { exact: true }).selectOption("any");
+      await page
+        .getByLabel("Search all sources")
+        .fill('"ARC-014" unmatched999');
+      await button("Search").click();
+      await page.locator(".cp-hit mark").first().waitFor();
+      await inspect("universal-search");
+      await button("Reset filters").click();
+      await button("Search").click();
+      await page.getByText(/No matches. Try fewer words/).waitFor();
+      await button("Due in 24 hours").click();
+      await page
+        .getByText(/Active follow-ups due in the next 24 hours/)
+        .waitFor();
+    }
   }
   await button("Sign out").click();
   console.log(
