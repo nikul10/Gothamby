@@ -1,0 +1,432 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+import assert from "node:assert/strict";
+import { stringify, parse } from "yaml";
+import Ajv from "ajv/dist/2020.js";
+
+// A required field list keeps the deliberately open, versioned artifact bodies
+// distinct from the stable HTTP envelope.
+const str = { type: "string" },
+  int = { type: "integer" },
+  bool = { type: "boolean" },
+  obj = { type: "object" };
+const array = (items = obj) => ({ type: "array", items });
+const fields = (names, overrides = {}) => {
+  const required = names.split(" ").filter(Boolean);
+  return {
+    type: "object",
+    required,
+    properties: {
+      ...Object.fromEntries(required.map((k) => [k, str])),
+      ...overrides,
+    },
+  };
+};
+const site = fields("id code kind name", {
+  revision: int,
+  cartons: { type: ["integer", "null"] },
+});
+const entry = fields("id kind stream_id revision title body", {
+  revision: int,
+  body: obj,
+});
+const account = fields(
+  "user_id workspace role email csrf epoch can_export workspaces",
+  { epoch: int, can_export: bool, workspaces: array() },
+);
+const sources = {
+  type: "object",
+  properties: { csv: str, file: str, format_name: str, mapping: obj },
+  anyOf: [{ required: ["csv"] }, { required: ["file", "format_name"] }],
+};
+const steps = { type: "array", items: str, minItems: 1, maxItems: 3 };
+const count = { type: ["integer", "string"] };
+const proposal = fields("type key data_type");
+const schema = {
+  "sessions#create": [fields("email password"), account],
+  "sessions#show": [null, account],
+  "sessions#destroy": [null, null],
+  "sessions#switch": [fields("workspace"), account],
+  "sessions#recover": [fields("email"), fields("message")],
+  "sessions#activate": [fields("email token password"), null],
+  "records#briefing": [
+    null,
+    fields(
+      "warehouses cartons mapped shipments invoices regions pending unread",
+      {
+        warehouses: int,
+        cartons: int,
+        mapped: int,
+        shipments: int,
+        invoices: int,
+        regions: obj,
+        pending: array(),
+        unread: int,
+      },
+    ),
+  ],
+  "records#catalog": [null, fields("types links", { types: obj, links: obj })],
+  "records#index": [
+    null,
+    fields("watermark objects links reports filters partial", {
+      watermark: int,
+      objects: array(site),
+      links: array(),
+      reports: array(),
+      filters: array(),
+      partial: bool,
+    }),
+  ],
+  "records#show": [
+    null,
+    fields("object history assertions evidence", {
+      object: site,
+      history: array(),
+      assertions: array(),
+      evidence: { type: ["object", "null"] },
+    }),
+  ],
+  "records#expand": [
+    null,
+    fields("partial objects links", {
+      partial: bool,
+      objects: array(site),
+      links: array(),
+    }),
+  ],
+  "records#fields": [null, array()],
+  "records#historical_count": [
+    null,
+    fields("effective known then now", {
+      then: { type: ["object", "null"] },
+      now: { type: ["object", "null"] },
+    }),
+  ],
+  "records#fixture": [null, fields("csv")],
+  "records#preview": [
+    sources,
+    fields("headers fields mapping rows count", {
+      headers: array(str),
+      fields: array(str),
+      mapping: obj,
+      rows: array(),
+      count: int,
+    }),
+  ],
+  "records#validate_rows": [
+    sources,
+    fields("added corrected unchanged rejects", {
+      added: int,
+      corrected: int,
+      unchanged: int,
+      rejects: array(),
+    }),
+  ],
+  "records#mappings": [null, array()],
+  "records#runs": [
+    null,
+    fields("watermark runs", { watermark: int, runs: array() }),
+  ],
+  "records#collection": [null, fields("id title body", { body: obj })],
+  "records#report": [
+    null,
+    fields("id title body watermark pending approvable", {
+      body: fields("rows", { rows: array(site) }),
+      watermark: int,
+      pending: bool,
+      approvable: bool,
+    }),
+  ],
+  "records#export": [null, "text/html"],
+  "records#audit": [null, fields("rows more", { rows: array(), more: bool })],
+  "reviews#patterns": [
+    null,
+    fields("options patterns", { options: array(), patterns: array() }),
+  ],
+  "reviews#run_pattern": [
+    fields("steps", { steps, code: str }),
+    fields("stages partial", { stages: array(), partial: bool }),
+  ],
+  "reviews#explore": [
+    fields("", {
+      search: str,
+      minimum: count,
+      region: str,
+      sort: count,
+      bbox: str,
+      period: str,
+      cursor: { type: ["string", "null"] },
+      include_links: bool,
+    }),
+    fields("rows buckets shipments", {
+      rows: array(site),
+      buckets: array(),
+      shipments: int,
+    }),
+  ],
+  "reviews#matches": [
+    null,
+    fields("members candidates groups", {
+      members: array(),
+      candidates: array(array()),
+      groups: array(),
+    }),
+  ],
+  "governance#operations": [
+    null,
+    fields("hold days failed inventory", {
+      hold: bool,
+      days: int,
+      failed: int,
+      inventory: array(),
+    }),
+  ],
+  "governance#access": [
+    null,
+    fields("members watermark", { members: array(), watermark: int }),
+  ],
+  "governance#history": [null, array(entry)],
+  "governance#review_retention": [
+    null,
+    fields("hold counts dependencies releases", {
+      hold: bool,
+      counts: int,
+      dependencies: obj,
+      releases: int,
+    }),
+  ],
+  "governance#preview": [
+    proposal,
+    fields("schema affected addition", { schema: obj, affected: int }),
+  ],
+  "studio#index": [null, array(entry)],
+  "studio#versions": [null, array(entry)],
+  "studio#visuals": [null, array(entry)],
+  "studio#assignees": [null, array(fields("id label"))],
+  "studio#audience": [null, fields("ready", { ready: bool })],
+  "resources#media": [null, "video/mp4"],
+  "resources#offline": [
+    fields("device", { token: str }),
+    {
+      anyOf: [
+        fields("token"),
+        fields("conflicts reviewed", { conflicts: int, reviewed: int }),
+      ],
+    },
+  ],
+  "resources#lookup": [
+    fields("term", { offline: bool }),
+    fields("registry citations remote partial", {
+      registry: obj,
+      citations: array(),
+      remote: array(),
+      partial: bool,
+    }),
+  ],
+};
+const writes = {
+  "records#stage": sources,
+  "records#resume": fields("operation"),
+  "records#save_mapping": { allOf: [sources, fields("title")] },
+  "records#import": sources,
+  "records#record_field": fields("key value reason", { value: {} }),
+  "records#assertion": fields("kind cartons locator", { cartons: count }),
+  "records#correct": fields("cartons reason effective_on", { cartons: count }),
+  "records#publish": fields("title ids", { ids: array(str) }),
+  "records#approve": obj,
+  "records#save_filter": fields("title filter", { filter: obj, shared: bool }),
+  "governance#invite": fields("email role"),
+  "governance#retain": fields("days", { days: count, hold: bool }),
+  "governance#retry_failed": obj,
+  "governance#grant": fields("grant", { grant: obj }),
+  "governance#publish": proposal,
+  "reviews#decide": fields("primary secondary reason decision"),
+  "reviews#revise": obj,
+  "reviews#save_pattern": fields("title steps", { steps, code: str }),
+  "studio#create": fields("kind"),
+  "studio#block": fields("text"),
+  "studio#revise": fields("operation"),
+  "resources#segment": fields("source title start finish", {
+    start: count,
+    finish: count,
+  }),
+};
+const json = (schema) => ({ "application/json": { schema } });
+const binary = (mime) => ({
+  [mime]: { schema: { type: "string", format: "binary" } },
+});
+const spec = {
+  openapi: "3.1.0",
+  info: {
+    title: "ATLAS local workspace",
+    version: "1.0.0",
+    description:
+      "Cookie sessions. Start with the Rails page CSRF token. Access is scoped to the active workspace. Commands use quoted revisions and a unique command key.",
+  },
+  servers: [{ url: "/api/v1" }],
+  components: {
+    securitySchemes: {
+      session: { type: "apiKey", in: "cookie", name: "_atlas" },
+    },
+    responses: {
+      Problem: {
+        description: "Denied, missing, stale or invalid request",
+        content: json(fields("error", { error: fields("message") })),
+      },
+    },
+  },
+  security: [{ session: [] }],
+  paths: {},
+};
+const source = readFileSync("config/routes.rb", "utf8").split(
+  'scope "/api/v1" do',
+)[1];
+for (const [, verb, route, action] of source.matchAll(
+  /^    (get|post|delete) "([^"]+)" => "(\w+#\w+)"/gm,
+)) {
+  const path = route.replace(/:(\w+)/g, "{$1}");
+  const command = writes[action];
+  assert(command || schema[action], "Missing contract for " + action);
+  const [input, output] = command ? [command, fields("id")] : schema[action];
+  const parameters = [];
+  const add = (name, where = "header", required = true, description = name) =>
+    parameters.push({ name, in: where, required, description, schema: str });
+  for (const [, name] of path.matchAll(/\{(\w+)\}/g)) add(name, "path");
+  if (!action.startsWith("sessions#")) {
+    add("X-Workspace");
+    add("X-Access-Epoch", "header", false);
+  }
+  if (verb !== "get") add("X-CSRF-Token");
+  if (command) {
+    add("Idempotency-Key");
+    add(
+      "If-Match",
+      "header",
+      true,
+      action === "studio#block"
+        ? "Quoted block version"
+        : "Quoted workspace watermark",
+    );
+  }
+  if (action === "records#historical_count") {
+    add("effective", "query");
+    add("known", "query");
+  }
+  if (action === "records#audit")
+    for (const k of ["before", "actor", "from", "to", "action_name"])
+      add(k, "query", false);
+  if (action === "records#fixture") add("extra", "query", false);
+  if (action === "resources#media") add("Range", "header", false);
+  const responses = { default: { $ref: "#/components/responses/Problem" } };
+  const success = { description: "Successful response" };
+  if (output)
+    success.content =
+      typeof output === "string" ? binary(output) : json(output);
+  if (command) {
+    responses[200] = {
+      description: "Replay or unchanged data",
+      content: json(output),
+    };
+    if (action === "records#stage")
+      responses[202] = {
+        description: "Import queued",
+        content: json(fields("id status_url")),
+      };
+    else responses[201] = success;
+  } else responses[output ? 200 : 204] = success;
+  if (action === "resources#media") {
+    responses[206] = success;
+    responses[416] = { description: "Range not satisfiable" };
+  }
+  const op = {
+    operationId:
+      action.replace("#", "_") + (path === "/media/{id}" ? "_segment" : ""),
+    tags: [action.split("#")[0]],
+    parameters,
+    responses,
+  };
+  if (input) op.requestBody = { required: true, content: json(input) };
+  if (
+    ["sessions#create", "sessions#recover", "sessions#activate"].includes(
+      action,
+    )
+  )
+    op.security = [];
+  (spec.paths[path] ??= {})[verb] = op;
+  if (action === "records#report")
+    spec.paths[path + ".pdf"] = {
+      get: {
+        ...op,
+        operationId: "records_pdf",
+        responses: {
+          200: {
+            description: "Reviewed PDF",
+            content: binary("application/pdf"),
+          },
+          default: responses.default,
+        },
+      },
+    };
+}
+const validator = new Ajv({ strict: false, allErrors: true });
+const validate = (schema, body, label) => {
+  const fn = validator.compile(schema);
+  if (!fn(body))
+    throw Error(
+      label +
+        ": " +
+        fn.errors.map((e) => e.instancePath + " " + e.keyword).join(", "),
+    );
+};
+export function checkExchange(verb, path, input, status, output) {
+  const op = spec.paths[path][verb];
+  if (op.requestBody)
+    validate(
+      op.requestBody.content["application/json"].schema,
+      input,
+      op.operationId + " request",
+    );
+  const result = op.responses[status];
+  assert(result, "Unexpected " + status + " for " + op.operationId);
+  if (result.content)
+    validate(
+      result.content["application/json"].schema,
+      output,
+      op.operationId + " response",
+    );
+}
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  const file = "docs/openapi.yaml";
+  if (process.argv.includes("--write"))
+    writeFileSync(
+      file,
+      stringify(spec, { aliasDuplicateObjects: false, lineWidth: 110 }),
+    );
+  assert.deepEqual(
+    parse(readFileSync(file, "utf8")),
+    spec,
+    "API contract drift. Run node test/contracts.mjs --write",
+  );
+  const ids = new Set();
+  for (const op of Object.values(spec.paths).flatMap((p) => Object.values(p))) {
+    assert(!ids.has(op.operationId));
+    ids.add(op.operationId);
+    if (op.requestBody)
+      validator.compile(op.requestBody.content["application/json"].schema);
+    for (const r of Object.values(op.responses))
+      if (r.content?.["application/json"])
+        validator.compile(r.content["application/json"].schema);
+  }
+  assert.throws(
+    () => checkExchange("post", "/patterns/run", { steps: "bad" }, 200, {}),
+    /request/,
+  );
+  assert.throws(
+    () => checkExchange("get", "/objects", null, 200, { objects: [] }),
+    /response/,
+  );
+  console.log(ids.size + " API operations checked");
+}

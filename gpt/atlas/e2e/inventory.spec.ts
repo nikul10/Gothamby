@@ -1,6 +1,72 @@
 import { test, expect, type Page, type BrowserContext } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
+import { checkExchange } from "../test/contracts.mjs";
+
+// Exercise the documented JSON envelopes with an authenticated client.
+// Never print an exchange body. Session tokens stay in the browser test.
+async function checkContracts(page: Page) {
+  const headers: Record<string, string> = {};
+  async function exchange(
+    template: string,
+    data?: Record<string, unknown>,
+    path = template,
+  ) {
+    const result = await page.request.fetch("/api/v1" + path, {
+      method: data ? "POST" : "GET",
+      headers,
+      data,
+    });
+    expect(result.status(), template).toBe(200);
+    const output = await result.json();
+    checkExchange(
+      data ? "post" : "get",
+      template,
+      data,
+      result.status(),
+      output,
+    );
+    return output;
+  }
+  const me = await exchange("/me");
+  headers["X-Workspace"] = me.workspace;
+  headers["X-Access-Epoch"] = String(me.epoch);
+  headers["X-CSRF-Token"] = me.csrf;
+  const inventory = await exchange("/objects");
+  const site = inventory.objects.find(
+    (item: { code: string }) => item.code === "W01",
+  );
+  for (const route of [
+    "/objects/{id}",
+    "/objects/{id}/links",
+    "/objects/{id}/fields",
+  ]) {
+    await exchange(route, undefined, route.replace("{id}", site.id));
+  }
+  for (const route of [
+    "/briefing",
+    "/catalog",
+    "/studio",
+    "/schema-revisions",
+    "/patterns",
+    "/mappings",
+    "/runs",
+    "/assignees",
+  ])
+    await exchange(route);
+  const { csv } = await exchange("/fixture");
+  const sample = { csv, mapping: { stock_cartons: "inventory" } };
+  await exchange("/imports/preview", sample);
+  await exchange("/imports/validate", sample);
+  await exchange("/queries", { search: "W01", sort: -1, include_links: true });
+  await exchange("/patterns/run", {
+    steps: ["out/dispatched", "out/billed"],
+    code: "W01",
+  });
+  await exchange("/lookup", { term: "W01" });
+  const { token } = await exchange("/offline", { device: "contract-check" });
+  await exchange("/offline", { device: "contract-check", token });
+}
 
 // Reuse a real reader session for the final revocation scenario. Session
 // cookies stay in this worker's memory and are never written to the project.
@@ -39,6 +105,7 @@ test("01, 02, 03, 06, 07 • import, inspect, publish and compare two readers", 
   browser,
 }) => {
   await login(page, "analyst");
+  await checkContracts(page);
   await sandbox(page);
   await expect(page.getByText("No warehouses yet")).toBeVisible();
   await page.getByText("Import CSV").click();

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+node test/contracts.mjs
 npm run lint
 npm run typecheck
 npm test

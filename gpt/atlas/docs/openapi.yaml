@@ -1,0 +1,3871 @@
+openapi: 3.1.0
+info:
+  title: ATLAS local workspace
+  version: 1.0.0
+  description: Cookie sessions. Start with the Rails page CSRF token. Access is scoped to the active workspace.
+    Commands use quoted revisions and a unique command key.
+servers:
+  - url: /api/v1
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: _atlas
+  responses:
+    Problem:
+      description: Denied, missing, stale or invalid request
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - error
+            properties:
+              error:
+                type: object
+                required:
+                  - message
+                properties:
+                  message:
+                    type: string
+security:
+  - session: []
+paths:
+  /objects/{id}/retention:
+    get:
+      operationId: governance_review_retention
+      tags:
+        - governance
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - hold
+                  - counts
+                  - dependencies
+                  - releases
+                properties:
+                  hold:
+                    type: boolean
+                  counts:
+                    type: integer
+                  dependencies:
+                    type: object
+                  releases:
+                    type: integer
+        default:
+          $ref: "#/components/responses/Problem"
+  /artifacts/{id}/approve:
+    post:
+      operationId: records_approve
+      tags:
+        - records
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+  /studio/{id}/audience:
+    get:
+      operationId: studio_audience
+      tags:
+        - studio
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ready
+                properties:
+                  ready:
+                    type: boolean
+        default:
+          $ref: "#/components/responses/Problem"
+  /patterns:
+    get:
+      operationId: reviews_patterns
+      tags:
+        - reviews
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - options
+                  - patterns
+                properties:
+                  options:
+                    type: array
+                    items:
+                      type: object
+                  patterns:
+                    type: array
+                    items:
+                      type: object
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: reviews_save_pattern
+      tags:
+        - reviews
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - title
+                - steps
+              properties:
+                title:
+                  type: string
+                steps:
+                  type: array
+                  items:
+                    type: string
+                  minItems: 1
+                  maxItems: 3
+                code:
+                  type: string
+  /patterns/run:
+    post:
+      operationId: reviews_run_pattern
+      tags:
+        - reviews
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - stages
+                  - partial
+                properties:
+                  stages:
+                    type: array
+                    items:
+                      type: object
+                  partial:
+                    type: boolean
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - steps
+              properties:
+                steps:
+                  type: array
+                  items:
+                    type: string
+                  minItems: 1
+                  maxItems: 3
+                code:
+                  type: string
+  /studio/{stream}/blocks/{block_id}:
+    post:
+      operationId: studio_block
+      tags:
+        - studio
+      parameters:
+        - name: stream
+          in: path
+          required: true
+          description: stream
+          schema:
+            type: string
+        - name: block_id
+          in: path
+          required: true
+          description: block_id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted block version
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - text
+              properties:
+                text:
+                  type: string
+  /objects/{id}/fields:
+    get:
+      operationId: records_fields
+      tags:
+        - records
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: records_record_field
+      tags:
+        - records
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - key
+                - value
+                - reason
+              properties:
+                key:
+                  type: string
+                value: {}
+                reason:
+                  type: string
+  /objects/{id}/count:
+    get:
+      operationId: records_historical_count
+      tags:
+        - records
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: effective
+          in: query
+          required: true
+          description: effective
+          schema:
+            type: string
+        - name: known
+          in: query
+          required: true
+          description: known
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - effective
+                  - known
+                  - then
+                  - now
+                properties:
+                  effective:
+                    type: string
+                  known:
+                    type: string
+                  then:
+                    type:
+                      - object
+                      - "null"
+                  now:
+                    type:
+                      - object
+                      - "null"
+        default:
+          $ref: "#/components/responses/Problem"
+  /assignees:
+    get:
+      operationId: studio_assignees
+      tags:
+        - studio
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required:
+                    - id
+                    - label
+                  properties:
+                    id:
+                      type: string
+                    label:
+                      type: string
+        default:
+          $ref: "#/components/responses/Problem"
+  /exports/{id}:
+    get:
+      operationId: records_export
+      tags:
+        - records
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            text/html:
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: "#/components/responses/Problem"
+  /imports/validate:
+    post:
+      operationId: records_validate_rows
+      tags:
+        - records
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - added
+                  - corrected
+                  - unchanged
+                  - rejects
+                properties:
+                  added:
+                    type: integer
+                  corrected:
+                    type: integer
+                  unchanged:
+                    type: integer
+                  rejects:
+                    type: array
+                    items:
+                      type: object
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                csv:
+                  type: string
+                file:
+                  type: string
+                format_name:
+                  type: string
+                mapping:
+                  type: object
+              anyOf:
+                - required:
+                    - csv
+                - required:
+                    - file
+                    - format_name
+  /mappings:
+    get:
+      operationId: records_mappings
+      tags:
+        - records
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: records_save_mapping
+      tags:
+        - records
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - type: object
+                  properties:
+                    csv:
+                      type: string
+                    file:
+                      type: string
+                    format_name:
+                      type: string
+                    mapping:
+                      type: object
+                  anyOf:
+                    - required:
+                        - csv
+                    - required:
+                        - file
+                        - format_name
+                - type: object
+                  required:
+                    - title
+                  properties:
+                    title:
+                      type: string
+  /briefing:
+    get:
+      operationId: records_briefing
+      tags:
+        - records
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - warehouses
+                  - cartons
+                  - mapped
+                  - shipments
+                  - invoices
+                  - regions
+                  - pending
+                  - unread
+                properties:
+                  warehouses:
+                    type: integer
+                  cartons:
+                    type: integer
+                  mapped:
+                    type: integer
+                  shipments:
+                    type: integer
+                  invoices:
+                    type: integer
+                  regions:
+                    type: object
+                  pending:
+                    type: array
+                    items:
+                      type: object
+                  unread:
+                    type: integer
+        default:
+          $ref: "#/components/responses/Problem"
+  /collections/{id}:
+    get:
+      operationId: records_collection
+      tags:
+        - records
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                  - title
+                  - body
+                properties:
+                  id:
+                    type: string
+                  title:
+                    type: string
+                  body:
+                    type: object
+        default:
+          $ref: "#/components/responses/Problem"
+  /objects/{id}/assertions:
+    post:
+      operationId: records_assertion
+      tags:
+        - records
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - kind
+                - cartons
+                - locator
+              properties:
+                kind:
+                  type: string
+                cartons:
+                  type:
+                    - integer
+                    - string
+                locator:
+                  type: string
+  /objects/{id}/links:
+    get:
+      operationId: records_expand
+      tags:
+        - records
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - partial
+                  - objects
+                  - links
+                properties:
+                  partial:
+                    type: boolean
+                  objects:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - id
+                        - code
+                        - kind
+                        - name
+                      properties:
+                        id:
+                          type: string
+                        code:
+                          type: string
+                        kind:
+                          type: string
+                        name:
+                          type: string
+                        revision:
+                          type: integer
+                        cartons:
+                          type:
+                            - integer
+                            - "null"
+                  links:
+                    type: array
+                    items:
+                      type: object
+        default:
+          $ref: "#/components/responses/Problem"
+  /visuals/{kind}:
+    get:
+      operationId: studio_visuals
+      tags:
+        - studio
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          description: kind
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required:
+                    - id
+                    - kind
+                    - stream_id
+                    - revision
+                    - title
+                    - body
+                  properties:
+                    id:
+                      type: string
+                    kind:
+                      type: string
+                    stream_id:
+                      type: string
+                    revision:
+                      type: integer
+                    title:
+                      type: string
+                    body:
+                      type: object
+        default:
+          $ref: "#/components/responses/Problem"
+  /runs:
+    get:
+      operationId: records_runs
+      tags:
+        - records
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - watermark
+                  - runs
+                properties:
+                  watermark:
+                    type: integer
+                  runs:
+                    type: array
+                    items:
+                      type: object
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: records_stage
+      tags:
+        - records
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "202":
+          description: Import queued
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                  - status_url
+                properties:
+                  id:
+                    type: string
+                  status_url:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                csv:
+                  type: string
+                file:
+                  type: string
+                format_name:
+                  type: string
+                mapping:
+                  type: object
+              anyOf:
+                - required:
+                    - csv
+                - required:
+                    - file
+                    - format_name
+  /runs/{id}:
+    post:
+      operationId: records_resume
+      tags:
+        - records
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - operation
+              properties:
+                operation:
+                  type: string
+  /recovery:
+    post:
+      operationId: sessions_recover
+      tags:
+        - sessions
+      parameters:
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - message
+                properties:
+                  message:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+              properties:
+                email:
+                  type: string
+      security: []
+  /activate:
+    post:
+      operationId: sessions_activate
+      tags:
+        - sessions
+      parameters:
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Successful response
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - token
+                - password
+              properties:
+                email:
+                  type: string
+                token:
+                  type: string
+                password:
+                  type: string
+      security: []
+  /invitations:
+    post:
+      operationId: governance_invite
+      tags:
+        - governance
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - role
+              properties:
+                email:
+                  type: string
+                role:
+                  type: string
+  /retention:
+    post:
+      operationId: governance_retain
+      tags:
+        - governance
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - days
+              properties:
+                days:
+                  type:
+                    - integer
+                    - string
+                hold:
+                  type: boolean
+  /operations:
+    get:
+      operationId: governance_operations
+      tags:
+        - governance
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - hold
+                  - days
+                  - failed
+                  - inventory
+                properties:
+                  hold:
+                    type: boolean
+                  days:
+                    type: integer
+                  failed:
+                    type: integer
+                  inventory:
+                    type: array
+                    items:
+                      type: object
+        default:
+          $ref: "#/components/responses/Problem"
+  /operations/retry:
+    post:
+      operationId: governance_retry_failed
+      tags:
+        - governance
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+  /lookup:
+    post:
+      operationId: resources_lookup
+      tags:
+        - resources
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - registry
+                  - citations
+                  - remote
+                  - partial
+                properties:
+                  registry:
+                    type: object
+                  citations:
+                    type: array
+                    items:
+                      type: object
+                  remote:
+                    type: array
+                    items:
+                      type: object
+                  partial:
+                    type: boolean
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - term
+              properties:
+                term:
+                  type: string
+                offline:
+                  type: boolean
+  /offline:
+    post:
+      operationId: resources_offline
+      tags:
+        - resources
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - type: object
+                    required:
+                      - token
+                    properties:
+                      token:
+                        type: string
+                  - type: object
+                    required:
+                      - conflicts
+                      - reviewed
+                    properties:
+                      conflicts:
+                        type: integer
+                      reviewed:
+                        type: integer
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - device
+              properties:
+                device:
+                  type: string
+                token:
+                  type: string
+  /media:
+    get:
+      operationId: resources_media
+      tags:
+        - resources
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: Range
+          in: header
+          required: false
+          description: Range
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            video/mp4:
+              schema:
+                type: string
+                format: binary
+        "206":
+          description: Successful response
+          content:
+            video/mp4:
+              schema:
+                type: string
+                format: binary
+        "416":
+          description: Range not satisfiable
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: resources_segment
+      tags:
+        - resources
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - source
+                - title
+                - start
+                - finish
+              properties:
+                source:
+                  type: string
+                title:
+                  type: string
+                start:
+                  type:
+                    - integer
+                    - string
+                finish:
+                  type:
+                    - integer
+                    - string
+  /media/{id}:
+    get:
+      operationId: resources_media_segment
+      tags:
+        - resources
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: Range
+          in: header
+          required: false
+          description: Range
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            video/mp4:
+              schema:
+                type: string
+                format: binary
+        "206":
+          description: Successful response
+          content:
+            video/mp4:
+              schema:
+                type: string
+                format: binary
+        "416":
+          description: Range not satisfiable
+        default:
+          $ref: "#/components/responses/Problem"
+  /studio:
+    get:
+      operationId: studio_index
+      tags:
+        - studio
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required:
+                    - id
+                    - kind
+                    - stream_id
+                    - revision
+                    - title
+                    - body
+                  properties:
+                    id:
+                      type: string
+                    kind:
+                      type: string
+                    stream_id:
+                      type: string
+                    revision:
+                      type: integer
+                    title:
+                      type: string
+                    body:
+                      type: object
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: studio_create
+      tags:
+        - studio
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - kind
+              properties:
+                kind:
+                  type: string
+  /studio/{id}/history:
+    get:
+      operationId: studio_versions
+      tags:
+        - studio
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required:
+                    - id
+                    - kind
+                    - stream_id
+                    - revision
+                    - title
+                    - body
+                  properties:
+                    id:
+                      type: string
+                    kind:
+                      type: string
+                    stream_id:
+                      type: string
+                    revision:
+                      type: integer
+                    title:
+                      type: string
+                    body:
+                      type: object
+        default:
+          $ref: "#/components/responses/Problem"
+  /studio/{id}:
+    post:
+      operationId: studio_revise
+      tags:
+        - studio
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - operation
+              properties:
+                operation:
+                  type: string
+  /queries:
+    post:
+      operationId: reviews_explore
+      tags:
+        - reviews
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - rows
+                  - buckets
+                  - shipments
+                properties:
+                  rows:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - id
+                        - code
+                        - kind
+                        - name
+                      properties:
+                        id:
+                          type: string
+                        code:
+                          type: string
+                        kind:
+                          type: string
+                        name:
+                          type: string
+                        revision:
+                          type: integer
+                        cartons:
+                          type:
+                            - integer
+                            - "null"
+                  buckets:
+                    type: array
+                    items:
+                      type: object
+                  shipments:
+                    type: integer
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: []
+              properties:
+                search:
+                  type: string
+                minimum:
+                  type:
+                    - integer
+                    - string
+                region:
+                  type: string
+                sort:
+                  type:
+                    - integer
+                    - string
+                bbox:
+                  type: string
+                period:
+                  type: string
+                cursor:
+                  type:
+                    - string
+                    - "null"
+                include_links:
+                  type: boolean
+  /resolutions:
+    get:
+      operationId: reviews_matches
+      tags:
+        - reviews
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - members
+                  - candidates
+                  - groups
+                properties:
+                  members:
+                    type: array
+                    items:
+                      type: object
+                  candidates:
+                    type: array
+                    items:
+                      type: array
+                      items:
+                        type: object
+                  groups:
+                    type: array
+                    items:
+                      type: object
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: reviews_decide
+      tags:
+        - reviews
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - primary
+                - secondary
+                - reason
+                - decision
+              properties:
+                primary:
+                  type: string
+                secondary:
+                  type: string
+                reason:
+                  type: string
+                decision:
+                  type: string
+  /resolutions/{id}:
+    post:
+      operationId: reviews_revise
+      tags:
+        - reviews
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+  /access:
+    get:
+      operationId: governance_access
+      tags:
+        - governance
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - members
+                  - watermark
+                properties:
+                  members:
+                    type: array
+                    items:
+                      type: object
+                  watermark:
+                    type: integer
+        default:
+          $ref: "#/components/responses/Problem"
+  /access/{id}:
+    post:
+      operationId: governance_grant
+      tags:
+        - governance
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - grant
+              properties:
+                grant:
+                  type: object
+  /schema-revisions:
+    get:
+      operationId: governance_history
+      tags:
+        - governance
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required:
+                    - id
+                    - kind
+                    - stream_id
+                    - revision
+                    - title
+                    - body
+                  properties:
+                    id:
+                      type: string
+                    kind:
+                      type: string
+                    stream_id:
+                      type: string
+                    revision:
+                      type: integer
+                    title:
+                      type: string
+                    body:
+                      type: object
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: governance_publish
+      tags:
+        - governance
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - type
+                - key
+                - data_type
+              properties:
+                type:
+                  type: string
+                key:
+                  type: string
+                data_type:
+                  type: string
+  /schema-revisions/preview:
+    post:
+      operationId: governance_preview
+      tags:
+        - governance
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - schema
+                  - affected
+                  - addition
+                properties:
+                  schema:
+                    type: object
+                  affected:
+                    type: integer
+                  addition:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - type
+                - key
+                - data_type
+              properties:
+                type:
+                  type: string
+                key:
+                  type: string
+                data_type:
+                  type: string
+  /session:
+    post:
+      operationId: sessions_create
+      tags:
+        - sessions
+      parameters:
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - user_id
+                  - workspace
+                  - role
+                  - email
+                  - csrf
+                  - epoch
+                  - can_export
+                  - workspaces
+                properties:
+                  user_id:
+                    type: string
+                  workspace:
+                    type: string
+                  role:
+                    type: string
+                  email:
+                    type: string
+                  csrf:
+                    type: string
+                  epoch:
+                    type: integer
+                  can_export:
+                    type: boolean
+                  workspaces:
+                    type: array
+                    items:
+                      type: object
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                password:
+                  type: string
+      security: []
+    delete:
+      operationId: sessions_destroy
+      tags:
+        - sessions
+      parameters:
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Successful response
+        default:
+          $ref: "#/components/responses/Problem"
+  /me:
+    get:
+      operationId: sessions_show
+      tags:
+        - sessions
+      parameters: []
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - user_id
+                  - workspace
+                  - role
+                  - email
+                  - csrf
+                  - epoch
+                  - can_export
+                  - workspaces
+                properties:
+                  user_id:
+                    type: string
+                  workspace:
+                    type: string
+                  role:
+                    type: string
+                  email:
+                    type: string
+                  csrf:
+                    type: string
+                  epoch:
+                    type: integer
+                  can_export:
+                    type: boolean
+                  workspaces:
+                    type: array
+                    items:
+                      type: object
+        default:
+          $ref: "#/components/responses/Problem"
+  /workspace-switches:
+    post:
+      operationId: sessions_switch
+      tags:
+        - sessions
+      parameters:
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - user_id
+                  - workspace
+                  - role
+                  - email
+                  - csrf
+                  - epoch
+                  - can_export
+                  - workspaces
+                properties:
+                  user_id:
+                    type: string
+                  workspace:
+                    type: string
+                  role:
+                    type: string
+                  email:
+                    type: string
+                  csrf:
+                    type: string
+                  epoch:
+                    type: integer
+                  can_export:
+                    type: boolean
+                  workspaces:
+                    type: array
+                    items:
+                      type: object
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - workspace
+              properties:
+                workspace:
+                  type: string
+  /catalog:
+    get:
+      operationId: records_catalog
+      tags:
+        - records
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - types
+                  - links
+                properties:
+                  types:
+                    type: object
+                  links:
+                    type: object
+        default:
+          $ref: "#/components/responses/Problem"
+  /objects:
+    get:
+      operationId: records_index
+      tags:
+        - records
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - watermark
+                  - objects
+                  - links
+                  - reports
+                  - filters
+                  - partial
+                properties:
+                  watermark:
+                    type: integer
+                  objects:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - id
+                        - code
+                        - kind
+                        - name
+                      properties:
+                        id:
+                          type: string
+                        code:
+                          type: string
+                        kind:
+                          type: string
+                        name:
+                          type: string
+                        revision:
+                          type: integer
+                        cartons:
+                          type:
+                            - integer
+                            - "null"
+                  links:
+                    type: array
+                    items:
+                      type: object
+                  reports:
+                    type: array
+                    items:
+                      type: object
+                  filters:
+                    type: array
+                    items:
+                      type: object
+                  partial:
+                    type: boolean
+        default:
+          $ref: "#/components/responses/Problem"
+  /objects/{id}/facts:
+    post:
+      operationId: records_correct
+      tags:
+        - records
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - cartons
+                - reason
+                - effective_on
+              properties:
+                cartons:
+                  type:
+                    - integer
+                    - string
+                reason:
+                  type: string
+                effective_on:
+                  type: string
+  /objects/{id}:
+    get:
+      operationId: records_show
+      tags:
+        - records
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - object
+                  - history
+                  - assertions
+                  - evidence
+                properties:
+                  object:
+                    type: object
+                    required:
+                      - id
+                      - code
+                      - kind
+                      - name
+                    properties:
+                      id:
+                        type: string
+                      code:
+                        type: string
+                      kind:
+                        type: string
+                      name:
+                        type: string
+                      revision:
+                        type: integer
+                      cartons:
+                        type:
+                          - integer
+                          - "null"
+                  history:
+                    type: array
+                    items:
+                      type: object
+                  assertions:
+                    type: array
+                    items:
+                      type: object
+                  evidence:
+                    type:
+                      - object
+                      - "null"
+        default:
+          $ref: "#/components/responses/Problem"
+  /imports/preview:
+    post:
+      operationId: records_preview
+      tags:
+        - records
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - headers
+                  - fields
+                  - mapping
+                  - rows
+                  - count
+                properties:
+                  headers:
+                    type: array
+                    items:
+                      type: string
+                  fields:
+                    type: array
+                    items:
+                      type: string
+                  mapping:
+                    type: object
+                  rows:
+                    type: array
+                    items:
+                      type: object
+                  count:
+                    type: integer
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                csv:
+                  type: string
+                file:
+                  type: string
+                format_name:
+                  type: string
+                mapping:
+                  type: object
+              anyOf:
+                - required:
+                    - csv
+                - required:
+                    - file
+                    - format_name
+  /imports:
+    post:
+      operationId: records_import
+      tags:
+        - records
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                csv:
+                  type: string
+                file:
+                  type: string
+                format_name:
+                  type: string
+                mapping:
+                  type: object
+              anyOf:
+                - required:
+                    - csv
+                - required:
+                    - file
+                    - format_name
+  /fixture:
+    get:
+      operationId: records_fixture
+      tags:
+        - records
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: extra
+          in: query
+          required: false
+          description: extra
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - csv
+                properties:
+                  csv:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+  /collections:
+    post:
+      operationId: records_save_filter
+      tags:
+        - records
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - title
+                - filter
+              properties:
+                title:
+                  type: string
+                filter:
+                  type: object
+                shared:
+                  type: boolean
+  /artifacts:
+    post:
+      operationId: records_publish
+      tags:
+        - records
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - title
+                - ids
+              properties:
+                title:
+                  type: string
+                ids:
+                  type: array
+                  items:
+                    type: string
+  /artifacts/{id}:
+    get:
+      operationId: records_report
+      tags:
+        - records
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                  - title
+                  - body
+                  - watermark
+                  - pending
+                  - approvable
+                properties:
+                  id:
+                    type: string
+                  title:
+                    type: string
+                  body:
+                    type: object
+                    required:
+                      - rows
+                    properties:
+                      rows:
+                        type: array
+                        items:
+                          type: object
+                          required:
+                            - id
+                            - code
+                            - kind
+                            - name
+                          properties:
+                            id:
+                              type: string
+                            code:
+                              type: string
+                            kind:
+                              type: string
+                            name:
+                              type: string
+                            revision:
+                              type: integer
+                            cartons:
+                              type:
+                                - integer
+                                - "null"
+                  watermark:
+                    type: integer
+                  pending:
+                    type: boolean
+                  approvable:
+                    type: boolean
+        default:
+          $ref: "#/components/responses/Problem"
+  /artifacts/{id}.pdf:
+    get:
+      operationId: records_pdf
+      tags:
+        - records
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Reviewed PDF
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: "#/components/responses/Problem"
+  /audit-events:
+    get:
+      operationId: records_audit
+      tags:
+        - records
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: before
+          in: query
+          required: false
+          description: before
+          schema:
+            type: string
+        - name: actor
+          in: query
+          required: false
+          description: actor
+          schema:
+            type: string
+        - name: from
+          in: query
+          required: false
+          description: from
+          schema:
+            type: string
+        - name: to
+          in: query
+          required: false
+          description: to
+          schema:
+            type: string
+        - name: action_name
+          in: query
+          required: false
+          description: action_name
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - rows
+                  - more
+                properties:
+                  rows:
+                    type: array
+                    items:
+                      type: object
+                  more:
+                    type: boolean
+        default:
+          $ref: "#/components/responses/Problem"
