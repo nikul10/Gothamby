@@ -50,6 +50,27 @@ class AgencyTest < ActiveSupport::TestCase
     end
   end
 
+  test "a video observation records a human review without mutating custody or accepting raw video" do
+    register("CID") do |book, _|
+      item = book.create(title: "Video exercise", note: "Intake")
+      input = { operation: "Video observation", source: "training-flight-v1", time_ms: 1530, tag: "Condition", note: "Inspect roof", data: "untrusted" }
+      [ { source: "http://example.invalid" }, { time_ms: -1 }, { time_ms: 30_001 }, { tag: "Other" } ].each do |change|
+        assert_raises(WarehouseImport::Invalid) { book.change(item.id, input.merge(change)) }
+      end
+      note = book.change(item.id, input)
+      assert_equal input.slice(:source, :time_ms, :tag).stringify_keys, note.body["media"]
+      assert_equal item.body["exhibits"], note.body["exhibits"]
+      assert_equal "Open", note.body["state"]
+      assert_not_includes note.body.to_json, "untrusted"
+      register("CID", "publisher") do |review, _|
+        closed = review.change(note.id, operation: "Close file", note: "Reviewed")
+        assert_nil closed.body["media"]
+        assert_raises(WarehouseImport::Invalid) { review.change(closed.id, input) }
+      end
+      raise ActiveRecord::Rollback
+    end
+  end
+
   test "Defence workshops accept valid service estimates and record returns" do
     register("Defence") do |book, _|
       item = book.create(title: "Training generator", family: "Power", note: "Intake")
@@ -98,6 +119,26 @@ class AgencyAccessTest < ActionDispatch::IntegrationTest
     headers = login("analyst", "Logistics")
     get "/api/v1/agency", headers: headers
     assert_response :forbidden
+  end
+
+  test "background requests cannot overwrite a newer workspace cookie" do
+    headers = login("analyst", "Logistics")
+    assert_response :success
+    assert response.headers["Set-Cookie"].present?
+    %w[me objects briefing].each do |path|
+      get "/api/v1/#{path}", headers: headers
+      assert_response :success
+      assert_nil response.headers["Set-Cookie"]
+    end
+    target = member("analyst", "Police").workspace_id
+    post "/api/v1/workspace-switches", params: { workspace: target }, headers: headers, as: :json
+    assert_response :success
+    assert response.headers["Set-Cookie"].present?
+    get "/api/v1/agency", headers: headers.merge("X-Workspace" => target)
+    assert_response :success
+    assert_nil response.headers["Set-Cookie"]
+    get "/api/v1/me"
+    assert_equal target, response.parsed_body["workspace"]
   end
 
   test "revoked agency access blocks a running session and that interface on fresh login" do

@@ -40,7 +40,19 @@ class AgencyRegister
   def change(id, input)
     current = Artifact.where(kind: @kind).heads.find_by!(id: id)
     body = current.body.deep_dup
+    body.delete("media")
     action = input[:operation]
+    if action == "Video observation"
+      invalid if %w[Closed Resolved].include?(body["state"])
+      body.delete("last_seal")
+      source = text(input, :source, 64)
+      invalid unless source == "training-flight-v1" || source.match?(/\A[a-f0-9]{64}\z/)
+      time = input[:time_ms]
+      limit = source == "training-flight-v1" ? 30_000 : 14_400_000
+      invalid unless time.is_a?(Integer) && time.between?(0, limit)
+      body["media"] = { "source" => source, "time_ms" => time, "tag" => choice(input, :tag, [ "Review", "Visibility", "Condition", "Scene change" ]) }
+      return save(current.title, body, action, text(input, :note), current)
+    end
     case @kind
     when "incident" then incident(body, action, input)
     when "case_file" then case_file(body, action, input)

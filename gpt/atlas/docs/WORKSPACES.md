@@ -4,6 +4,8 @@ Open the [start screen](screens/interfaces.png) or [phone layout](screens/interf
 
 For these exercises, use `analyst@example.invalid` and the analyst password from the private local file `tmp/demo-development.json`. Use fictional details only. Each demo role has training memberships in all three agency tenants so one person can compare interfaces. A selection grants no permissions. The server checks the signed-in user's active membership, workspace and role.
 
+Choose [Field review](FIELD_REVIEW.md) within any agency register to explore a 3D survey, scan a local video or connect a bench telemetry receiver.
+
 ## Police
 
 1. Open the [incident desk](screens/police.png) and select **New incident**. Enter a fictional title, category, priority and note.

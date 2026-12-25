@@ -1,4 +1,6 @@
 class SessionsController < ApplicationController
+  # Only the polling route is read-only. Create and switch also render show.
+  before_action(only: :show) { request.session_options[:skip] = true }
   before_action :authenticate, except: %i[create recover activate]
   rate_limit to: 15, within: 1.minute, only: %i[create recover activate], with: -> { problem("Please wait before trying again", 429) }
 

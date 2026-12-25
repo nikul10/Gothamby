@@ -13,6 +13,12 @@ ATLAS is a training application built with Rails 8.1, React, TypeScript, Postgre
 
 See the [agency exercises](gpt/atlas/docs/WORKSPACES.md) and [24-ticket ledger](gpt/atlas/docs/BUILD_STATUS.md) for pilot scope and limitations.
 
+## Field review
+
+In Police, CID or Defence, choose **Field review**. Replay a synthetic survey in 3D, inspect a synchronized video, scan for exposure and scene changes and attach an observation to an open record. The [field guide](gpt/atlas/docs/FIELD_REVIEW.md) covers local files, read-only USB telemetry, browser video inputs and pilot limitations.
+
+![ATLAS field review](gpt/atlas/docs/screens/field-review.png)
+
 ## Run the pilot
 
 Install Docker with Compose v2, Node 24 LTS and OpenSSL. Install FFmpeg for the generated video exercise. From the repository root run

@@ -1,0 +1,5 @@
+{"type":"FeatureCollection","features":[
+{"type":"Feature","properties":{"name":"Training store","height_m":16},"geometry":{"type":"Polygon","coordinates":[[[0.0006,0.0002],[0.001,0.0002],[0.001,0.0005],[0.0006,0.0005],[0.0006,0.0002]]]}},
+{"type":"Feature","properties":{"name":"Service lane"},"geometry":{"type":"LineString","coordinates":[[0,0.0001],[0.0016,0.0001]]}},
+{"type":"Feature","properties":{"name":"Gate"},"geometry":{"type":"Point","coordinates":[0.0014,0.0001]}}
+]}

@@ -1,4 +1,7 @@
 class WorkspaceController < ApplicationController
+  # Data requests never change the login or workspace. A late poll must not
+  # reissue its old cookie after a concurrent workspace switch or sign-out.
+  before_action { request.session_options[:skip] = true }
   before_action :authenticate
   around_action :in_workspace
 

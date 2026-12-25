@@ -1,0 +1,8 @@
+{
+  "runtime": "v24.22.3",
+  "trackSamples": 20000,
+  "polygons": 600,
+  "rounds": 9,
+  "medianParseAndSummaryMs": 62.88,
+  "median100000LookupsMs": 25.85
+}

@@ -1,0 +1,34 @@
+{
+  "views": [
+    {
+      "width": 1440,
+      "actual": 1440,
+      "violations": []
+    },
+    {
+      "width": 1024,
+      "actual": 1024,
+      "violations": []
+    },
+    {
+      "width": 768,
+      "actual": 768,
+      "violations": []
+    },
+    {
+      "width": 360,
+      "actual": 360,
+      "violations": []
+    }
+  ],
+  "errors": [],
+  "signals": [
+    "Scene change00:11.0Light 47% · Δ 13% · Edge 12%",
+    "Dark frame00:15.5Light 0% · Δ 47% · Edge 100%",
+    "Scene change00:17.0Light 48% · Δ 48% · Edge 100%",
+    "Scene change00:21.0Light 47% · Δ 11% · Edge 74%"
+  ],
+  "scanMs": 1886,
+  "deviceTests": "Simulated serial packets and Chromium test camera",
+  "reviewPostCount": 0
+}

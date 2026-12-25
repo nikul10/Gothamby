@@ -814,14 +814,70 @@ test("Agency membership opens distinct workspaces and records a Police handover"
   await button("New incident").click();
   await dialog.getByLabel("Title").fill(title);
   await save("Training intake", 1);
+  await page.keyboard.press("Escape");
+  await button("Field review").click();
+  await button("Analyze video").click();
+  const dark = page
+    .locator(".fr-results button")
+    .filter({ hasText: "Dark frame" })
+    .first();
+  await expect(dark).toBeVisible({ timeout: 20000 });
+  await dark.click();
+  await button("Add observation").click();
+  const option = dialog.locator("option").filter({ hasText: title });
+  const record = await option.getAttribute("value");
+  await dialog.getByLabel("Agency record").selectOption(record!);
+  await dialog.getByLabel("Category").selectOption("Visibility");
+  await dialog
+    .getByLabel("Observation", { exact: true })
+    .fill("Review the exposure change");
+  await button("Save observation").click();
+  await expect(
+    page.getByText("Observation saved to record history."),
+  ).toBeVisible();
+  await button("Back to workspace").click();
+  await page.getByText(title, { exact: true }).click();
+  await expect(dialog.getByText("Review the exposure change")).toBeVisible();
+  await expect(
+    dialog.getByText(/Visibility · 15.*Training flight/),
+  ).toBeVisible();
+  await button("Replay observation").click();
+  await expect(
+    page.getByText(/Training flight · Visibility at 00:15/),
+  ).toBeVisible();
+  const local = page.getByLabel("Select local recording");
+  await local.setInputFiles("public/training-flight-v1.mp4");
+  await button("Forward one second").click();
+  await button("Add observation").click();
+  const localRecord = await option.getAttribute("value");
+  await dialog.getByLabel("Agency record").selectOption(localRecord!);
+  await dialog
+    .getByLabel("Observation", { exact: true })
+    .fill("Local file comparison");
+  await button("Save observation").click();
+  await expect(
+    page.getByText("Observation saved to record history."),
+  ).toBeVisible();
+  await button("Back to workspace").click();
+  await expect(dialog.getByText("Local file comparison")).toBeVisible();
+  await dialog
+    .getByRole("button", { name: "Replay observation" })
+    .first()
+    .click();
+  await expect(button("Select original video")).toBeVisible();
+  await local.setInputFiles("storage/demo/clip-0-1.mp4");
+  await expect(page.getByText(/file does not match/)).toBeVisible();
+  await local.setInputFiles("public/training-flight-v1.mp4");
+  await expect(page.getByText(/File matches · Review at 00:01/)).toBeVisible();
+  await button("Back to workspace").click();
   await button("Assign").click();
   await dialog.getByLabel("Receiving desk").selectOption("Community desk");
-  await save("Desk assigned", 2);
+  await save("Desk assigned", 4);
   await button("Hand over").click();
   await dialog.getByLabel("Receiving desk").selectOption("Property office");
-  await save("Handover confirmed", 3);
+  await save("Handover confirmed", 5);
   await button("Resolve").click();
-  await save("Returned", 4);
+  await save("Returned", 6);
   await expect(dialog.getByText("Training intake")).toBeVisible();
   await page.keyboard.press("Escape");
   await switchTo("CID", "Case files");

@@ -328,6 +328,18 @@ paths:
                   type: string
                 note:
                   type: string
+                source:
+                  type: string
+                tag:
+                  enum:
+                    - Review
+                    - Visibility
+                    - Condition
+                    - Scene change
+                time_ms:
+                  type: integer
+                  minimum: 0
+                  maximum: 14400000
                 desk:
                   type: string
                 seal:

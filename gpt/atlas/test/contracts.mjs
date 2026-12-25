@@ -319,6 +319,9 @@ const writes = {
     family: str,
   }),
   "agencies#update_record": fields("operation note", {
+    source: str,
+    tag: { enum: ["Review", "Visibility", "Condition", "Scene change"] },
+    time_ms: { type: "integer", minimum: 0, maximum: 14400000 },
     desk: str,
     seal: str,
     description: str,

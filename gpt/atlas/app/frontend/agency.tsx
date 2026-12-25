@@ -1,7 +1,14 @@
-import { useState, type ReactNode, type CSSProperties } from "react";
+import {
+  lazy,
+  Suspense,
+  useState,
+  type ReactNode,
+  type CSSProperties,
+} from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
+  ScanLine,
   Boxes,
   ChevronRight,
   Clock3,
@@ -22,6 +29,8 @@ import {
 import { api, type Account, type Portal } from "./api";
 import { Modal } from "./panels";
 import { servicePlan } from "./servicePlan";
+
+const FieldReview = lazy(() => import("./field/FieldReview"));
 
 type AgencyName = Exclude<Portal, "Logistics">;
 export const profiles = {
@@ -163,6 +172,7 @@ type Exhibit = {
   holder: string;
   pending?: string;
 };
+type MediaCue = { time_ms: number; source: string; tag: string };
 type Entry = {
   id: string;
   stream_id: string;
@@ -181,6 +191,7 @@ type Entry = {
     hours?: number;
     exhibits?: Exhibit[];
     last_seal?: string;
+    media?: MediaCue;
   };
 };
 type Book = {
@@ -549,6 +560,7 @@ function Defence({
   );
 }
 function RecordPanel({
+  replay,
   row,
   portal,
   book,
@@ -564,6 +576,7 @@ function RecordPanel({
   launch: Launch;
   canEdit: boolean;
   publisher: boolean;
+  replay: (cue: MediaCue) => void;
 }) {
   const b = row.body;
   const history = useQuery({
@@ -648,7 +661,21 @@ function RecordPanel({
               {v.body.desk && " · " + v.body.desk}
               {v.body.hours && " · " + v.body.hours + " h"}
             </b>
+            {v.body.media && (
+              <p style={{ overflowWrap: "anywhere" }}>
+                {v.body.media.tag} · {(v.body.media.time_ms / 1000).toFixed(3)}{" "}
+                s ·{" "}
+                {v.body.media.source === "training-flight-v1"
+                  ? "Training flight 01"
+                  : "SHA-256 " + v.body.media.source}
+              </p>
+            )}
             <p>{v.body.note}</p>
+            {v.body.media && (
+              <button onClick={() => replay(v.body.media!)}>
+                Replay observation
+              </button>
+            )}
             <small>
               {stamp(v)} · {v.body.by} · r{v.revision}
             </small>
@@ -824,6 +851,7 @@ export function Agency({
 }) {
   const p = profiles[portal];
   const [term, search] = useState("");
+  const [field, openField] = useState<boolean | MediaCue>(false);
   const [selected, pick] = useState("");
   const [edit, setEdit] = useState<Edit>();
   const [error, fail] = useState("");
@@ -946,99 +974,125 @@ export function Agency({
           </button>
         </div>
       </header>
-      <div className="agency-page">
-        <div className="row wrap agency-head">
-          <div>
-            <small className="mono">{portal} / Training workspace</small>
-            <h1>{p.heading}</h1>
-          </div>
-          <div className="row right">
-            <button
-              aria-label="Refresh records"
-              onClick={() => query.refetch()}
-            >
-              <RefreshCw size={16} />
-            </button>
-            {canEdit && book && !query.error && (
-              <button
-                className="agency-primary"
-                onClick={() => launch("New " + p.noun)}
-              >
-                <Plus size={16} />
-                New {p.noun}
-              </button>
-            )}
-          </div>
-        </div>
-        {error && <p role="alert">{error}</p>}
-        {notice && <p role="status">{notice}</p>}
-        {query.error ? (
-          <p role="alert">{query.error.message} Refresh to retry.</p>
-        ) : !book ? (
-          <p>Opening workspace…</p>
-        ) : (
-          <>
-            {book.partial && (
-              <p role="alert">
-                Showing the 500 most recent records. Counts include only these
-                records. Simulation unavailable.
-              </p>
-            )}
-            <Metrics items={status} />
-            <div className="row wrap agency-tools">
-              <label className="row">
-                <Search size={16} />
-                <input
-                  aria-label="Search register"
-                  placeholder={
-                    portal === "CID"
-                      ? "Search title, file ID or seal"
-                      : "Search " + p.noun + "s"
-                  }
-                  value={term}
-                  onChange={(e) => search(e.target.value)}
-                />
-              </label>
-              <small className="right">
-                {visible.length} of {rows.length} records · r{book.watermark}
-                {!canEdit ? " · Read only" : ""}
-              </small>
+      {field && book && !query.error ? (
+        <Suspense fallback={<p className="pad">Opening field review…</p>}>
+          <FieldReview
+            cue={typeof field === "object" ? field : undefined}
+            rows={rows}
+            portal={portal}
+            canEdit={canEdit}
+            watermark={book.watermark}
+            refresh={() => query.refetch()}
+            back={() => openField(false)}
+          />
+        </Suspense>
+      ) : (
+        <div className="agency-page">
+          <div className="row wrap agency-head">
+            <div>
+              <small className="mono">{portal} / Training workspace</small>
+              <h1>{p.heading}</h1>
             </div>
-            {portal === "Police" ? (
-              <Police rows={visible} pick={choose} />
-            ) : portal === "CID" ? (
-              <Cases rows={visible} pick={choose} book={book} />
-            ) : (
-              <Defence rows={visible} pick={choose} book={book} />
-            )}
-            {edit ? (
-              <EditRecord
-                edit={edit}
-                book={book}
-                portal={portal}
-                close={() => setEdit(undefined)}
-                saved={saved}
-              />
-            ) : (
-              active && (
-                <RecordPanel
-                  row={active}
+            <div className="row right">
+              <button
+                aria-label="Refresh records"
+                onClick={() => query.refetch()}
+              >
+                <RefreshCw size={16} />
+              </button>
+              {book && !query.error && (
+                <button
+                  onClick={() => {
+                    announce("");
+                    openField(true);
+                  }}
+                >
+                  <ScanLine size={17} />
+                  Field review
+                </button>
+              )}
+              {canEdit && book && !query.error && (
+                <button
+                  className="agency-primary"
+                  onClick={() => launch("New " + p.noun)}
+                >
+                  <Plus size={16} />
+                  New {p.noun}
+                </button>
+              )}
+            </div>
+          </div>
+          {error && <p role="alert">{error}</p>}
+          {notice && <p role="status">{notice}</p>}
+          {query.error ? (
+            <p role="alert">{query.error.message} Refresh to retry.</p>
+          ) : !book ? (
+            <p>Opening workspace…</p>
+          ) : (
+            <>
+              {book.partial && (
+                <p role="alert">
+                  Showing the 500 most recent records. Counts include only these
+                  records. Simulation unavailable.
+                </p>
+              )}
+              <Metrics items={status} />
+              <div className="row wrap agency-tools">
+                <label className="row">
+                  <Search size={16} />
+                  <input
+                    aria-label="Search register"
+                    placeholder={
+                      portal === "CID"
+                        ? "Search title, file ID or seal"
+                        : "Search " + p.noun + "s"
+                    }
+                    value={term}
+                    onChange={(e) => search(e.target.value)}
+                  />
+                </label>
+                <small className="right">
+                  {visible.length} of {rows.length} records · r{book.watermark}
+                  {!canEdit ? " · Read only" : ""}
+                </small>
+              </div>
+              {portal === "Police" ? (
+                <Police rows={visible} pick={choose} />
+              ) : portal === "CID" ? (
+                <Cases rows={visible} pick={choose} book={book} />
+              ) : (
+                <Defence rows={visible} pick={choose} book={book} />
+              )}
+              {edit ? (
+                <EditRecord
+                  edit={edit}
                   book={book}
                   portal={portal}
-                  launch={launch}
-                  canEdit={canEdit}
-                  publisher={account.role === "publisher"}
-                  close={() => pick("")}
+                  close={() => setEdit(undefined)}
+                  saved={saved}
                 />
-              )
-            )}
-            <small className="agency-disclaimer">
-              Fictional data · {portal} training tenant · Updated every 15
-              seconds
-            </small>
-          </>
-        )}
-      </div>
+              ) : (
+                active && (
+                  <RecordPanel
+                    replay={openField}
+                    row={active}
+                    book={book}
+                    portal={portal}
+                    launch={launch}
+                    canEdit={canEdit}
+                    publisher={account.role === "publisher"}
+                    close={() => pick("")}
+                  />
+                )
+              )}
+              <small className="agency-disclaimer">
+                Fictional data · {portal} training tenant · Updated every 15
+                seconds
+              </small>
+            </>
+          )}
+        </div>
+      )}
     </main>
   );
 }

@@ -8,6 +8,12 @@ The working directory is `/workspace/Gothamby/gpt/atlas` on local branch `work`,
 
 From `gpt/atlas`, run `bin/setup`, `bin/demo`, then `bin/dev`. Use the printed URL, normally http://127.0.0.1:3000 on the Docker host. Sign in as `analyst@example.invalid` using the analyst entry in the private file `tmp/demo-development.json`. The web and Solid Queue worker share the local database. Stop bin/dev with Ctrl+C and stop remaining services with `docker compose stop`. See the [runbook](RUNBOOK.md), [walkthrough](WALKTHROUGH.md), [decisions](DECISIONS.md) and [scenario matrix](TRACEABILITY.md).
 
+## Field review · 2026-12-25
+
+The [field guide](FIELD_REVIEW.md) documents a new lazy-loaded review page for all three agencies, data formats, device boundaries and the research sources. [Desktop](screens/field-review.png) and [phone](screens/field-review-mobile.png) show the synthetic flight after scanning. No external provider or credential is required. Real hardware and real-world detector accuracy remain unverified.
+
+The [browser check](verification/field-review.json) saw no automated accessibility findings at widths 360, 768, 1024 and 1440 with the selected axe rules. The 60-sample demo scan took 1,886 ms in this run and flagged both cuts, the dark interval and recovery. The map and review module are loaded on demand. The [Node 24 benchmark](verification/field-performance.json) used 20,000 flight samples and 600 polygons. Median parse and summary time was 62.88 ms across nine rounds. A batch of 100,000 interpolated lookups took a median 25.85 ms. Those timings exclude browser drawing, storage and network I/O.
+
 ## Agency interfaces · 2026-12-25
 
 The [start screen](screens/interfaces.png) and [phone layout](screens/interfaces-mobile.png) take signed-out users to Police, CID, Defence or Logistics. Each of the three agency workspaces has its own tenant and register. The [agency exercises](WORKSPACES.md) cover incident handover, two-person custody transfer and relief equipment maintenance. Existing sessions stay in their authorized workspace. The original inventory pilot opens via Logistics.
