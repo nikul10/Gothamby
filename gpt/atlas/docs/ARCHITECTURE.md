@@ -2,6 +2,8 @@
 
 The Rails shell serves Vite assets. React Router opens the command center, inventory, graph, map and report views. TanStack Query keeps one authorized dataset per active workspace in memory. Account changes reload the page. The server checks session, membership and workspace on each request. Membership#within binds transaction-local PostgreSQL settings and runs the operation without query caching.
 
+The [OpenAPI 3.1 document](openapi.yaml) lists the Rails API operations. The schemas cover core fields and allow additional properties. Rails remains responsible for record visibility, workflow state and role checks. See the [runbook](RUNBOOK.md) for regeneration and verification.
+
 ```mermaid
 erDiagram
   User ||--o{ Session : opens

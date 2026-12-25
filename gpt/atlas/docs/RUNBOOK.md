@@ -21,12 +21,13 @@ The default URL is http://127.0.0.1:3000 on the host running Docker. Use the por
 
 Run `bin/check` for lint, strict TypeScript, Vitest, Vite, Rails, Brakeman and dependency checks. Run `bin/e2e` for isolated Chromium tests. Use local Chromium at /usr/bin/chromium or install it with `node_modules/.bin/playwright install chromium`. Test port defaults to 3199. Set E2E_PORT to override. Run serially with other browser tests. Never use a real data workspace.
 
-Keep .env, tmp/demo-*.json and the database volume together and private. Re-running bin/setup migrates both local databases. Re-running bin/demo preserves existing credentials. Do not delete the volume to fix a login problem. For a stopped worker, restart it with `docker compose up -d worker`. For failed migrations, preserve the volume and inspect the failure before retrying. Migrations are authoritative. db/structure.sql documents the schema and omits role grants. No restore procedure has been certified for operational data.
+Keep .env, tmp/demo-*.json and the database volume together and private. Re-running bin/setup migrates both local databases. Re-running bin/demo preserves existing credentials. Do not delete the volume to fix a login problem. For a stopped worker, restart it with `docker compose up -d worker`. For failed migrations, preserve the volume and inspect the failure before retrying. Migrations are authoritative. bin/dump-schema writes the schema, grants and migration versions to db/structure.sql. It excludes application data. No restore procedure has been certified for operational data.
 
 ## Rehearse in an isolated checkout
 
-Use a private checkout and a dedicated machine with Docker Compose, Node 24, OpenSSL, Chromium and FFmpeg with libx264. Run `bin/ci` to prepare a separate Compose project, repeat setup and seeding, run checks and browser journeys, then rehearse a restore. The script stops its containers on exit and preserves volumes. Use a fresh directory since project files including tmp, storage, compiled assets and .env remain shared within the checkout. The component commands were run in Cloud. A hosted CI workflow has not been enabled.
+Use a private checkout and a dedicated machine with Docker Compose, Node 24, OpenSSL, Chromium and FFmpeg with libx264. Run `bin/ci` to prepare a separate Compose project, repeat setup and seeding, reconstruct the SQL schema, run checks and browser journeys, then rehearse a restore. The script stops its containers on exit and preserves volumes. Use a fresh directory since project files including tmp, storage, compiled assets and .env remain shared within the checkout. A hosted CI workflow has not been enabled.
 
+- `bin/schema-drill` replays db/structure.sql into a tagged disposable database. It checks atlas_app grants, row isolation and the /ready response with the last migration version missing (503) and present (200). Run it after setup.
 - `bin/media` generates a ten-second silent pattern and 55 whole-second derivatives. Without FFmpeg, setup still starts the inventory app. Media verification requires these files.
 - `bin/e2e` seeds atlas_test and resets only the synthetic Northstar test Sandbox. The test worker is launched inside its temporary server container to exercise delayed delivery. Do not run two copies in the same checkout.
 - Each browser needs a separate run so each journey starts with an empty Sandbox. Chromium is the default. Once Playwright has the appropriate engines installed, use `ATLAS_BROWSER=firefox bin/e2e` and `ATLAS_BROWSER=webkit bin/e2e` in sequence. Selecting a missing engine must fail visibly.
@@ -42,11 +43,15 @@ Open workspace access to see the worker heartbeat and failed reconciliation coun
 
 For a shared deployment, first provision a durable backup location and separately controlled recovery keys, document rotation and test restoring to a private destination. Keep reads disabled during policy repair. Reconcile source bytes, row counts, stock revisions, report dependencies, audit references and revocations before releasing access. Record any gap against the proposed 15-minute recovery point and four-hour recovery time. The local scripts have no production recovery keys.
 
-Schema migrations are forward changes. Preserve the previous volume and an independently verified backup before upgrading. If a migration fails, stop writers, inspect schema_migrations and repair with a reviewed forward migration. Never load the documentation dump alone as a substitute for the application grants.
+Schema migrations are forward changes. Preserve the previous volume and an independently verified backup before upgrading. If a migration fails, stop writers, inspect schema_migrations and repair with a reviewed forward migration. The structure file assumes atlas_app already exists. It cannot recover records or operator credentials.
 
 ### Local verification and retention
 
 With the development app running on its loopback URL, run `node test/routes.mjs` from this project. Set PORT for a different local port. The script uses the local steward, loads every navigation link directly, checks the initial desktop view using axe and checks for page overflow at 360 pixels. It prints only route metadata, status, width and violation selectors. It does not cover every dialog, an assistive device or a different browser engine.
+
+Run `node test/dialogs.mjs` against the same development app for seven additional analyst views. Both scripts print JSON and exit with a failure if an audited page violates a checked rule or overflows. See the [rehearsal notes](REHEARSAL.md) for keyboard checks.
+
+When changing an API route, update the contract definitions in test/contracts.mjs and regenerate [OpenAPI](openapi.yaml) with `node test/contracts.mjs --write`. Run `bin/check` to compare the result with the contract definitions and Rails routes. Run `bin/e2e` for authenticated request and response examples.
 
 A steward can open a warehouse and choose **Review retention and dependencies**. Examine linked evidence, shared batch references, archived revisions, releases and downstream attachments. The counters include only accessible records. A release counts an authorized response, including each partial clip response. It cannot establish whether a recipient saved a file.
 
