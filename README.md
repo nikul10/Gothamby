@@ -13,6 +13,10 @@ ATLAS is a training application built with Rails 8.1, React, TypeScript, Postgre
 
 See the [agency exercises](gpt/atlas/docs/WORKSPACES.md) and [24-ticket ledger](gpt/atlas/docs/BUILD_STATUS.md) for pilot scope and limitations.
 
+## Agency analysis
+
+Open [Desk timing](gpt/atlas/docs/screens/desk-timing.png) in Police to check how long reports waited for assignment. Use the [Custody ledger](gpt/atlas/docs/screens/custody-ledger.png) in CID to trace a single seal. In Defence, compare three relief equipment repair schedules in the [Bay planner](gpt/atlas/docs/screens/bay-planner.png). The [analysis guide](gpt/atlas/docs/AGENCY_ANALYSIS.md) covers the calculations, assumptions and training exercises.
+
 ## Shift brief
 
 Open **Shift brief** in Police, CID or Defence to review priorities and recent changes. Assign a follow-up, accept responsibility and track it through completion. See the [handover exercise](gpt/atlas/docs/SHIFT_BRIEF.md) for queue rules, deadlines and calendar permissions.

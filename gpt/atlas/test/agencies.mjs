@@ -22,7 +22,9 @@ try {
   page.on("pageerror", () => errors.push("Unhandled application error"));
   const button = (name) => page.getByRole("button", { name, exact: true });
   async function inspect(label) {
-    for (const width of [1440, 360]) {
+    for (const width of label.startsWith("analysis-")
+      ? [1440, 1024, 768, 360]
+      : [1440, 360]) {
       await page.setViewportSize({ width, height: width === 360 ? 810 : 960 });
       await page.evaluate(() => document.fonts.ready);
       const audit = await new AxeBuilder({ page })
@@ -80,6 +82,41 @@ try {
       await page.getByRole("dialog").waitFor();
       await page.keyboard.press("Escape");
     }
+    await button("Back to register").click();
+    const view = {
+      Police: "Desk timing",
+      CID: "Custody ledger",
+      Defence: "Bay planner",
+    }[portal];
+    await button(view).click();
+    await page.locator(".ins-facts").waitFor();
+    if (portal === "CID") await page.locator(".ins-event").first().waitFor();
+    await inspect("analysis-" + portal);
+    if (portal === "Police") {
+      await page.getByLabel("Practice target").selectOption("15");
+      await page.getByLabel("Report status").selectOption("Waiting");
+      await page.locator(".ins-item").first().click();
+    } else if (portal === "CID") {
+      await page.getByLabel("Find exhibits").fill("ARC-014");
+      await page.getByText("ARC-014", { exact: true }).first().waitFor();
+      await button("Open file").click();
+    } else {
+      await page.getByLabel("Repair bays").selectOption("2");
+      await page.getByRole("button", { name: /Family first/ }).click();
+      await page
+        .getByRole("button", { name: /^Hold / })
+        .first()
+        .click();
+      await page
+        .getByRole("button", { name: /^Release / })
+        .first()
+        .waitFor();
+      await button("Reset scenario").click();
+      assert.equal(await page.locator(".ins-lane").count(), 3);
+      await page.locator(".ins-line button").first().click();
+    }
+    await page.getByRole("dialog").waitFor();
+    await page.keyboard.press("Escape");
     await button("Back to register").click();
     await page.reload();
     await page.getByRole("heading", { name: heading }).waitFor();

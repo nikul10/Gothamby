@@ -4,6 +4,8 @@ Open the [start screen](screens/interfaces.png) or [phone layout](screens/interf
 
 For these exercises, use `analyst@example.invalid` and the analyst password from the private local file `tmp/demo-development.json`. Use fictional details only. Each demo role has training memberships in all three agency tenants so one person can compare interfaces. A selection grants no permissions. The server checks the signed-in user's active membership, workspace and role.
 
+The [agency analysis guide](AGENCY_ANALYSIS.md) covers **Desk timing** in Police, **Custody ledger** in CID and **Bay planner** in Defence.
+
 Choose [Shift brief](SHIFT_BRIEF.md) for priorities, personal tasks, deadlines and activity history. Complete or cancel open follow-ups before resolving incidents or closing files.
 
 Choose [Field review](FIELD_REVIEW.md) within any agency register to explore a 3D survey, scan a local video or connect a bench telemetry receiver.

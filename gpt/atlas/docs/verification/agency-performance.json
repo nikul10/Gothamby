@@ -1,0 +1,21 @@
+{
+  "runtime": "v24.22.3",
+  "records": 500,
+  "rounds": 31,
+  "desk": {
+    "medianMs": 0.657,
+    "p95Ms": 6.975
+  },
+  "search25000": {
+    "medianMs": 2.296,
+    "p95Ms": 2.545
+  },
+  "custody25000": {
+    "medianMs": 24.457,
+    "p95Ms": 47.762
+  },
+  "threeSchedules": {
+    "medianMs": 0.354,
+    "p95Ms": 0.551
+  }
+}

@@ -8,6 +8,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
+  ChartNoAxesCombined,
   ScanLine,
   ClipboardList,
   Boxes,
@@ -33,6 +34,20 @@ import { servicePlan } from "./servicePlan";
 
 import { currentTask, deadline, ownerName, type FollowUp } from "./followUp";
 import { FollowUpPanel, TaskFields } from "./FollowUpPanel";
+const insightViews = {
+  Police: {
+    name: "Desk timing",
+    View: lazy(() => import("./insights/DeskTimes")),
+  },
+  CID: {
+    name: "Custody ledger",
+    View: lazy(() => import("./insights/Custody")),
+  },
+  Defence: {
+    name: "Bay planner",
+    View: lazy(() => import("./insights/Workshop")),
+  },
+};
 const ShiftBrief = lazy(() => import("./ShiftBrief"));
 const FieldReview = lazy(() => import("./field/FieldReview"));
 
@@ -881,7 +896,12 @@ export function Agency({
 }) {
   const p = profiles[portal];
   const [term, search] = useState("");
-  const [brief, showBrief] = useState(false);
+  const [view, setView] = useState<"register" | "brief" | "insights">(
+    "register",
+  );
+  const brief = view === "brief";
+  const insights = view === "insights";
+  const { name: insightName, View } = insightViews[portal];
   const [field, openField] = useState<boolean | MediaCue>(false);
   const [selected, pick] = useState("");
   const [edit, setEdit] = useState<Edit>();
@@ -1023,18 +1043,30 @@ export function Agency({
           <div className="row wrap agency-head">
             <div>
               <small className="mono">{portal} / Training workspace</small>
-              <h1>{brief ? "Shift brief" : p.heading}</h1>
+              <h1>
+                {brief ? "Shift brief" : insights ? insightName : p.heading}
+              </h1>
             </div>
             <div className="row right wrap">
               <button
                 aria-pressed={brief}
                 onClick={() => {
-                  showBrief(!brief);
+                  setView(brief ? "register" : "brief");
                   announce("");
                 }}
               >
                 <ClipboardList size={16} />
                 {brief ? "Back to register" : "Shift brief"}
+              </button>
+              <button
+                aria-pressed={insights}
+                onClick={() => {
+                  setView(insights ? "register" : "insights");
+                  announce("");
+                }}
+              >
+                <ChartNoAxesCombined size={17} />
+                {insights ? "Back to register" : insightName}
               </button>
               <button
                 aria-label="Refresh records"
@@ -1080,7 +1112,11 @@ export function Agency({
                   {portal === "Defence" && " Simulation unavailable."}
                 </p>
               )}
-              {brief ? (
+              {insights ? (
+                <Suspense fallback={<p>Opening {insightName}…</p>}>
+                  <View book={book} pick={choose} />
+                </Suspense>
+              ) : brief ? (
                 <Suspense fallback={<p>Loading shift brief…</p>}>
                   <ShiftBrief
                     book={book}

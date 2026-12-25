@@ -895,12 +895,35 @@ test("Agency membership opens distinct workspaces and records a Police handover"
   await save("Returned", 9);
   await expect(dialog.getByText("Training intake")).toBeVisible();
   await page.keyboard.press("Escape");
+  await button("Desk timing").click();
+  await page.getByLabel("Report status").selectOption("Reassigned");
+  await page.getByLabel("Find report waits").fill(title);
+  const match = page.locator(".ins-item").filter({ hasText: title });
+  await expect(match).toContainText("Resolved");
+  await match.click();
+  await expect(dialog.getByText("Handover confirmed")).toBeVisible();
+  await page.keyboard.press("Escape");
   await switchTo("CID", "Case files");
   await expect(page.getByText(title)).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: "Custody receipts" }),
   ).toBeVisible();
+  await button("Custody ledger").click();
+  await page.getByLabel("Find exhibits").fill("ARC-014");
+  await expect(
+    page.locator(".ins-event").filter({ hasText: "Register exhibit" }),
+  ).toHaveCount(1);
+  await button("Open file").click();
+  await expect(dialog.getByText("Seal · ARC-014")).toBeVisible();
+  await page.keyboard.press("Escape");
   await switchTo("Defence", "Equipment readiness");
   await expect(page.getByRole("slider")).toBeVisible();
+  await button("Bay planner").click();
+  await page.getByLabel("Repair bays").selectOption("1");
+  await expect(page.locator(".ins-lane")).toHaveCount(1);
+  await page.getByLabel("Hours per bay").press("Home");
+  await expect(page.locator(".ins-line button")).toHaveCount(0);
+  await button("Reset scenario").click();
+  await expect(page.locator(".ins-lane")).toHaveCount(3);
   await switchTo("Logistics · Showcase", "Command center");
 });

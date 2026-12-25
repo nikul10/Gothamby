@@ -8,6 +8,14 @@ The working directory is `/workspace/Gothamby/gpt/atlas` on local branch `work`,
 
 From `gpt/atlas`, run `bin/setup`, `bin/demo`, then `bin/dev`. Use the printed URL, normally http://127.0.0.1:3000 on the Docker host. Sign in as `analyst@example.invalid` using the analyst entry in the private file `tmp/demo-development.json`. The web and Solid Queue worker share the local database. Stop bin/dev with Ctrl+C and stop remaining services with `docker compose stop`. See the [runbook](RUNBOOK.md), [walkthrough](WALKTHROUGH.md), [decisions](DECISIONS.md) and [scenario matrix](TRACEABILITY.md).
 
+## Agency analysis · 2026-12-25
+
+The [analysis guide](AGENCY_ANALYSIS.md) covers Police first desk waits, the CID seal ledger and the Defence multi-bay planner. The [browser audit](verification/agency-analysis.json) checked 26 screen and width combinations, including the three new pages at 360, 768, 1024 and 1440 pixels. No page overflow or violations of the selected automated accessibility rules were detected. Manual accessibility testing remains important.
+
+The [benchmark](verification/agency-performance.json) used 500 synthetic reports, 25,000 exhibits and 500 repair jobs. Across 31 warm runs, median calculation times were 0.66 ms for desk statistics, 24.46 ms to index exhibits, 2.30 ms to search that index and 0.35 ms to plan all three repair scenarios. These are Node 24 measurements excluding SQL, network and screen rendering. The three lazy-loaded pages each added less than 3 kB gzip for the page-specific JavaScript. Shared modules and styles are extra. The existing MapLibre chunk still triggers Vite’s size warning.
+
+The Cloud build passed `bin/check` with 72 API operations, 74 Rails tests, 1,898 assertions and 25 Vitest tests. Brakeman and both dependency scans reported no findings. After caching the custody search terms, we reran frontend lint, TypeScript, tests, build and browser checks. All 11 Chromium journeys passed in 1.3 minutes, including the new analysis views in each agency.
+
 ## Shift brief · 2026-12-25
 
 The [handover guide](SHIFT_BRIEF.md) covers the three priority queues, activity windows, follow-up lifecycle and calendar export. Agency training exports start disabled. The [screen audit](verification/shift-brief.json) checked the picker, three registers and three briefs at 360 and 1440 pixels in Chromium. All 14 views fit the viewport and the selected automated accessibility rules found no violations. This covers a subset of accessibility requirements.
