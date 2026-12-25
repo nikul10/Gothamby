@@ -18,6 +18,7 @@ class Briefing
     end
     if @member.role == "publisher"
       Artifact.where(kind: %w[deck dossier]).heads.where("body->>'state'='in_review'").where.not(author_id: @member.user_id).limit(20).each do |item|
+        next unless Publication.audience(item)[:ready]
         pending << { label: item.title, code: "Review", path: "/tools/#{item.kind}", kind: "review" }
       end
     end

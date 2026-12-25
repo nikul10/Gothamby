@@ -7,6 +7,11 @@ class Publication
     [ body.fetch("snapshot"), *body.fetch("scenes").pluck("record") ].uniq { |row| row.fetch("id") }
   end
 
+  def self.visible_sources?(item)
+    ids = dependencies(item.body).pluck("id")
+    Entity.where(id: ids).count == ids.size
+  end
+
   def self.audience(item)
     rows = dependencies(item.body)
     current = Entity.where(id: rows.pluck("id"), finance: false).pluck(:id, :revision).to_h

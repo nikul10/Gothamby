@@ -29,8 +29,12 @@ class StudioController < WorkspaceController
 
   def versions
     authorize @workspace, :read?
-    records = Artifact.where(kind: TYPES, stream_id: params[:id]).order(revision: :desc).limit(50)
-    render json: records.filter_map { |item| present(item) }
+    records = Artifact.where(kind: TYPES, stream_id: params[:id]).order(revision: :desc).limit(50).to_a
+    # Even a previously public revision carries the stream title. Require
+    # access to today's head as well as each historical revision.
+    head = present(records.shift) if records.any?
+    return render json: [] unless head
+    render json: [ head, *records.filter_map { |item| present(item) } ]
   end
 
   def create
@@ -111,10 +115,11 @@ class StudioController < WorkspaceController
       body["preview"] = attachment_preview(body["attachment"])
       return unless body["preview"]
     end
-    return if %w[deck dossier].include?(item.kind) && @member.role == "reader" && body["state"] != "published"
-    if item.kind == "comment" && @member.role == "reader"
+    return if %w[deck dossier].include?(item.kind) && !policy(@workspace).publish? && body["state"] != "published"
+    if %w[comment branch].include?(item.kind)
       parent = Artifact.where(kind: %w[deck dossier], stream_id: body["stream"]).find_by(id: body["parent"])
-      return unless parent && parent.body["state"] == "published"
+      return unless parent && Publication.visible_sources?(parent)
+      return unless policy(@workspace).publish? || parent.body["state"] == "published"
     end
     return if item.kind == "alert" && body["epoch"] != @member.epoch
     ids = [ body["source"], *body.fetch("positions", []).pluck("id"), *body.fetch("scenes", []).map { |s| s.dig("record", "id") } ].compact.uniq
