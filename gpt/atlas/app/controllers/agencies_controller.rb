@@ -4,6 +4,16 @@ class AgenciesController < WorkspaceController
     render json: AgencyRegister.new(@member).overview
   end
 
+  def desk_times
+    authorize @workspace, :read?
+    render json: AgencyInsights.new(@member).desk_times
+  end
+
+  def custody
+    authorize @workspace, :read?
+    render json: AgencyInsights.new(@member).custody(params[:id], params)
+  end
+
   def briefing
     authorize @workspace, :read?
     render json: ShiftBrief.new(@member).call(params)

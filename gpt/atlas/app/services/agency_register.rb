@@ -11,9 +11,12 @@ class AgencyRegister
     @kind = KINDS.fetch(member.workspace.portal) { raise Pundit::NotAuthorizedError }
   end
 
+  def current_records
+    Artifact.where(kind: @kind).heads.order(Arel.sql("CASE WHEN body #>> '{follow_up,state}' IN ('Assigned','Accepted') THEN 0 ELSE 1 END"), created_at: :desc, id: :asc)
+  end
+
   def overview
-    scope = Artifact.where(kind: @kind).heads
-    rows = scope.order(Arel.sql("CASE WHEN body #>> '{follow_up,state}' IN ('Assigned','Accepted') THEN 0 ELSE 1 END"), created_at: :desc, id: :asc).limit(501).to_a
+    rows = current_records.limit(501).to_a
     { items: rows.first(500).map { |item| entry(item) }, partial: rows.size > 500,
       desks: DESKS, families: FAMILIES, categories: CATEGORIES, custodians: custodians.map { |m| { id: m.id, label: label(m) } },
       owners: AgencyFollowUp.candidates(@member).map { |m| { id: m.id, label: label(m) } },

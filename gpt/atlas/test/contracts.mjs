@@ -75,6 +75,30 @@ const schema = {
       },
     ),
   ],
+  "agencies#desk_times": [
+    null,
+    fields("now times", {
+      times: array(
+        fields("stream_id opened assigned moves revision", {
+          assigned: { type: ["string", "null"] },
+          moves: int,
+          revision: int,
+        }),
+      ),
+    }),
+  ],
+  "agencies#custody": [
+    null,
+    fields("seal more events", {
+      more: bool,
+      events: array(
+        fields("revision at action actor note holder pending", {
+          revision: int,
+          pending: { type: ["string", "null"] },
+        }),
+      ),
+    }),
+  ],
   "agencies#briefing": [
     null,
     fields("buckets now partial activity", {
@@ -438,6 +462,15 @@ for (const [, verb, route, action] of source.matchAll(
   if (action === "records#audit")
     for (const k of ["before", "actor", "from", "to", "action_name"])
       add(k, "query", false);
+  if (action === "agencies#custody") {
+    add(
+      "position",
+      "query",
+      true,
+      "Zero-based exhibit position on current file revision",
+    );
+    add("before", "query", false, "Exclusive upper revision for older changes");
+  }
   if (action === "agencies#briefing")
     add("hours", "query", false, "8, 24 or 168 hours");
   if (action === "records#fixture") add("extra", "query", false);

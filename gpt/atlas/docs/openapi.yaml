@@ -208,6 +208,145 @@ paths:
                   type: string
                 family:
                   type: string
+  /agency/desk-times:
+    get:
+      operationId: agencies_desk_times
+      tags:
+        - agencies
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - now
+                  - times
+                properties:
+                  now:
+                    type: string
+                  times:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - stream_id
+                        - opened
+                        - assigned
+                        - moves
+                        - revision
+                      properties:
+                        stream_id:
+                          type: string
+                        opened:
+                          type: string
+                        assigned:
+                          type:
+                            - string
+                            - "null"
+                        moves:
+                          type: integer
+                        revision:
+                          type: integer
+        default:
+          $ref: "#/components/responses/Problem"
+  /agency/{id}/custody:
+    get:
+      operationId: agencies_custody
+      tags:
+        - agencies
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: position
+          in: query
+          required: true
+          description: Zero-based exhibit position on current file revision
+          schema:
+            type: string
+        - name: before
+          in: query
+          required: false
+          description: Exclusive upper revision for older changes
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - seal
+                  - more
+                  - events
+                properties:
+                  seal:
+                    type: string
+                  more:
+                    type: boolean
+                  events:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - revision
+                        - at
+                        - action
+                        - actor
+                        - note
+                        - holder
+                        - pending
+                      properties:
+                        revision:
+                          type: integer
+                        at:
+                          type: string
+                        action:
+                          type: string
+                        actor:
+                          type: string
+                        note:
+                          type: string
+                        holder:
+                          type: string
+                        pending:
+                          type:
+                            - string
+                            - "null"
+        default:
+          $ref: "#/components/responses/Problem"
   /agency/briefing:
     get:
       operationId: agencies_briefing
