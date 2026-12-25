@@ -110,6 +110,23 @@ test("01, 02, 03, 06, 07 • import, inspect, publish and compare two readers", 
   await expect(page.getByText("No warehouses yet")).toBeVisible();
   await page.getByText("Import CSV").click();
   await page.getByText("20 warehouses", { exact: true }).click();
+  const preview = page.getByRole("region", { name: "Source data preview" });
+  await preview.focus();
+  await expect(preview).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect
+    .poll(() => preview.evaluate((el) => el.scrollLeft))
+    .toBeGreaterThan(0);
+  await page.keyboard.press("ArrowDown");
+  await expect
+    .poll(() => preview.evaluate((el) => el.scrollTop))
+    .toBeGreaterThan(0);
+  const importAudit = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+    .analyze();
+  expect(importAudit.violations.map((v) => [v.id, v.nodes[0].target])).toEqual(
+    [],
+  );
   await page.getByLabel("stock_cartons").selectOption("inventory");
   await page.getByText("Validate all rows").click();
   await expect(page.getByText(/20 new.*1 warnings?/)).toBeVisible();

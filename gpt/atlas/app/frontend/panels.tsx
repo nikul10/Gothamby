@@ -210,12 +210,19 @@ export function Importer({
           <p>
             {preview.count} records · Previewing {preview.rows.length} rows
           </p>
-          <div className="scroll sample">
-            <table>
+          <div
+            className="scroll sample"
+            role="region"
+            aria-label="Source data preview"
+            tabIndex={0}
+          >
+            <table aria-label="Imported rows">
               <thead>
                 <tr>
                   {preview.headers.map((h) => (
-                    <th key={h}>{h}</th>
+                    <th scope="col" key={h}>
+                      {h}
+                    </th>
                   ))}
                 </tr>
               </thead>

@@ -1,0 +1,41 @@
+{
+  "engine": "156.0.8078.79",
+  "states": [
+    {
+      "state": "Mobile menu",
+      "width": 360,
+      "violations": []
+    },
+    {
+      "state": "Record finder",
+      "width": 360,
+      "violations": []
+    },
+    {
+      "state": "Record drawer",
+      "width": 360,
+      "violations": []
+    },
+    {
+      "state": "CSV preview",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "state": "Publication review",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "state": "Light inventory",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "state": "Light command center",
+      "width": 1440,
+      "violations": []
+    }
+  ],
+  "errors": []
+}

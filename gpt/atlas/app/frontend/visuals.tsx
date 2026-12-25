@@ -346,8 +346,13 @@ export function NetworkView({
           ))}
         </div>
       </div>
-      <div className="scroll">
-        <table>
+      <div
+        className="scroll"
+        role="region"
+        tabIndex={0}
+        aria-label="Network relationships"
+      >
+        <table aria-label="Visible links">
           <thead>
             <tr>
               <th>Origin</th>
