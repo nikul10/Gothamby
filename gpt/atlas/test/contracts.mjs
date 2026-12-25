@@ -214,6 +214,55 @@ const schema = {
       ],
     },
   ],
+  "resources#intelligence": [
+    fields("target view cross_region", {
+      target: { ...int, minimum: 1, maximum: 2147483647 },
+      view: {
+        enum: [
+          "shortage",
+          "surplus",
+          "inventory",
+          "highest",
+          "lowest",
+          "unmarked",
+          "uninspected",
+        ],
+      },
+      cross_region: bool,
+      region: str,
+      limit: { ...int, minimum: 1, maximum: 50 },
+    }),
+    fields(
+      "summary regions matched matched_stock evidence moved local_count local_moved transfers transfer_count watermark",
+      {
+        summary: fields("count stock below gap spare", {
+          count: int,
+          stock: int,
+          below: int,
+          gap: int,
+          spare: int,
+        }),
+        regions: array(),
+        matched: int,
+        matched_stock: int,
+        evidence: array(site),
+        moved: int,
+        local_moved: int,
+        local_count: int,
+        transfers: array(
+          fields("from to quantity from_after to_after", {
+            from: site,
+            to: site,
+            quantity: int,
+            from_after: int,
+            to_after: int,
+          }),
+        ),
+        transfer_count: int,
+        watermark: int,
+      },
+    ),
+  ],
   "resources#lookup": [
     fields("term", { offline: bool }),
     fields("registry citations remote partial", {

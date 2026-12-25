@@ -24,3 +24,26 @@ Sandbox persists across restarts. The browser tests use an independent test data
 - As steward in Sandbox, choose **Catalog**. Keep the warehouse type, use an unused key such as `capacity`, select integer and enter cartons as the unit. Preview the impact and publish. In Inventory, open W01, choose **Set capacity** and record a value with its source. A second entry retains the earlier value under **Value history**. To stop future changes, preview and publish the retire operation for the same key.
 - As analyst, open **Documents** and create a dossier. Under **Add document block**, insert a heading and a paragraph. Edit the heading and wait for **Block saved**. An independent edit to the paragraph is preserved. Conflicting changes to one block show the saved version alongside the unsent draft.
 - In **Inbox**, create a high priority stock watch. A later stock change can trigger entry, update or exit. Assign an unread alert to a permitted workspace colleague. The receiving job checks both memberships and their grant versions. It excludes the original private watch title.
+
+## Compare inventory scenarios
+
+In Showcase open **Analyze stock** on the command center or choose **Intelligence**. Try these questions on the original 20-warehouse fixture.
+
+| Question | Expected result |
+| --- | --- |
+| Which warehouses are below 80 cartons? | W01 through W07 need 280 cartons in total. |
+| How much stock do we have in East? | 1,550 cartons across 10 warehouses. |
+| Top 3 sites by stock in West | W10, W09 and W08 hold 270 cartons together. |
+| Missing coordinates | W19 and W20. |
+| Which depots are missing inspection dates? | W08. Open the row to inspect the source. |
+
+A question without a region searches all visible regions. Use **Region** to narrow a result. Selecting a region in **Regional balance** recalculates the plan using only sites there. **View** controls the evidence list. The simulation includes all visible warehouses in the chosen region, even when the evidence shows only the top three. The four recent questions live in memory while this view is open.
+
+1. Reset the analysis. The default target of 80 cartons is an example. Set your own target to compare scenarios.
+2. Turn off **Allow transfers between regions**. In West, W10 and W09 can supply 30 cartons between them. The region still needs 250.
+3. Turn the option back on. The simulation moves 250 cartons from East after the local moves, covering the gap. Open the suggested sequence and choose any warehouse code to verify its count. Remaining quantities refer to the simulated balance immediately after that step.
+4. Increase the target to 110. Twenty sites need 2,200 cartons, leaving a network shortfall of 100. The actual stock remains 2,100.
+
+The simulation assumes cartons are interchangeable. Verify product compatibility, routes, transport capacity, lead times and cost independently. ATLAS does not dispatch stock or predict demand. Unsupported questions show a message and leave the inventory unchanged.
+
+[Desktop view](screens/intelligence.png) · [Phone view](screens/intelligence-mobile.png)

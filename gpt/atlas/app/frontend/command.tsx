@@ -22,6 +22,7 @@ import {
   Minus,
   Package,
   Plus,
+  Radar,
   RefreshCw,
   Search,
   Truck,
@@ -682,6 +683,10 @@ export function Command({
           >
             <RefreshCw size={15} />
           </button>
+          <Link className="analyze-link" to="/intelligence">
+            <Radar size={16} />
+            Analyze stock
+          </Link>
           {canImport && (
             <button className="primary" onClick={() => go("/imports")}>
               <Upload size={15} />

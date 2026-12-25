@@ -76,7 +76,7 @@ class RoleMatrixTest < ActionDispatch::IntegrationTest
       IMPORTERS => %W[mappings imports imports/preview imports/validate runs runs/#{key} objects/#{key}/assertions],
       AUTHORS => %W[collections artifacts patterns studio studio/#{key} studio/#{key}/blocks/#{key} media offline],
       %w[publisher] => %W[artifacts/#{key}/approve],
-      READERS => %w[lookup queries patterns/run]
+      READERS => %w[lookup queries patterns/run intelligence]
     }
     ROLES.each do |role|
       login(role)
@@ -119,6 +119,9 @@ class RoleMatrixTest < ActionDispatch::IntegrationTest
       result = request_api("queries", { search: "Depot 01", sort: -1, bbox: "72,23,73,24", include_links: true })
       %w[rows buckets links related].each { |key| assert_empty result.fetch(key) }
       assert_equal 0, result["shipments"]
+      analysis = request_api("intelligence", { view: "shortage", target: 80, cross_region: true })
+      assert_equal 19, analysis.dig("summary", "count")
+      assert_not_includes analysis.to_json, site.id
       login("analyst")
       assert_equal site.id, request_api("objects/#{site.id}").dig("object", "id")
       raise ActiveRecord::Rollback

@@ -1,4 +1,5 @@
 import { Command, Finder, useBrief } from "../command";
+import { Intelligence } from "../intelligence";
 import { Tools } from "../tools";
 import { Access, Catalog } from "../governance";
 import { createRoot } from "react-dom/client";
@@ -23,6 +24,7 @@ import {
   Link,
 } from "react-router-dom";
 import {
+  Radar,
   LayoutDashboard,
   Inbox,
   MessagesSquare,
@@ -75,6 +77,7 @@ import { MapView, NetworkView } from "../visuals";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "../style.css";
 import "../workspace.css";
+import "../intelligence.css";
 
 const client = new QueryClient({
   defaultOptions: {
@@ -274,6 +277,7 @@ const nav = [
   ["/graph", "Graph", Network],
   ["/maps", "Map", MapIcon],
   ["/explore", "Explore", ChartColumn],
+  ["/intelligence", "Intelligence", Radar],
   ["/lookup", "Source lookup", ScanSearch],
   ["/inbox", "Inbox", Inbox, "Operations"],
   ["/cases", "Cases", BriefcaseBusiness],
@@ -718,6 +722,13 @@ function Workspace({ account }: { account: Account }) {
                 if (region) filter(region);
                 navigate(to);
               }}
+            />
+          ) : view === "intelligence" ? (
+            <Intelligence
+              account={account}
+              revision={data.watermark}
+              regions={Object.keys(brief.data?.regions ?? {})}
+              open={open}
             />
           ) : view === "tools" || tool ? (
             <Tools

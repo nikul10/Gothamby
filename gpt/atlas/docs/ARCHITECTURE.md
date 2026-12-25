@@ -52,6 +52,7 @@ The current API under /api/v1 uses an encrypted session cookie, CSRF for writes 
 | GET or POST /studio, POST /studio/{id}, GET /studio/{stream_id}/history | Workspace artifacts, current revisions and protected history |
 | GET /visuals/{kind} | Saved graph layouts and map annotations |
 | GET or POST /media, GET /media/{id} | Generated sample ranges, annotation and expiring segment export |
+| POST /intelligence | Read-only stock ranking, regional shortfalls and simulated transfers |
 | POST /lookup, POST /offline | Local deterministic research and encrypted manifest exercise |
 | POST /invitations, /activate, /recovery | Fictional accounts and single-use local codes |
 | GET /access, POST /access/{id}, GET /operations, POST /operations/retry, POST /retention | Administrator grants, health, recovery and policy preview |
@@ -59,3 +60,11 @@ The current API under /api/v1 uses an encrypted session cookie, CSRF for writes 
 Artifact revisions are append-only. A stream ID groups revisions. Selecting the latest version, comparing expected workspace versions and locking mutations prevents two concurrent commands from silently replacing each other. Private drafts and watches also carry private_to. An alert is visible only under its membership epoch. Source dependencies are checked again before returning studio entries.
 
 The measurements initializer emits operation, request ID, status, SQL count and duration for slow or unsuccessful controller calls. The application omits raw searches, response text, authorization headers and file contents from those measurements. This local warning log does not provide a complete audit or external monitoring service.
+
+## Inventory intelligence
+
+The browser recognizes a limited English vocabulary for targets, totals, rankings and missing data. It passes structured values to the read-only `POST /api/v1/intelligence` endpoint. Free text stays in memory. Unknown regions, unsupported units and unmatched questions yield no new answer. No external model receives data.
+
+The endpoint uses the workspace read policy and database row policies. It reads canonical warehouses in a single query, then rechecks the member epoch and workspace revision before returning the result. A region restricts the full analysis. The view filters only the evidence. The query includes one lookahead row beyond 5,000 warehouses and rejects oversized scopes. Missing counts also stop planning. Matching totals and plan totals use the whole scope, with at most 50 evidence rows and 50 suggested moves returned. The client displays up to six regional summaries by initial shortfall.
+
+For each warehouse the planner subtracts the target from the current count. Within each region it orders donors by decreasing surplus and recipients by decreasing shortfall, with code and ID breaking ties. Each step uses the lesser of the remaining surplus and shortfall. A second pass across residual balances allows interregional transfers. The local step count and quantity let the UI compare both policies against one snapshot. The planner maximizes cartons covered under these assumptions. It does not minimize delivery distance, trips or cost. No transfer is persisted.

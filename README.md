@@ -19,6 +19,8 @@ Open the printed loopback URL. Sign in as `analyst@example.invalid`. The local f
 
 Open **Command center** for the network, stock chart and review queue. Select W01, follow S01 in the inspector and open the record to inspect its evidence. The sun and moon control switches themes. Press Ctrl+K or Cmd+K to find a record.
 
+Choose **Analyze stock** to ask “Which warehouses are below 80 cartons?” or “Top 3 sites by stock in West”. Compare local and cross-region transfers, then open the source records. See the [desktop view](gpt/atlas/docs/screens/intelligence.png), [phone view](gpt/atlas/docs/screens/intelligence-mobile.png) and [scenario walkthrough](gpt/atlas/docs/WALKTHROUGH.md#compare-inventory-scenarios).
+
 Start with [the walkthrough](gpt/atlas/docs/WALKTHROUGH.md). For support see [setup and testing](gpt/atlas/docs/RUNBOOK.md), [verification status](gpt/atlas/docs/BUILD_STATUS.md) and [data architecture](gpt/atlas/docs/ARCHITECTURE.md). The [local rehearsal](gpt/atlas/docs/REHEARSAL.md) describes the clean install and keyboard checks. See [OpenAPI](gpt/atlas/docs/openapi.yaml) for the API contract.
 
 [Mobile dashboard](gpt/atlas/docs/screens/mobile-command.png) · [Inventory](gpt/atlas/docs/screens/inventory.png) · [Graph](gpt/atlas/docs/screens/graph.png) · [Inventory map](gpt/atlas/docs/screens/map.png) · [Reader view](gpt/atlas/docs/screens/reader.png) · [Narrow screen](gpt/atlas/docs/screens/narrow.png) · [Empty sandbox](gpt/atlas/docs/screens/empty.png)

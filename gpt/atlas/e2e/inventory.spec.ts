@@ -63,6 +63,11 @@ async function checkContracts(page: Page) {
     steps: ["out/dispatched", "out/billed"],
     code: "W01",
   });
+  await exchange("/intelligence", {
+    target: 80,
+    view: "shortage",
+    cross_region: true,
+  });
   await exchange("/lookup", { term: "W01" });
   const { token } = await exchange("/offline", { device: "contract-check" });
   await exchange("/offline", { device: "contract-check", token });
@@ -72,6 +77,8 @@ async function checkContracts(page: Page) {
 // cookies stay in this worker's memory and are never written to the project.
 let sandboxReader:
   Awaited<ReturnType<BrowserContext["storageState"]>> | undefined;
+
+let showcaseReader: typeof sandboxReader;
 
 async function login(page: Page, role: string) {
   await page.goto("/");
@@ -249,6 +256,7 @@ test("01, 02, 03, 06, 07 • import, inspect, publish and compare two readers", 
 });
 test("Keyboard and responsive inventory", async ({ page }) => {
   await login(page, "reader");
+  showcaseReader = await page.context().storageState();
   await page.keyboard.press("Control+k");
   await expect(page.getByPlaceholder("Search warehouses")).toBeFocused();
   for (const width of [360, 768, 1280, 1440]) {
@@ -706,4 +714,67 @@ test("T19 administrator sees service health and revokes a reader with an open in
     await apply(false);
     await reader.close();
   }
+});
+
+test("Intelligence explains gaps, compares policies and links back to unchanged evidence", async ({
+  page,
+}) => {
+  // Reuse the Showcase reader in a fresh context to stay within the real
+  // sign-in budget. Running just this test still exercises the login form.
+  if (showcaseReader) await page.context().addCookies(showcaseReader.cookies);
+  else await login(page, "reader");
+  await page.goto("/home");
+  await page.getByRole("link", { name: "Analyze stock" }).click();
+  await expect(page.getByText("7 sites below 80 cartons")).toBeVisible();
+  await expect(
+    page.getByText("250 cartons must cross regions to cover the gap."),
+  ).toBeVisible();
+  const toggle = page.getByRole("checkbox", {
+    name: "Allow transfers between regions",
+  });
+  await toggle.focus();
+  await page.keyboard.press("Space");
+  await expect(toggle).toBeFocused();
+  await expect(
+    page.getByText("Allow cross-region transfers to cover 250 more cartons."),
+  ).toBeVisible();
+  await expect(page.getByText("2 moves", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /West.*250 needed/ }).click();
+  await expect(
+    page.getByText("250 more cartons needed from outside this scope."),
+  ).toBeVisible();
+  const ask = async (text: string) => {
+    const field = page.getByLabel("Inventory question");
+    await field.fill(text);
+    await field.press("Enter");
+  };
+  await ask("How many cartons in East?");
+  await expect(page.getByText("1,550 cartons across 10 sites")).toBeVisible();
+  await ask("Top 3 sites by stock in West");
+  await expect(page.getByText("Top 3 sites · 270 cartons")).toBeVisible();
+  await page.getByRole("button", { name: /W10 r1/ }).click();
+  await expect(page.getByText("100 cartons · West")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByText("Top 3 sites · 270 cartons")).toBeVisible();
+  await ask("Ship everything");
+  await expect(page.getByRole("alert")).toContainText("couldn’t match");
+  await expect(page.getByText("Stock evidence")).toHaveCount(0);
+  await page.getByRole("button", { name: "Reset analysis" }).click();
+  await expect(page.getByText("7 sites below 80 cartons")).toBeVisible();
+  await page.getByLabel("Target (cartons)").fill("110");
+  await expect(
+    page.getByText("100 more cartons needed from outside this scope."),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /Show \d+ moves/ }).click();
+  await page.getByRole("button", { name: "Light mode" }).click();
+  for (const width of [1440, 768, 360]) {
+    await page.setViewportSize({ width, height: 820 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+  const audit = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+    .analyze();
+  expect(audit.violations.map((v) => [v.id, v.nodes[0].target])).toEqual([]);
 });

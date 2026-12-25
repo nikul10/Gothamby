@@ -1,0 +1,418 @@
+.analyze-link {
+  font-weight: 550;
+  font-size: 13px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  height: 36px;
+  padding: 0 12px;
+  color: var(--accent);
+  background: var(--lift);
+}
+.analyze-link:hover,
+.intel button:not(.primary):hover {
+  background: var(--hover);
+}
+.intel {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  font-size: 13px;
+}
+.intel .intel-ok,
+.intel-title svg {
+  color: var(--cyan);
+}
+.intel .intel-low {
+  color: var(--warn);
+}
+.intel-title {
+  min-height: 39px;
+}
+.intel-query {
+  padding: 15px;
+  background: linear-gradient(105deg, var(--tint), var(--surface) 58%);
+}
+.intel-query form {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 6px 7px 6px 15px;
+  color: var(--accent);
+}
+.intel-query input {
+  background: none;
+  border: 0;
+  flex: 1;
+  font-size: 15px;
+  color: var(--ink);
+}
+.intel-query input::placeholder {
+  color: var(--faint);
+}
+.intel-samples {
+  margin-top: 12px;
+}
+.intel-samples :is(button, select),
+.intel-caption button {
+  background: var(--surface);
+  color: var(--dim);
+  border-radius: 16px;
+  padding: 5px 11px;
+  font-size: 12px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.intel-samples select {
+  margin-left: auto;
+}
+.intel-query p {
+  margin: 12px 0 0;
+  color: var(--warn);
+}
+.intel-query p button {
+  display: inline-block;
+  color: var(--ink);
+  margin-left: 8px;
+}
+.intel-controls {
+  gap: 15px;
+  color: var(--dim);
+}
+.intel-controls label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+  min-width: 0;
+}
+.intel-controls :is(input, select) {
+  padding: 6px 10px;
+  background: var(--surface);
+  color: var(--ink);
+  max-width: 200px;
+}
+.intel-controls input {
+  width: 110px;
+}
+.intel-controls button {
+  margin-left: auto;
+}
+.intel-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(365px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.intel-card {
+  overflow-wrap: anywhere;
+  overflow: hidden;
+}
+.intel-card .sectionbar {
+  height: auto;
+  min-height: 46px;
+  flex-wrap: wrap;
+  padding: 10px 18px;
+}
+.intel-card .sectionbar small {
+  max-width: 50%;
+  font-size: 12px;
+}
+.intel-answer {
+  padding: 18px 20px;
+  background: linear-gradient(90deg, var(--lift), var(--surface));
+}
+.intel-answer h3 {
+  font-size: 21px;
+  letter-spacing: -0.65px;
+  line-height: 1.28;
+}
+.intel-answer p {
+  margin-top: 5px;
+}
+.intel-line {
+  display: grid;
+  grid-template-columns: minmax(80px, 1fr) minmax(95px, 2fr) minmax(70px, 1fr);
+  gap: 12px;
+  padding: 12px 20px;
+  align-items: center;
+}
+.intel button.intel-line {
+  width: 100%;
+  text-align: left;
+  border-radius: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+}
+.intel-label {
+  color: var(--dim);
+  background: var(--lift);
+  font-size: 12px;
+  padding-block: 8px;
+}
+.intel-line > span:last-child {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+}
+.intel-line b,
+.intel-move button {
+  color: var(--accent);
+  font-weight: 600;
+}
+.intel-line small {
+  font-size: 11px;
+  margin-left: 4px;
+}
+.intel-magnitude {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.intel-track,
+.intel-progress {
+  background: var(--line);
+  height: 7px;
+  border-radius: 3px;
+  position: relative;
+  display: block;
+}
+.intel-track {
+  width: calc(100% - 52px);
+}
+.intel-track i,
+.intel-progress i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #2865be, #68b8ff);
+}
+.intel-track em {
+  position: absolute;
+  width: 2px;
+  height: 15px;
+  top: -4px;
+  background: var(--faint);
+}
+.intel-caption,
+.intel-bottom {
+  justify-content: space-between;
+}
+.intel-caption {
+  padding: 10px 20px;
+  border-top: 1px solid var(--line);
+}
+.intel-caption small,
+.intel-bottom small {
+  font-size: 12px;
+}
+.intel-plan {
+  padding: 15px 18px;
+  display: grid;
+  gap: 14px;
+}
+.intel-totals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.intel-totals b,
+.intel-totals small {
+  display: block;
+}
+.intel-totals b {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.6px;
+}
+.intel-totals small {
+  font-size: 12px;
+}
+.intel-progress {
+  background: var(--warn);
+}
+.intel-progress i {
+  background: var(--cyan);
+}
+.intel-plan label {
+  font-weight: 500;
+  cursor: pointer;
+}
+.intel-plan input {
+  flex-shrink: 0;
+}
+.intel-hint {
+  color: var(--dim);
+  background: var(--lift);
+  padding: 9px 12px;
+  border-radius: 4px;
+  border-left: 3px solid var(--accent);
+}
+.intel-move {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-top: 1px solid var(--line);
+}
+.intel-move button {
+  background: none;
+  border: 0;
+  padding: 4px 6px;
+  display: grid;
+  gap: 0;
+  text-align: left;
+}
+.intel-move small {
+  font-size: 11px;
+  font-weight: 400;
+}
+.intel-move > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--dim);
+  font-size: 12px;
+}
+.intel-move b {
+  color: var(--ink);
+}
+.intel-move button:last-child {
+  text-align: right;
+}
+.intel-card details {
+  padding: 12px 18px;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.intel-card summary {
+  color: var(--accent);
+  font-weight: 500;
+  cursor: pointer;
+}
+.intel-card details p {
+  margin-top: 9px;
+}
+@media (max-width: 1170px) {
+  .intel-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .intel-controls {
+    gap: 9px;
+  }
+}
+@media (max-width: 700px) {
+  .intel,
+  .intel-columns {
+    gap: 12px;
+  }
+  .intel-title small {
+    margin-left: 0;
+  }
+  .intel-title h1 {
+    font-size: 22px;
+  }
+  .intel-query {
+    padding: 9px;
+  }
+  .intel-query form {
+    padding: 4px;
+    gap: 4px;
+  }
+  .intel-query form > svg,
+  .intel-controls > svg,
+  .intel-track {
+    display: none;
+  }
+  .intel-query input {
+    font-size: 13px;
+    padding: 8px;
+  }
+  .intel-samples {
+    gap: 6px;
+  }
+  .intel-samples select {
+    margin-left: 0;
+  }
+  .intel-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+  }
+  .intel-controls label {
+    display: grid;
+    gap: 4px;
+  }
+  .intel-controls :is(input, select) {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .intel-controls button {
+    height: 34px;
+  }
+  .intel-line {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
+    padding: 11px 13px;
+    gap: 6px;
+  }
+  .intel-answer,
+  .intel-plan,
+  .intel-card .sectionbar,
+  .intel-caption {
+    padding: 12px 13px;
+  }
+  .intel-totals b {
+    font-size: 19px;
+  }
+  .intel-answer h3 {
+    font-size: 18px;
+  }
+  .intel-totals small {
+    font-size: 11px;
+  }
+  .analyze-link {
+    padding: 0 8px;
+  }
+}
+.intel-stack {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.intel-region {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  gap: 8px;
+  text-align: left;
+  color: var(--accent);
+  background: none;
+  border: none;
+  border-radius: 0;
+  padding: 10px 18px;
+}
+.intel-region + .intel-region {
+  border-top: 1px solid var(--line);
+}
+.intel-region span {
+  text-align: right;
+}
+.intel-region small {
+  font-size: 12px;
+}
+@media (max-width: 700px) {
+  .intel-region {
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 9px 13px;
+  }
+  .intel-region small {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+}

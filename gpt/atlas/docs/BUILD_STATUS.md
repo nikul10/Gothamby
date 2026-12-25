@@ -8,7 +8,13 @@ The working directory is `/workspace/Gothamby/gpt/atlas` on local branch `work`,
 
 From `gpt/atlas`, run `bin/setup`, `bin/demo`, then `bin/dev`. Use the printed URL, normally http://127.0.0.1:3000 on the Docker host. Sign in as `analyst@example.invalid` using the analyst entry in the private file `tmp/demo-development.json`. The web and Solid Queue worker share the local database. Stop bin/dev with Ctrl+C and stop remaining services with `docker compose stop`. See the [runbook](RUNBOOK.md), [walkthrough](WALKTHROUGH.md), [decisions](DECISIONS.md) and [scenario matrix](TRACEABILITY.md).
 
-## Cloud checks · 2026-12-25
+## Inventory intelligence · 2026-12-25
+
+Use **Analyze stock** on the command center or **Intelligence** in the workspace. The [scenario walkthrough](WALKTHROUGH.md#compare-inventory-scenarios) covers ranking, regional totals, missing fields and transfer planning. [Desktop](screens/intelligence.png) and [mobile](screens/intelligence-mobile.png) show the same synthetic scope. The planning target starts at 80 cartons per warehouse. No demand model, dispatch, routing or procurement automation is enabled.
+
+The post-rehearsal `bin/check` run exited 0 with 59 Rails tests, 1,761 assertions, no failures, errors or skips, six Vitest tests and 64 API operations. Brakeman and dependency scans reported no findings. The build still flags the size of the MapLibre chunk. The [17-route scan](verification/intelligence-routes.json) and [seven additional states](verification/dialogs.json) passed. The new warehouse test verifies that more than 5,000 sites trigger a request to narrow the analysis and a 120-site regional selection keeps full totals past the 50-row detail limit.
+
+## Earlier release rehearsal · 2026-12-25
 
 The isolated `bin/ci` run exited 0 after two setup and demo passes, schema reconstruction, the combined check, Chromium journeys and an encrypted restore. The `bin/check` step passed 54 Rails tests with 1,617 assertions, three Vitest tests, 63 API contract checks, ESLint, TypeScript, Vite, Zeitwerk and RuboCop. Rails reported no failures, errors or skips. Brakeman reported zero warnings. Neither dependency audit reported known vulnerabilities at scan time. The build warns about the size of the MapLibre chunk.
 
@@ -58,7 +64,7 @@ Verified means the named local behavior has direct evidence. The ledger tracks t
 | T19 | Verified | Scoped access and audit tools, release events, aggregate retention counts and holds. test/governance_test.rb checks source dependencies, downstream attachments, release counts and access denial. test/role_matrix_test.rb verifies six roles and hides queue titles, discussion and history when a source becomes restricted. Browser journeys 1 and 9 exercise the steward review and open-session revocation. Background tabs can throttle the ten-second poll. Review is read-only and private dependencies can be missing. |
 | T20 | Verified | bin/restore-drill checks encrypted restore, file and record integrity, role permissions, revoked access, stock and group reconstruction. test/import_run_test.rb injects a write interruption and simulates a lost reply. Browser journey 8 stops and resumes processing. Actual host failure at commit and high availability remain untested. |
 | T21 | Verified | Local volume, latency, peak process memory and query plan results above. Queue-to-browser latency still needs measurement. |
-| T22 | Verified | Deterministic citations and injected local selector with stale and invented reference rejection. No live model. |
+| T22 | Verified | [Inventory questions](WALKTHROUGH.md#compare-inventory-scenarios), deterministic citations and injected local selector with stale and invented reference rejection. No live model. |
 | T23 | Verified | Encrypted synthetic manifest with owner, device, expiry and conflict tests. Reconnect is review-only. |
 | T24 | Verified | [Local rehearsal](REHEARSAL.md) on Chromium, isolated install and repeat setup, SQL reconstruction, six-role access checks, keyboard walkthrough, traceability, operator runbook and private restore. Firefox, WebKit and full accessibility review remain open. |
 

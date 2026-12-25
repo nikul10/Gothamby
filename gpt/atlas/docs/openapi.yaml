@@ -32,6 +32,206 @@ components:
 security:
   - session: []
 paths:
+  /intelligence:
+    post:
+      operationId: resources_intelligence
+      tags:
+        - resources
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - summary
+                  - regions
+                  - matched
+                  - matched_stock
+                  - evidence
+                  - moved
+                  - local_count
+                  - local_moved
+                  - transfers
+                  - transfer_count
+                  - watermark
+                properties:
+                  summary:
+                    type: object
+                    required:
+                      - count
+                      - stock
+                      - below
+                      - gap
+                      - spare
+                    properties:
+                      count:
+                        type: integer
+                      stock:
+                        type: integer
+                      below:
+                        type: integer
+                      gap:
+                        type: integer
+                      spare:
+                        type: integer
+                  regions:
+                    type: array
+                    items:
+                      type: object
+                  matched:
+                    type: integer
+                  matched_stock:
+                    type: integer
+                  evidence:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - id
+                        - code
+                        - kind
+                        - name
+                      properties:
+                        id:
+                          type: string
+                        code:
+                          type: string
+                        kind:
+                          type: string
+                        name:
+                          type: string
+                        revision:
+                          type: integer
+                        cartons:
+                          type:
+                            - integer
+                            - "null"
+                  moved:
+                    type: integer
+                  local_count:
+                    type: integer
+                  local_moved:
+                    type: integer
+                  transfers:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - from
+                        - to
+                        - quantity
+                        - from_after
+                        - to_after
+                      properties:
+                        from:
+                          type: object
+                          required:
+                            - id
+                            - code
+                            - kind
+                            - name
+                          properties:
+                            id:
+                              type: string
+                            code:
+                              type: string
+                            kind:
+                              type: string
+                            name:
+                              type: string
+                            revision:
+                              type: integer
+                            cartons:
+                              type:
+                                - integer
+                                - "null"
+                        to:
+                          type: object
+                          required:
+                            - id
+                            - code
+                            - kind
+                            - name
+                          properties:
+                            id:
+                              type: string
+                            code:
+                              type: string
+                            kind:
+                              type: string
+                            name:
+                              type: string
+                            revision:
+                              type: integer
+                            cartons:
+                              type:
+                                - integer
+                                - "null"
+                        quantity:
+                          type: integer
+                        from_after:
+                          type: integer
+                        to_after:
+                          type: integer
+                  transfer_count:
+                    type: integer
+                  watermark:
+                    type: integer
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - target
+                - view
+                - cross_region
+              properties:
+                target:
+                  type: integer
+                  minimum: 1
+                  maximum: 2147483647
+                view:
+                  enum:
+                    - shortage
+                    - surplus
+                    - inventory
+                    - highest
+                    - lowest
+                    - unmarked
+                    - uninspected
+                cross_region:
+                  type: boolean
+                region:
+                  type: string
+                limit:
+                  type: integer
+                  minimum: 1
+                  maximum: 50
   /objects/{id}/retention:
     get:
       operationId: governance_review_retention

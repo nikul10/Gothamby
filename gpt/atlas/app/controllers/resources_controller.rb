@@ -1,4 +1,14 @@
 class ResourcesController < WorkspaceController
+  def intelligence
+    authorize @workspace, :read?
+    revision = @workspace.watermark
+    epoch = @member.epoch
+    result = StockIntelligence.new(params).call
+    raise Pundit::NotAuthorizedError unless @member.reload.permitted? && @member.epoch == epoch
+    return problem("Inventory changed. Run the analysis again.", 409) unless @workspace.reload.watermark == revision
+    render json: result.merge(watermark: revision)
+  end
+
   def lookup
     authorize @workspace, :read?
     render json: LocalResearch.new(@member).search(params.require(:term), offline: params[:offline] == true)
