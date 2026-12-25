@@ -903,11 +903,44 @@ test("Agency membership opens distinct workspaces and records a Police handover"
   await match.click();
   await expect(dialog.getByText("Handover confirmed")).toBeVisible();
   await page.keyboard.press("Escape");
+  await button("AI Copilot").click();
+  await button("Document intelligence").click();
+  await button("Try sample").click();
+  const proof = "Receipt" + Date.now();
+  await page.getByLabel("Document title").fill("Receipt notes");
+  await page
+    .getByLabel("Document text", { exact: true })
+    .fill("The training reference " + proof + " is due on 2026-01-14.");
+  const ref = await page
+    .getByLabel("Link to a record")
+    .locator("option")
+    .filter({ hasText: title })
+    .getAttribute("value");
+  await page.getByLabel("Link to a record").selectOption(ref!);
+  await expect(button("Save reviewed document")).toBeDisabled();
+  await page.getByLabel(/I reviewed the text/).check();
+  await button("Save reviewed document").click();
+  await expect(dialog.locator(".cp-paper")).toContainText(proof);
+  await dialog.getByRole("button", { name: /Linked source/ }).click();
+  await expect(dialog.getByText(title, { exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await button("Ask Copilot").click();
+  await page.getByLabel("Ask a question").fill("When is " + proof + " due?");
+  await button("Ask").click();
+  await expect(page.locator(".cp-result h2")).toContainText("2026-01-14");
+  await page.locator(".cp-hit").first().click();
+  await expect(dialog.locator(".cp-paper")).toContainText(proof);
+  await page.keyboard.press("Escape");
   await switchTo("CID", "Case files");
   await expect(page.getByText(title)).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: "Custody receipts" }),
   ).toBeVisible();
+  await button("AI Copilot").click();
+  await button("Universal search").click();
+  await page.getByLabel("Search all sources").fill(proof);
+  await button("Search").click();
+  await expect(page.getByText(/No matches. Try fewer words/)).toBeVisible();
   await button("Custody ledger").click();
   await page.getByLabel("Find exhibits").fill("ARC-014");
   await expect(

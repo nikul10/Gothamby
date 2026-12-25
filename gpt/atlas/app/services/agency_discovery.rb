@@ -41,8 +41,9 @@ class AgencyDiscovery
       intent = nil
     end
     return report(intent) if intent
-    words = question.downcase.scan(/[[:alnum:]]+(?:-[[:alnum:]]+)*/).reject { |w| AgencyIntent::STOP.include?(w) || %w[document documents say says mention mentions contain contains].include?(w) }.uniq
+    words = question.downcase.scan(/[[:alnum:]]+(?:-[[:alnum:]]+)*/).reject { |w| AgencyIntent::STOP.include?(w) || %w[document documents say says mention mentions contain contains when where according].include?(w) }.uniq
     return result(@library.visible.none, "I cannot verify that question. Try a suggested question or search for a specific phrase.", "unsupported") unless words.size.between?(1, 10)
+    @question = question.match?(/\b(what|how|when|where|why)\b/i)
     search(words.join(" "), "all", fallback: true)
   end
 
@@ -61,7 +62,34 @@ class AgencyDiscovery
     @terms.each do |term|
       rows = rows.where("#{TEXT} ILIKE ?", "%#{ApplicationRecord.sanitize_sql_like(term)}%")
     end
-    result(rows, fallback ? "I cannot verify a direct answer. These sources contain the search terms." : "Search results", fallback ? "lookup" : "search")
+    response = result(rows, fallback ? "I cannot verify a direct answer. Review these keyword matches." : "Search results", fallback ? "lookup" : "search")
+    cite_passage(response, rows) if fallback && @question && @page == 1 && @terms.length >= 2
+    response
+  end
+
+  # Only quote a complete sentence if it contains every question term.
+  # Look inside the returned citations only. No text is interpreted as an instruction.
+  def cite_passage(response, rows)
+    citations = response[:sources].select { |s| s[:kind] == AgencyLibrary::DOCUMENT }.index_by { |s| s[:id] }
+    return if citations.empty?
+    candidates = []
+    rows.where(id: citations.keys).each do |doc|
+      doc.body.fetch("pages").each_with_index do |page, index|
+        page.split(/(?<=[.!?])\s+|\n+/).each do |line|
+          sentence = line.strip
+          next unless sentence.size.between?(4, 320)
+          tokens = sentence.downcase.scan(/[[:alnum:]]+(?:-[[:alnum:]]+)*/)
+          next unless (@terms - tokens).empty?
+          candidates << [ tokens.size, doc.id, index + 1, sentence ]
+        end
+      end
+    end
+    return if candidates.empty?
+    _, id, page, sentence = candidates.min
+    source = citations.fetch(id)
+    source.merge!(excerpt: sentence, page: page)
+    response[:sources].unshift(response[:sources].delete(source))
+    response.merge!(mode: "passage", answer: sentence)
   end
 
   def report(intent)

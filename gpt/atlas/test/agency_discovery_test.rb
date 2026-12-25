@@ -68,6 +68,19 @@ class AgencyDiscoveryTest < ActiveSupport::TestCase
     end
   end
 
+  test "a direct passage must come from one complete reviewed sentence" do
+    exercise("Defence") do |_, library, discovery|
+      line = "The replacement valve is due on 2026-01-19."
+      source = library.save(document.merge(pages: [ "The replacement is due.", "Review. #{line}" ]))
+      answer = discovery.call(mode: "ask", question: "When is the replacement valve due?")
+      assert_equal "passage", answer[:mode]
+      assert_equal line, answer[:answer]
+      assert_equal source.id, answer[:sources].first[:id]
+      assert_equal 2, answer[:sources].first[:page]
+      assert_equal "lookup", discovery.call(mode: "ask", question: "When is the replacement valve review due?")[:mode]
+    end
+  end
+
   test "document bounds, pagination and exact workshop sum" do
     exercise("Defence") do |book, library, discovery|
       [ { reviewed: false }, { pages: [ "" ] }, { pages: [ "test" ] * 13 }, { pages: [ "a" * 60001 ] }, { format: "html" } ].each do |change|

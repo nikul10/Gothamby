@@ -9,6 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   ChartNoAxesCombined,
+  Sparkles,
   ScanLine,
   ClipboardList,
   Boxes,
@@ -48,6 +49,7 @@ const insightViews = {
     View: lazy(() => import("./insights/Workshop")),
   },
 };
+const Copilot = lazy(() => import("./copilot/Copilot"));
 const ShiftBrief = lazy(() => import("./ShiftBrief"));
 const FieldReview = lazy(() => import("./field/FieldReview"));
 
@@ -896,9 +898,10 @@ export function Agency({
 }) {
   const p = profiles[portal];
   const [term, search] = useState("");
-  const [view, setView] = useState<"register" | "brief" | "insights">(
-    "register",
-  );
+  const [view, setView] = useState<
+    "register" | "brief" | "insights" | "copilot"
+  >("register");
+  const copilot = view === "copilot";
   const brief = view === "brief";
   const insights = view === "insights";
   const { name: insightName, View } = insightViews[portal];
@@ -1044,10 +1047,26 @@ export function Agency({
             <div>
               <small className="mono">{portal} / Training workspace</small>
               <h1>
-                {brief ? "Shift brief" : insights ? insightName : p.heading}
+                {copilot
+                  ? "ATLAS AI Copilot"
+                  : brief
+                    ? "Shift brief"
+                    : insights
+                      ? insightName
+                      : p.heading}
               </h1>
             </div>
             <div className="row right wrap">
+              <button
+                aria-pressed={copilot}
+                onClick={() => {
+                  setView(copilot ? "register" : "copilot");
+                  announce("");
+                }}
+              >
+                <Sparkles size={16} />
+                {copilot ? "Back to register" : "AI Copilot"}
+              </button>
               <button
                 aria-pressed={brief}
                 onClick={() => {
@@ -1104,7 +1123,7 @@ export function Agency({
             <p>Opening workspace…</p>
           ) : (
             <>
-              {book.partial && (
+              {book.partial && !copilot && (
                 <p role="alert">
                   Showing up to 500 records, active follow-ups first. Register
                   and queue counts cover these records only.
@@ -1112,7 +1131,17 @@ export function Agency({
                   {portal === "Defence" && " Simulation unavailable."}
                 </p>
               )}
-              {insights ? (
+              {copilot ? (
+                <Suspense fallback={<p>Opening Copilot…</p>}>
+                  <Copilot
+                    book={book}
+                    canEdit={canEdit}
+                    pick={choose}
+                    portal={portal}
+                    refresh={() => void query.refetch()}
+                  />
+                </Suspense>
+              ) : insights ? (
                 <Suspense fallback={<p>Opening {insightName}…</p>}>
                   <View book={book} pick={choose} />
                 </Suspense>

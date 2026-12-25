@@ -1,0 +1,181 @@
+{
+  "engine": "156.0.8078.79",
+  "results": [
+    {
+      "label": "document-review",
+      "width": 1440,
+      "actual": 1440,
+      "violations": []
+    },
+    {
+      "label": "document-review",
+      "width": 1024,
+      "actual": 1024,
+      "violations": []
+    },
+    {
+      "label": "document-review",
+      "width": 768,
+      "actual": 768,
+      "violations": []
+    },
+    {
+      "label": "document-review",
+      "width": 360,
+      "actual": 360,
+      "violations": []
+    },
+    {
+      "label": "copilot",
+      "width": 1440,
+      "actual": 1440,
+      "violations": []
+    },
+    {
+      "label": "copilot",
+      "width": 1024,
+      "actual": 1024,
+      "violations": []
+    },
+    {
+      "label": "copilot",
+      "width": 768,
+      "actual": 768,
+      "violations": []
+    },
+    {
+      "label": "copilot",
+      "width": 360,
+      "actual": 360,
+      "violations": []
+    },
+    {
+      "label": "answer-Police",
+      "width": 1440,
+      "actual": 1440,
+      "violations": []
+    },
+    {
+      "label": "answer-Police",
+      "width": 1024,
+      "actual": 1024,
+      "violations": []
+    },
+    {
+      "label": "answer-Police",
+      "width": 768,
+      "actual": 768,
+      "violations": []
+    },
+    {
+      "label": "answer-Police",
+      "width": 360,
+      "actual": 360,
+      "violations": []
+    },
+    {
+      "label": "citation",
+      "width": 1440,
+      "actual": 1440,
+      "violations": []
+    },
+    {
+      "label": "citation",
+      "width": 1024,
+      "actual": 1024,
+      "violations": []
+    },
+    {
+      "label": "citation",
+      "width": 768,
+      "actual": 768,
+      "violations": []
+    },
+    {
+      "label": "citation",
+      "width": 360,
+      "actual": 360,
+      "violations": []
+    },
+    {
+      "label": "answer-CID",
+      "width": 1440,
+      "actual": 1440,
+      "violations": []
+    },
+    {
+      "label": "answer-CID",
+      "width": 1024,
+      "actual": 1024,
+      "violations": []
+    },
+    {
+      "label": "answer-CID",
+      "width": 768,
+      "actual": 768,
+      "violations": []
+    },
+    {
+      "label": "answer-CID",
+      "width": 360,
+      "actual": 360,
+      "violations": []
+    },
+    {
+      "label": "universal-search",
+      "width": 1440,
+      "actual": 1440,
+      "violations": []
+    },
+    {
+      "label": "universal-search",
+      "width": 1024,
+      "actual": 1024,
+      "violations": []
+    },
+    {
+      "label": "universal-search",
+      "width": 768,
+      "actual": 768,
+      "violations": []
+    },
+    {
+      "label": "universal-search",
+      "width": 360,
+      "actual": 360,
+      "violations": []
+    },
+    {
+      "label": "answer-Defence",
+      "width": 1440,
+      "actual": 1440,
+      "violations": []
+    },
+    {
+      "label": "answer-Defence",
+      "width": 1024,
+      "actual": 1024,
+      "violations": []
+    },
+    {
+      "label": "answer-Defence",
+      "width": 768,
+      "actual": 768,
+      "violations": []
+    },
+    {
+      "label": "answer-Defence",
+      "width": 360,
+      "actual": 360,
+      "violations": []
+    }
+  ],
+  "fixtures": [
+    "text PDF",
+    "plain text",
+    "PNG OCR",
+    "JPEG OCR",
+    "PDF OCR"
+  ],
+  "errors": []
+}

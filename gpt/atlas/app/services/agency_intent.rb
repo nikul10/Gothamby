@@ -38,6 +38,7 @@ class AgencyIntent
     # Unknown qualifiers, negations and ambiguous intents must never silently
     # broaden a report. Let the caller offer literal search instead.
     return if words.empty? || words.any? { |w| !@idf.key?(w) }
+    return if words.length == 1 && !%w[waiting urgent open overdue pending ready].include?(words.first)
     vector = normalized(words)
     scores = Hash.new(0.0)
     @samples.each do |label, tokens|

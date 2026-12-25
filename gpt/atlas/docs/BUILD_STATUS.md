@@ -8,6 +8,16 @@ The working directory is `/workspace/Gothamby/gpt/atlas` on local branch `work`,
 
 From `gpt/atlas`, run `bin/setup`, `bin/demo`, then `bin/dev`. Use the printed URL, normally http://127.0.0.1:3000 on the Docker host. Sign in as `analyst@example.invalid` using the analyst entry in the private file `tmp/demo-development.json`. The web and Solid Queue worker share the local database. Stop bin/dev with Ctrl+C and stop remaining services with `docker compose stop`. See the [runbook](RUNBOOK.md), [walkthrough](WALKTHROUGH.md), [decisions](DECISIONS.md) and [scenario matrix](TRACEABILITY.md).
 
+## AI Copilot, search and document intelligence · 2026-12-25
+
+The [Phase 1 guide](COPILOT.md) explains the local question model, read-only report types, quoted document passages, search scopes and review before sharing. There is no external language model connection. Browser workers and English OCR data load from the ATLAS host on demand. The original file is never part of a save request.
+
+The Cloud build passed `bin/check` with 75 API operations, 80 Rails tests, 1,982 assertions and 28 Vitest tests. Brakeman and both dependency audits reported no findings. The Copilot page added about 7.4 kB gzip of JavaScript and 1.5 kB gzip of CSS, excluding shared code and the separately loaded extraction workers. OCR may require over 6 MB of data on first use. Vite still warns about the MapLibre bundle.
+
+The [Chromium audit](verification/copilot.json) checked seven views at 360, 768, 1024 and 1440 pixels. No document overflow or violations of the selected automated accessibility rules were detected. The test extracted a known reference from plain text, an embedded-text PDF, a scanned PDF, a PNG and a JPEG. It observed no off-origin requests and no non-GET requests during local file reading. This exercise uses clean English fixtures. It does not measure OCR accuracy on field documents or substitute for manual accessibility testing.
+
+All 11 Chromium journeys passed in 1.2 minutes. The agency journey saved a reviewed Police transcript, followed its pinned record, retrieved an exact sentence with a citation and confirmed that a CID search could not find that transcript. A separate CID reader session verified that local preview, reports and citations remained available while editing and sharing controls were absent.
+
 ## Agency analysis · 2026-12-25
 
 The [analysis guide](AGENCY_ANALYSIS.md) covers Police first desk waits, the CID seal ledger and the Defence multi-bay planner. The [browser audit](verification/agency-analysis.json) checked 26 screen and width combinations, including the three new pages at 360, 768, 1024 and 1440 pixels. No page overflow or violations of the selected automated accessibility rules were detected. Manual accessibility testing remains important.

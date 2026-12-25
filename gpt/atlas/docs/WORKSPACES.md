@@ -4,6 +4,8 @@ Open the [start screen](screens/interfaces.png) or [phone layout](screens/interf
 
 For these exercises, use `analyst@example.invalid` and the analyst password from the private local file `tmp/demo-development.json`. Use fictional details only. Each demo role has training memberships in all three agency tenants so one person can compare interfaces. A selection grants no permissions. The server checks the signed-in user's active membership, workspace and role.
 
+Open [AI Copilot](COPILOT.md) for source-linked reports, universal search and on-device document extraction.
+
 The [agency analysis guide](AGENCY_ANALYSIS.md) covers **Desk timing** in Police, **Custody ledger** in CID and **Bay planner** in Defence.
 
 Choose [Shift brief](SHIFT_BRIEF.md) for priorities, personal tasks, deadlines and activity history. Complete or cancel open follow-ups before resolving incidents or closing files.

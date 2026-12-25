@@ -13,6 +13,12 @@ ATLAS is a training application built with Rails 8.1, React, TypeScript, Postgre
 
 See the [agency exercises](gpt/atlas/docs/WORKSPACES.md) and [24-ticket ledger](gpt/atlas/docs/BUILD_STATUS.md) for pilot scope and limitations.
 
+## ATLAS AI Copilot
+
+Open **AI Copilot** in Police, CID or Defence. Ask a supported question, search authorized revisions or review text from a PDF or scanned page. A local classifier selects read-only reports. Each answer links to its sources. The [Phase 1 guide](gpt/atlas/docs/COPILOT.md) covers supported questions, English OCR and the review required before saving a transcript.
+
+![ATLAS AI Copilot](gpt/atlas/docs/screens/copilot.png)
+
 ## Agency analysis
 
 Open [Desk timing](gpt/atlas/docs/screens/desk-timing.png) in Police to check how long reports waited for assignment. Use the [Custody ledger](gpt/atlas/docs/screens/custody-ledger.png) in CID to trace a single seal. In Defence, compare three relief equipment repair schedules in the [Bay planner](gpt/atlas/docs/screens/bay-planner.png). The [analysis guide](gpt/atlas/docs/AGENCY_ANALYSIS.md) covers the calculations, assumptions and training exercises.
