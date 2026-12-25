@@ -40,6 +40,7 @@ try {
       errors.push(state);
   }
   await page.goto("/");
+  await page.getByRole("button", { name: "Logistics", exact: true }).click();
   await page.getByLabel("Email address").fill("analyst@example.invalid");
   await page
     .getByLabel("Password")
@@ -86,7 +87,7 @@ try {
   await page.getByRole("heading", { name: "Command center" }).waitFor();
   await audit("Light command center");
   await page.getByRole("button", { name: "Sign out" }).click();
-  await page.getByLabel("Email address").waitFor();
+  await page.getByRole("heading", { name: "Choose your interface" }).waitFor();
   console.log(
     JSON.stringify({ engine: browser.version(), states, errors }, null, 2),
   );

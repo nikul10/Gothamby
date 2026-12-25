@@ -24,6 +24,7 @@ try {
   page.setDefaultTimeout(12000);
   page.on("pageerror", () => failures.push("Unhandled application error"));
   await page.goto("/");
+  await page.getByRole("button", { name: "Logistics", exact: true }).click();
   await page.getByLabel("Email address").fill("steward@example.invalid");
   await page
     .getByLabel("Password")

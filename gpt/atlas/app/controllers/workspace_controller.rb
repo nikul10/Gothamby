@@ -8,13 +8,24 @@ class WorkspaceController < ApplicationController
     @member.within do |ws|
       @workspace = ws
       response.set_header("X-Access-Epoch", @member.epoch.to_s)
-      if request.headers["X-Workspace"] != ws.id
+      if ws.portal != "Logistics" && !agency_endpoint?
+        raise Pundit::NotAuthorizedError
+      elsif request.headers["X-Workspace"] != ws.id
         problem("Workspace changed. Reload this page.", 409)
       elsif request.headers["X-Access-Epoch"].present? && request.headers["X-Access-Epoch"] != @member.epoch.to_s
         problem("Permissions changed. Refresh the workspace.", 409)
       else
         yield
       end
+    end
+  end
+
+  def agency_endpoint?
+    case controller_name
+    when "agencies" then true
+    when "governance" then %w[access grant invite operations retain retry_failed].include?(action_name)
+    when "records" then action_name == "audit"
+    else false
     end
   end
 

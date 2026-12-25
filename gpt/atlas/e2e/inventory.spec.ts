@@ -79,9 +79,11 @@ let sandboxReader:
   Awaited<ReturnType<BrowserContext["storageState"]>> | undefined;
 
 let showcaseReader: typeof sandboxReader;
+let agencyAnalyst: typeof sandboxReader;
 
 async function login(page: Page, role: string) {
   await page.goto("/");
+  await page.getByRole("button", { name: "Logistics", exact: true }).click();
   await page.getByLabel("Email address").fill(role + "@example.invalid");
   await page
     .getByLabel("Password")
@@ -112,6 +114,7 @@ test("01, 02, 03, 06, 07 • import, inspect, publish and compare two readers", 
   browser,
 }) => {
   await login(page, "analyst");
+  agencyAnalyst = await page.context().storageState();
   await checkContracts(page);
   await sandbox(page);
   await expect(page.getByText("No warehouses yet")).toBeVisible();
@@ -666,6 +669,7 @@ test("T19 administrator sees service health and revokes a reader with an open in
   browser,
 }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Logistics", exact: true }).click();
   await page.getByLabel("Email address").fill("administrator@example.invalid");
   await page
     .getByLabel("Password")
@@ -706,7 +710,9 @@ test("T19 administrator sees service health and revokes a reader with an open in
   };
   try {
     await apply(true);
-    await expect(reader.getByLabel("Email address")).toBeVisible({
+    await expect(
+      reader.getByRole("heading", { name: "Choose your interface" }),
+    ).toBeVisible({
       timeout: 20000,
     });
     await expect(reader.getByText("Depot 01", { exact: false })).toHaveCount(0);
@@ -777,4 +783,53 @@ test("Intelligence explains gaps, compares policies and links back to unchanged 
     .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
     .analyze();
   expect(audit.violations.map((v) => [v.id, v.nodes[0].target])).toEqual([]);
+});
+
+test("Agency membership opens distinct workspaces and records a Police handover", async ({
+  page,
+}) => {
+  if (agencyAnalyst) {
+    await page.context().addCookies(agencyAnalyst.cookies);
+    await page.goto("/home");
+  } else await login(page, "analyst");
+  const switchTo = async (label: string, name: string) => {
+    await page.getByLabel("Workspace", { exact: true }).selectOption({ label });
+    await expect(
+      page.getByRole("heading", { name, exact: true }),
+    ).toBeVisible();
+  };
+  await switchTo("Police", "Incident desk");
+  const title = "Fictional handover " + Date.now();
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const dialog = page.getByRole("dialog");
+  const save = async (note: string, revision: number) => {
+    await dialog.getByLabel("Record note").fill(note);
+    await button("Save record").click();
+    await expect(
+      dialog.getByText("Revision " + revision, { exact: false }),
+    ).toBeVisible();
+    await expect(dialog.getByText(note, { exact: true })).toBeVisible();
+  };
+  await button("New incident").click();
+  await dialog.getByLabel("Title").fill(title);
+  await save("Training intake", 1);
+  await button("Assign").click();
+  await dialog.getByLabel("Receiving desk").selectOption("Community desk");
+  await save("Desk assigned", 2);
+  await button("Hand over").click();
+  await dialog.getByLabel("Receiving desk").selectOption("Property office");
+  await save("Handover confirmed", 3);
+  await button("Resolve").click();
+  await save("Returned", 4);
+  await expect(dialog.getByText("Training intake")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await switchTo("CID", "Case files");
+  await expect(page.getByText(title)).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "Custody receipts" }),
+  ).toBeVisible();
+  await switchTo("Defence", "Equipment readiness");
+  await expect(page.getByRole("slider")).toBeVisible();
+  await switchTo("Logistics · Showcase", "Command center");
 });

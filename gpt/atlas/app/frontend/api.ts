@@ -1,4 +1,10 @@
-export type Space = { id: string; name: string; tenant: string };
+export type Portal = "Police" | "CID" | "Defence" | "Logistics";
+export type Space = {
+  portal: Portal;
+  id: string;
+  name: string;
+  tenant: string;
+};
 export type Account = {
   epoch: number;
   can_export: boolean;

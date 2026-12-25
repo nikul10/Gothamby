@@ -18,7 +18,9 @@ class SessionsController < ApplicationController
 
   def create
     user = User.authenticate_by(email: params[:email].to_s.downcase.strip, password: params[:password].to_s)
-    @member = user&.memberships&.current&.joins(:workspace)&.order(Arel.sql("workspaces.name DESC"))&.first
+    portal = params.fetch(:portal, "Logistics")
+    @member = user&.memberships&.current&.includes(workspace: :tenant)&.joins(:workspace)
+      &.order(Arel.sql("workspaces.name DESC"))&.detect { |membership| membership.workspace.portal == portal }
     return problem("Check email and password", 401) unless @member
     Session.where(id: session[:login]).delete_all if session[:login]
     reset_session
@@ -30,7 +32,7 @@ class SessionsController < ApplicationController
   def show
     spaces = @member.user.memberships.current.includes(workspace: :tenant).map do |membership|
       ws = membership.workspace
-      { id: ws.id, name: ws.name, tenant: ws.tenant.name }
+      { id: ws.id, name: ws.name, tenant: ws.tenant.name, portal: ws.portal }
     end
     render json: { role: @member.role, epoch: @member.epoch, user_id: @member.user_id, can_export: @member.can_export?, email: @member.user.email, workspace: @member.workspace_id,
       workspaces: spaces, csrf: form_authenticity_token }

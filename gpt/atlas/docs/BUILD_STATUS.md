@@ -8,6 +8,14 @@ The working directory is `/workspace/Gothamby/gpt/atlas` on local branch `work`,
 
 From `gpt/atlas`, run `bin/setup`, `bin/demo`, then `bin/dev`. Use the printed URL, normally http://127.0.0.1:3000 on the Docker host. Sign in as `analyst@example.invalid` using the analyst entry in the private file `tmp/demo-development.json`. The web and Solid Queue worker share the local database. Stop bin/dev with Ctrl+C and stop remaining services with `docker compose stop`. See the [runbook](RUNBOOK.md), [walkthrough](WALKTHROUGH.md), [decisions](DECISIONS.md) and [scenario matrix](TRACEABILITY.md).
 
+## Agency interfaces · 2026-12-25
+
+The [start screen](screens/interfaces.png) and [phone layout](screens/interfaces-mobile.png) take signed-out users to Police, CID, Defence or Logistics. Each of the three agency workspaces has its own tenant and register. The [agency exercises](WORKSPACES.md) cover incident handover, two-person custody transfer and relief equipment maintenance. Existing sessions stay in their authorized workspace. The original inventory pilot opens via Logistics.
+
+The [Chromium screen audit](verification/agencies.json) checked the picker and three interfaces at 360 and 1440 pixels. No horizontal overflow or automated WCAG A/AA findings were reported for the selected axe rules. The existing 17-route and seven-state checks passed. Six agency tests cover state transitions, receipt authorization, tenant boundaries, stale writes, retries and access revocation.
+
+The final `bin/check` passed with 65 Rails tests, 1,807 assertions, eight Vitest tests and 68 API operations. Brakeman and dependency scans reported no findings. The existing MapLibre bundle size warning remains. All 11 Chromium journeys passed in 1.2 minutes, including a new Police report, assignment, handover, resolution, record history and switches through CID, Defence and Logistics. Browser coverage is limited to Chromium.
+
 ## Inventory intelligence · 2026-12-25
 
 Use **Analyze stock** on the command center or **Intelligence** in the workspace. The [scenario walkthrough](WALKTHROUGH.md#compare-inventory-scenarios) covers ranking, regional totals, missing fields and transfer planning. [Desktop](screens/intelligence.png) and [mobile](screens/intelligence-mobile.png) show the same synthetic scope. The planning target starts at 80 cartons per warehouse. No demand model, dispatch, routing or procurement automation is enabled.

@@ -32,6 +32,312 @@ components:
 security:
   - session: []
 paths:
+  /agency:
+    get:
+      operationId: agencies_index
+      tags:
+        - agencies
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - partial
+                  - desks
+                  - categories
+                  - families
+                  - custodians
+                  - member
+                  - watermark
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - id
+                        - stream_id
+                        - title
+                        - revision
+                        - body
+                        - created_at
+                      properties:
+                        id:
+                          type: string
+                        stream_id:
+                          type: string
+                        title:
+                          type: string
+                        revision:
+                          type: integer
+                        body:
+                          type: object
+                        created_at:
+                          type: string
+                  partial:
+                    type: boolean
+                  desks:
+                    type: array
+                    items:
+                      type: string
+                  categories:
+                    type: array
+                    items:
+                      type: string
+                  families:
+                    type: array
+                    items:
+                      type: string
+                  custodians:
+                    type: array
+                    items:
+                      type: object
+                  member:
+                    type: string
+                  watermark:
+                    type: integer
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: agencies_create
+      tags:
+        - agencies
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - title
+                - note
+              properties:
+                title:
+                  type: string
+                note:
+                  type: string
+                category:
+                  type: string
+                priority:
+                  type: string
+                family:
+                  type: string
+  /agency/{id}/history:
+    get:
+      operationId: agencies_history
+      tags:
+        - agencies
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required:
+                    - id
+                    - stream_id
+                    - revision
+                    - body
+                    - created_at
+                  properties:
+                    id:
+                      type: string
+                    stream_id:
+                      type: string
+                    revision:
+                      type: integer
+                    body:
+                      type: object
+                    created_at:
+                      type: string
+        default:
+          $ref: "#/components/responses/Problem"
+  /agency/{id}:
+    post:
+      operationId: agencies_update_record
+      tags:
+        - agencies
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - operation
+                - note
+              properties:
+                operation:
+                  type: string
+                note:
+                  type: string
+                desk:
+                  type: string
+                seal:
+                  type: string
+                description:
+                  type: string
+                recipient:
+                  type: string
+                hours:
+                  type: integer
   /intelligence:
     post:
       operationId: resources_intelligence
@@ -3132,6 +3438,24 @@ paths:
                     type: array
                     items:
                       type: object
+                      required:
+                        - id
+                        - name
+                        - tenant
+                        - portal
+                      properties:
+                        id:
+                          type: string
+                        name:
+                          type: string
+                        tenant:
+                          type: string
+                        portal:
+                          enum:
+                            - Police
+                            - CID
+                            - Defence
+                            - Logistics
         default:
           $ref: "#/components/responses/Problem"
       requestBody:
@@ -3148,6 +3472,12 @@ paths:
                   type: string
                 password:
                   type: string
+                portal:
+                  enum:
+                    - Police
+                    - CID
+                    - Defence
+                    - Logistics
       security: []
     delete:
       operationId: sessions_destroy
@@ -3206,6 +3536,24 @@ paths:
                     type: array
                     items:
                       type: object
+                      required:
+                        - id
+                        - name
+                        - tenant
+                        - portal
+                      properties:
+                        id:
+                          type: string
+                        name:
+                          type: string
+                        tenant:
+                          type: string
+                        portal:
+                          enum:
+                            - Police
+                            - CID
+                            - Defence
+                            - Logistics
         default:
           $ref: "#/components/responses/Problem"
   /workspace-switches:
@@ -3255,6 +3603,24 @@ paths:
                     type: array
                     items:
                       type: object
+                      required:
+                        - id
+                        - name
+                        - tenant
+                        - portal
+                      properties:
+                        id:
+                          type: string
+                        name:
+                          type: string
+                        tenant:
+                          type: string
+                        portal:
+                          enum:
+                            - Police
+                            - CID
+                            - Defence
+                            - Logistics
         default:
           $ref: "#/components/responses/Problem"
       requestBody:

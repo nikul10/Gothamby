@@ -30,3 +30,16 @@ ApplicationRecord.transaction do
     end
   end
 end
+
+require_relative "agency_demo"
+ApplicationRecord.transaction do
+  %w[Police CID Defence].each do |name|
+    tenant = Tenant.find_or_create_by!(name: "ATLAS #{name} Training")
+    ws = Workspace.find_or_create_by!(tenant: tenant, name: name)
+    roles.each do |role|
+      user = User.find_by!(email: "#{role}@example.invalid")
+      Membership.find_or_create_by!(workspace: ws, user: user) { |membership| membership.role = role }
+    end
+    AgencyDemo.populate(ws)
+  end
+end

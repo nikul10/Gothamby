@@ -1,0 +1,139 @@
+require_relative "test_helper"
+
+class AgencyTest < ActiveSupport::TestCase
+  def register(portal, role = "analyst")
+    actor = member(role, portal)
+    actor.within { yield AgencyRegister.new(actor), actor }
+  end
+
+  test "police incident assignment, handover and resolution preserve the original report" do
+    register("Police") do |book, _|
+      item = book.create(title: "Exercise", category: "Lost property", priority: "Urgent", note: "Initial")
+      assert_raises(WarehouseImport::Invalid) { book.change(item.id, operation: "Resolve", note: "Early") }
+      assigned = book.change(item.id, operation: "Assign", desk: "Community desk", note: "Assigned")
+      assert_raises(ActiveRecord::RecordNotFound) { book.change(item.id, operation: "Assign", desk: "Community desk", note: "Stale") }
+      handed = book.change(assigned.id, operation: "Hand over", desk: "Property office", note: "Found")
+      resolved = book.change(handed.id, operation: "Resolve", note: "Returned")
+      assert_equal "Resolved", resolved.body["state"]
+      assert_equal [ 4, 3, 2, 1 ], book.history(item.stream_id).pluck(:revision)
+      assert_equal "Initial", item.reload.body["note"]
+      assert_raises(WarehouseImport::Invalid) { book.change(resolved.id, operation: "Register exhibit", note: "Invalid") }
+      register("CID") do |other, _|
+        assert_empty other.history(item.stream_id)
+        assert_not_includes other.overview[:items].pluck(:id), resolved.id
+      end
+      raise ActiveRecord::Rollback
+    end
+  end
+
+  test "CID custody remains with the sender until the named recipient accepts" do
+    register("CID") do |book, owner|
+      item = book.create(title: "Exercise", note: "Intake")
+      input = { operation: "Register exhibit", seal: "REF-1", description: "Training sheet", note: "Logged" }
+      logged = book.change(item.id, input)
+      assert_raises(WarehouseImport::Invalid) { book.change(logged.id, input) }
+      offer = { operation: "Offer transfer", seal: "REF-1", note: "Request" }
+      assert_raises(WarehouseImport::Invalid) { book.change(logged.id, offer.merge(recipient: member("publisher").id)) }
+      target = member("publisher", "CID")
+      pending = book.change(logged.id, offer.merge(recipient: target.id))
+      assert_equal owner.id, pending.body["exhibits"].first["holder"]
+      accept = { operation: "Accept transfer", seal: "REF-1", note: "Seal intact" }
+      assert_raises(Pundit::NotAuthorizedError) { book.change(pending.id, accept) }
+      register("CID", "publisher") do |review, _|
+        close = { operation: "Close file", note: "Reviewed" }
+        assert_raises(WarehouseImport::Invalid) { review.change(pending.id, close) }
+        receipt = review.change(pending.id, accept)
+        assert_equal target.id, receipt.body["exhibits"].first["holder"]
+        assert_equal "Closed", review.change(receipt.id, close).body["state"]
+      end
+      raise ActiveRecord::Rollback
+    end
+  end
+
+  test "Defence workshops accept valid service estimates and record returns" do
+    register("Defence") do |book, _|
+      item = book.create(title: "Training generator", family: "Power", note: "Intake")
+      fields = { operation: "Schedule service", note: "Inspection" }
+      [ -1, 0, 73, "2", 1.5 ].each { |hours| assert_raises(WarehouseImport::Invalid) { book.change(item.id, fields.merge(hours: hours)) } }
+      plan = book.change(item.id, fields.merge(hours: 4))
+      assert_equal "Service", plan.body["state"]
+      ready = book.change(plan.id, operation: "Complete service", note: "Passed")
+      assert_equal "Ready", ready.body["state"]
+      assert_nil ready.body["hours"]
+      raise ActiveRecord::Rollback
+    end
+  end
+end
+
+class AgencyAccessTest < ActionDispatch::IntegrationTest
+  def login(role, portal)
+    reset!
+    integration_session.remote_addr = "192.0.2.85"
+    host! "localhost"
+    get "/"
+    token = Nokogiri::HTML(response.body).at_css('meta[name="csrf-token"]')["content"]
+    password = JSON.parse(Rails.root.join("tmp/demo-test.json").read).fetch(role)
+    post "/api/v1/session", params: { email: "#{role}@example.invalid", password: password, portal: portal },
+      headers: { "X-CSRF-Token" => token }, as: :json
+    account = response.parsed_body
+    { "X-CSRF-Token" => account["csrf"], "X-Workspace" => account["workspace"] }
+  end
+
+  test "interface selection verifies membership and keeps reader permissions and tenant boundaries" do
+    login("reader", "Unknown")
+    assert_response :unauthorized
+    headers = login("reader", "Police")
+    assert_response :success
+    assert_equal member("reader", "Police").workspace_id, headers["X-Workspace"]
+    get "/api/v1/agency", headers: headers
+    assert_response :success
+    post "/api/v1/agency", params: { title: "Blocked" }, headers: headers, as: :json
+    assert_response :forbidden
+    get "/api/v1/agency", headers: headers.merge("X-Workspace" => member("reader", "CID").workspace_id)
+    assert_response :conflict
+    get "/api/v1/objects", headers: headers
+    assert_response :forbidden
+    get "/api/v1/schema-revisions", headers: headers
+    assert_response :forbidden
+    headers = login("analyst", "Logistics")
+    get "/api/v1/agency", headers: headers
+    assert_response :forbidden
+  end
+
+  test "revoked agency access blocks a running session and that interface on fresh login" do
+    headers = login("reader", "CID")
+    assert_response :success
+    reader = member("reader", "CID")
+    member("administrator", "CID").within do
+      Membership.connection.execute("SELECT set_config('atlas.manage', 'yes', true)")
+      reader.update!(denied: true)
+      get "/api/v1/agency", headers: headers
+      assert_response :unauthorized
+      login("reader", "CID")
+      assert_response :unauthorized
+      login("reader", "Defence")
+      assert_response :success
+      assert_not_includes response.parsed_body["workspaces"].pluck("portal"), "CID"
+      raise ActiveRecord::Rollback
+    end
+  end
+
+  test "agency commands require fresh revisions and replay without duplicating reports" do
+    headers = login("analyst", "Police")
+    assert_response :success
+    member("analyst", "Police").within do |workspace|
+      input = { title: "Report", category: "Lost property", priority: "Routine", note: "Training" }
+      headers.merge!("If-Match" => %("#{workspace.watermark}"), "Idempotency-Key" => SecureRandom.uuid)
+      post "/api/v1/agency", params: input, headers: headers, as: :json
+      assert_response :created
+      id = response.parsed_body.fetch("id")
+      post "/api/v1/agency", params: input, headers: headers, as: :json
+      assert_response :success
+      assert_equal({ "id" => id, "replay" => true }, response.parsed_body)
+      post "/api/v1/agency", params: input, headers: headers.merge("Idempotency-Key" => SecureRandom.uuid), as: :json
+      assert_response :conflict
+      assert_equal 1, Event.where(action: "agency.registered", resource_id: id).count
+      raise ActiveRecord::Rollback
+    end
+  end
+end

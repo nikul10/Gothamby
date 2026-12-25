@@ -1,3 +1,5 @@
+import { Agency, ChooseInterface, profiles } from "../agency";
+import type { Portal } from "../api";
 import { Command, Finder, useBrief } from "../command";
 import { Intelligence } from "../intelligence";
 import { Tools } from "../tools";
@@ -78,6 +80,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import "../style.css";
 import "../workspace.css";
 import "../intelligence.css";
+import "../agency.css";
 
 const client = new QueryClient({
   defaultOptions: {
@@ -101,6 +104,11 @@ function Brand() {
   );
 }
 function Login() {
+  const [portal, choose] = useState<Portal>();
+  if (!portal) return <ChooseInterface brand={<Brand />} choose={choose} />;
+  return <SignIn key={portal} portal={portal} back={() => choose(undefined)} />;
+}
+function SignIn({ portal, back }: { portal: Portal; back: () => void }) {
   const [mode, setMode] = useState("session");
   const [notice, setNotice] = useState("");
   const title =
@@ -153,11 +161,9 @@ function Login() {
           ))}
         </svg>
         <div>
-          <small>NORTHSTAR LOGISTICS</small>
-          <h1>Inventory intelligence</h1>
-          <p>
-            Trace stock counts, shipments and invoices back to their sources.
-          </p>
+          <small>ATLAS / {portal.toUpperCase()}</small>
+          <h1>{profiles[portal].heading}</h1>
+          <p>{profiles[portal].description}</p>
         </div>
       </section>
       <section className="signin">
@@ -166,10 +172,10 @@ function Login() {
             e.preventDefault();
             setBusy(true);
             try {
-              const result = await api<{ message: string }>(
-                mode,
-                Object.fromEntries(new FormData(e.currentTarget)),
-              );
+              const result = await api<{ message: string }>(mode, {
+                ...Object.fromEntries(new FormData(e.currentTarget)),
+                portal,
+              });
               if (mode === "recovery") {
                 setNotice(result.message);
                 setError("");
@@ -186,7 +192,14 @@ function Login() {
           <Brand />
           <h1>{title}</h1>
           {notice && <p role="status">{notice}</p>}
-          <p>Access your ATLAS workspace.</p>
+          <button
+            type="button"
+            className="change-portal"
+            disabled={busy}
+            onClick={back}
+          >
+            ← {portal} · Change interface
+          </button>
           <label>
             Email address
             <input
@@ -264,6 +277,22 @@ function App() {
   });
   if (me.isPending) return <p className="pad">Opening ATLAS…</p>;
   if (me.error || !me.data) return <Login />;
+  const user = me.data;
+  const portal = user.workspaces.find((w) => w.id === user.workspace)?.portal;
+  if (
+    portal &&
+    portal !== "Logistics" &&
+    !["administrator", "auditor"].includes(user.role)
+  ) {
+    return (
+      <Agency
+        key={user.workspace + user.epoch + user.user_id}
+        account={user}
+        portal={portal}
+        brand={<Brand />}
+      />
+    );
+  }
   return (
     <Workspace
       key={me.data.workspace + me.data.user_id + me.data.epoch}

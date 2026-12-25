@@ -1,8 +1,17 @@
 # ATLAS
 
-A local logistics workspace built with Ruby on Rails 8.1, React, TypeScript, PostgreSQL 17 and PostGIS. Explore inventory, source evidence, graph and map views, duplicate review, alerts, discussions, presentations and supply decisions. See the [24-ticket ledger](gpt/atlas/docs/BUILD_STATUS.md) for verified behavior and remaining work. Use fictional data only.
+ATLAS is a training application built with Rails 8.1, React, TypeScript, PostgreSQL 17 and PostGIS. Choose your agency on the [start screen](gpt/atlas/docs/screens/interfaces-mobile.png), then sign in with a membership for that workspace. Use fictional records only.
 
-![ATLAS command center with synthetic logistics data](gpt/atlas/docs/screens/command-center.png)
+![ATLAS interface selection](gpt/atlas/docs/screens/interfaces.png)
+
+| Interface | What you can try |
+| --- | --- |
+| [Police](gpt/atlas/docs/screens/police.png) | Log a report, assign a desk, hand it over and review the resolution. |
+| [CID](gpt/atlas/docs/screens/cid.png) | Register a sealed exhibit and transfer custody with a second user. |
+| [Defence](gpt/atlas/docs/screens/defence.png) | Compare workshop capacity and repair priorities for relief equipment. |
+| [Logistics](gpt/atlas/docs/screens/command-center.png) | Explore inventory, evidence, links, maps and stock planning. |
+
+See the [agency exercises](gpt/atlas/docs/WORKSPACES.md) and [24-ticket ledger](gpt/atlas/docs/BUILD_STATUS.md) for pilot scope and limitations.
 
 ## Run the pilot
 
@@ -15,9 +24,9 @@ bin/demo
 bin/dev
 ```
 
-Open the printed loopback URL. Sign in as `analyst@example.invalid`. The local file `tmp/demo-development.json` maps each demo role to its password. Keep this file private. Use Ctrl+C to stop the web server and worker. Run `docker compose stop` to stop the database as well.
+Open the printed loopback URL. Choose an interface and sign in as `analyst@example.invalid`. The local file `tmp/demo-development.json` maps each demo role to its password. Keep this file private. Use Ctrl+C to stop the web server and worker. Run `docker compose stop` to stop the database as well.
 
-Open **Command center** for the network, stock chart and review queue. Select W01, follow S01 in the inspector and open the record to inspect its evidence. The sun and moon control switches themes. Press Ctrl+K or Cmd+K to find a record.
+In **Logistics**, open **Command center** for the network, stock chart and review queue. Select W01, follow S01 in the inspector and open the record to inspect its evidence. The sun and moon control switches themes. Press Ctrl+K or Cmd+K to find a record.
 
 Choose **Analyze stock** to ask “Which warehouses are below 80 cartons?” or “Top 3 sites by stock in West”. Compare local and cross-region transfers, then open the source records. See the [desktop view](gpt/atlas/docs/screens/intelligence.png), [phone view](gpt/atlas/docs/screens/intelligence-mobile.png) and [scenario walkthrough](gpt/atlas/docs/WALKTHROUGH.md#compare-inventory-scenarios).
 

@@ -30,9 +30,14 @@ const entry = fields("id kind stream_id revision title body", {
   revision: int,
   body: obj,
 });
+const portal = { enum: ["Police", "CID", "Defence", "Logistics"] };
 const account = fields(
   "user_id workspace role email csrf epoch can_export workspaces",
-  { epoch: int, can_export: bool, workspaces: array() },
+  {
+    epoch: int,
+    can_export: bool,
+    workspaces: array(fields("id name tenant portal", { portal })),
+  },
 );
 const sources = {
   type: "object",
@@ -43,7 +48,41 @@ const steps = { type: "array", items: str, minItems: 1, maxItems: 3 };
 const count = { type: ["integer", "string"] };
 const proposal = fields("type key data_type");
 const schema = {
-  "sessions#create": [fields("email password"), account],
+  "sessions#create": [
+    fields("email password", {
+      portal,
+    }),
+    account,
+  ],
+  "agencies#index": [
+    null,
+    fields(
+      "items partial desks categories families custodians member watermark",
+      {
+        items: array(
+          fields("id stream_id title revision body created_at", {
+            revision: int,
+            body: obj,
+          }),
+        ),
+        partial: bool,
+        desks: array(str),
+        categories: array(str),
+        families: array(str),
+        custodians: array(),
+        watermark: int,
+      },
+    ),
+  ],
+  "agencies#history": [
+    null,
+    array(
+      fields("id stream_id revision body created_at", {
+        revision: int,
+        body: obj,
+      }),
+    ),
+  ],
   "sessions#show": [null, account],
   "sessions#destroy": [null, null],
   "sessions#switch": [fields("workspace"), account],
@@ -274,6 +313,18 @@ const schema = {
   ],
 };
 const writes = {
+  "agencies#create": fields("title note", {
+    category: str,
+    priority: str,
+    family: str,
+  }),
+  "agencies#update_record": fields("operation note", {
+    desk: str,
+    seal: str,
+    description: str,
+    recipient: str,
+    hours: int,
+  }),
   "records#stage": sources,
   "records#resume": fields("operation"),
   "records#save_mapping": { allOf: [sources, fields("title")] },

@@ -2,7 +2,9 @@
 
 Use generated data in this pilot. You need two separate browser profiles for the access comparison. The local password map is in `tmp/demo-development.json`. Role names become email addresses by appending `@example.invalid`. Do not share that file.
 
-1. Sign in as analyst and explore Showcase. Look for 20 depots, 2,100 cartons and 18 mapped locations. Select W01 in the network and follow S01 in the inspector. Use Ctrl+K or Cmd+K to find a record. Open Inventory. Set the region to West for 550 cartons, then clear it. Try a minimum of 150 to see W15–W20 and four plotted locations. Use the bookmark button to save a live filter.
+For Police, CID or Defence, follow [the agency exercises](WORKSPACES.md). For inventory, start below.
+
+1. Select **Logistics**, sign in as analyst and explore Showcase. Look for 20 depots, 2,100 cartons and 18 mapped locations. Select W01 in the network and follow S01 in the inspector. Use Ctrl+K or Cmd+K to find a record. Open Inventory. Set the region to West for 550 cartons, then clear it. Try a minimum of 150 to see W15–W20 and four plotted locations. Use the bookmark button to save a live filter.
 2. Switch to Sandbox. Choose **Import CSV** and the 20 warehouse example. Set **stock_cartons** to **inventory**. Choose **Validate all rows**. Save a private mapping version to reuse it on matching files. Publish, then inspect W08 to find the original malformed inspection date. Replaying the same batch leaves the warehouse count unchanged.
 3. Search for W01. Open Depot 01 to check the source row, then follow S01 to the three invoices. Open the same workspace as a reader in another profile. Only I01 and I02 are visible there.
 4. Clear filters and selection. In Graph, expand the shipment. In Map, reconcile the two unplotted depots against the coordinate table. The map is a local schematic. Filter inspection month to Unknown and find W08. Restore all dates.
