@@ -24,6 +24,8 @@ Use **Find connections** to narrow the loaded graph by node, field value or rela
 
 Open [Compare](screens/compare-custody.png) to see the latest change or enter any two revision numbers. Try **Since registration** on the CID archive file, then open the source cards to verify the exhibit and recipient. **Since last report** appears when the most recent saved report used an older revision. Comparisons show changes between two snapshots. A field that changed and was restored in between is visible in the timeline.
 
+Choose **Alert history** to review up to 30 recent [team alert decisions](ALERTS.md) and inspect the revision behind each action.
+
 ## How to read the results
 
 The graph uses current fields, the latest follow-up, up to 12 linked documents, six video observations and 12 current records with an exact field match. Six nodes appear per page. A repeated seal label alone cannot establish identity or custody. Verify the source entries separately. Field matches across records are excluded from reports.

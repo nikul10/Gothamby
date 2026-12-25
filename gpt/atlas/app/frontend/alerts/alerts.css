@@ -1,0 +1,139 @@
+.al-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(360px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.al-counts {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+.al .al-counts button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  gap: 4px 10px;
+  font-size: 14px;
+  color: var(--dim);
+}
+.al-counts strong {
+  font-size: 24px;
+  color: var(--ink, #edf3ff);
+  font-variant-numeric: tabular-nums;
+}
+.al-counts [aria-pressed="true"] strong {
+  color: var(--agency);
+}
+.al-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 9px;
+  gap: 3px;
+}
+.al button.al-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 6px 10px;
+  padding: 14px;
+  background: transparent;
+  border: 1px solid transparent;
+}
+.al button.al-item[aria-pressed="true"] {
+  background: var(--tint);
+  border-color: var(--agency);
+}
+.al-item small:last-child {
+  grid-area: 1/2;
+  text-align: right;
+}
+.al-item b,
+.al-item small:not(:last-child) {
+  grid-column: 1/-1;
+}
+.al-tags span {
+  background: #242f42;
+  color: #d0deef;
+  font-weight: 600;
+  font-size: 12px;
+  border-radius: 5px;
+  padding: 4px 7px;
+}
+.al-tags :is([data-rule="urgent"], [data-rule="overdue"]) {
+  background: #402635;
+  color: #ffbac1;
+}
+.al-tags :is([data-rule="soon"], [data-rule="transfer"]) {
+  background: #3c3122;
+  color: #ffd69c;
+}
+.al-note {
+  border-left: 2px solid var(--agency);
+  padding: 8px 12px;
+  white-space: pre-wrap;
+  background: var(--tint);
+}
+.rv button.rv-stack {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  padding: 14px;
+}
+.al .rv-find select {
+  max-width: 100%;
+}
+.al-compact {
+  display: none;
+}
+@media (max-width: 960px) {
+  .al-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .al .al-counts button {
+    flex-direction: column;
+    align-items: start;
+    padding: 10px;
+  }
+  .al .al-counts strong {
+    font-size: 19px;
+  }
+}
+@media (max-width: 680px) {
+  .al-list {
+    display: none;
+  }
+  .al-compact {
+    display: grid;
+    gap: 6px;
+    grid-template-columns: minmax(0, 1fr);
+    font-size: 14px;
+    padding: 12px;
+  }
+  .al-compact select {
+    width: 100%;
+    min-width: 0;
+  }
+  .al-counts {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .al .al-counts button {
+    grid-column: span 2;
+    padding: 8px;
+    font-size: 12px;
+  }
+  .al .al-counts button:nth-child(n + 4) {
+    grid-column: span 3;
+    flex-direction: row;
+    align-items: center;
+  }
+  .al .rv-find {
+    padding: 12px;
+  }
+  .al .rv-find input {
+    flex-basis: 130px;
+  }
+}

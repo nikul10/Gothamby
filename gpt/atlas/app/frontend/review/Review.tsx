@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Network,
+  History,
   GitCompareArrows,
   Clock3,
   FileText,
@@ -16,6 +17,7 @@ import { api } from "../api";
 import Citation, { type Ref } from "../copilot/Source";
 import { utc } from "../insights/shared";
 import Compare from "./Compare";
+import AlertLog from "../alerts/AlertLog";
 import Graph from "./Graph";
 import {
   reviewPath,
@@ -330,6 +332,7 @@ const tabs = [
   ["Timeline", Clock3],
   ["Compare", GitCompareArrows],
   ["Report", FileText],
+  ["Alert history", History],
 ] as const;
 export default function Review({
   book,
@@ -444,6 +447,13 @@ export default function Review({
         </p>
       ) : !data ? (
         <p role="status">Loading record…</p>
+      ) : tab === "Alert history" ? (
+        <AlertLog
+          book={book}
+          stream={id}
+          open={open}
+          watermark={data.watermark}
+        />
       ) : tab === "Timeline" ? (
         <Timeline data={data} member={book.member} open={open} key={id} />
       ) : tab === "Compare" ? (

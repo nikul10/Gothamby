@@ -59,6 +59,16 @@ try {
       await page
         .getByLabel("Workspace", { exact: true })
         .selectOption({ label: portal });
+    await page
+      .getByRole("heading", {
+        name: {
+          Police: "Incident desk",
+          CID: "Case files",
+          Defence: "Equipment readiness",
+        }[portal],
+        exact: true,
+      })
+      .waitFor();
     await button("Record review").click();
     const select = page.getByLabel("Focus record", { exact: true });
     const value = await select

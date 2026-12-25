@@ -10,6 +10,7 @@ import {
   ArrowRight,
   ChartNoAxesCombined,
   Sparkles,
+  Bell,
   Network,
   ScanLine,
   ClipboardList,
@@ -50,6 +51,7 @@ const insightViews = {
     View: lazy(() => import("./insights/Workshop")),
   },
 };
+const Inbox = lazy(() => import("./alerts/Inbox"));
 const Review = lazy(() => import("./review/Review"));
 const Copilot = lazy(() => import("./copilot/Copilot"));
 const ShiftBrief = lazy(() => import("./ShiftBrief"));
@@ -907,9 +909,10 @@ export function Agency({
   const p = profiles[portal];
   const [term, search] = useState("");
   const [view, setView] = useState<
-    "register" | "brief" | "insights" | "copilot" | "review"
+    "register" | "brief" | "insights" | "copilot" | "review" | "alerts"
   >("register");
   const [stream, focus] = useState("");
+  const alerts = view === "alerts";
   const reviewing = view === "review";
   function review(id: string) {
     focus(id);
@@ -1063,15 +1066,17 @@ export function Agency({
             <div>
               <small className="mono">{portal} / Training workspace</small>
               <h1>
-                {reviewing
-                  ? "Record review"
-                  : copilot
-                    ? "ATLAS AI Copilot"
-                    : brief
-                      ? "Shift brief"
-                      : insights
-                        ? insightName
-                        : p.heading}
+                {alerts
+                  ? "Alerts"
+                  : reviewing
+                    ? "Record review"
+                    : copilot
+                      ? "ATLAS AI Copilot"
+                      : brief
+                        ? "Shift brief"
+                        : insights
+                          ? insightName
+                          : p.heading}
               </h1>
             </div>
             <div className="row right wrap">
@@ -1095,6 +1100,17 @@ export function Agency({
               >
                 <Network size={16} />
                 {reviewing ? "Back to register" : "Record review"}
+              </button>
+              <button
+                aria-pressed={alerts}
+                onClick={() => {
+                  setView(alerts ? "register" : "alerts");
+                  announce("");
+                  pick("");
+                }}
+              >
+                <Bell size={16} />
+                {alerts ? "Back to register" : "Alerts"}
               </button>
               <button
                 aria-pressed={brief}
@@ -1152,7 +1168,7 @@ export function Agency({
             <p>Opening workspace…</p>
           ) : (
             <>
-              {book.partial && !copilot && (
+              {book.partial && !copilot && !alerts && (
                 <p role="alert">
                   Showing up to 500 records, active follow-ups first. Register
                   and queue counts cover these records only.
@@ -1160,7 +1176,19 @@ export function Agency({
                   {portal === "Defence" && " Simulation unavailable."}
                 </p>
               )}
-              {reviewing ? (
+              {alerts ? (
+                <Suspense fallback={<p>Opening alerts…</p>}>
+                  <Inbox
+                    book={book}
+                    role={account.role}
+                    portal={portal}
+                    canExport={account.can_export}
+                    pick={choose}
+                    review={review}
+                    refresh={() => void query.refetch()}
+                  />
+                </Suspense>
+              ) : reviewing ? (
                 <Suspense fallback={<p>Opening record review…</p>}>
                   <Review
                     book={book}

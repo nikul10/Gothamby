@@ -100,6 +100,35 @@ class AgencyAccessTest < ActionDispatch::IntegrationTest
     { "X-CSRF-Token" => account["csrf"], "X-Workspace" => account["workspace"] }
   end
 
+  test "alert commands require permission and support audit, retry and conflict detection" do
+    author = member("analyst", "Police")
+    headers = login("analyst", "Police")
+    author.within do |workspace|
+      item = AgencyRegister.new(author).create(title: "Queue proof", category: "Lost property", priority: "Routine", note: "Training")
+      path = "/api/v1/agency/alerts"
+      get path, params: { q: item.title }, headers: headers
+      assert_response :success
+      entry = response.parsed_body["items"].find { |e| e["id"] == item.id }
+      assert_equal [ "intake" ], entry["rules"]
+      command = headers.merge("If-Match" => %("#{workspace.watermark}"), "Idempotency-Key" => SecureRandom.uuid)
+      body = { rules: entry["rules"], operation: "Claim", note: "" }
+      post "#{path}/#{item.id}", params: body, headers: command, as: :json
+      assert_response :created
+      id = response.parsed_body["id"]
+      post "#{path}/#{item.id}", params: body, headers: command, as: :json
+      assert response.parsed_body["replay"]
+      assert_equal 1, Event.where(action: "agency.alert_updated", resource_id: id).count
+      post "#{path}/#{item.id}", params: body, headers: command.merge("Idempotency-Key" => SecureRandom.uuid), as: :json
+      assert_response :conflict
+      get "#{path}/#{item.stream_id}/history", headers: headers
+      assert_equal [ "Claim" ], response.parsed_body.pluck("action")
+      reader = login("reader", "Police")
+      post "#{path}/#{item.id}", params: body, headers: reader, as: :json
+      assert_response :forbidden
+      raise ActiveRecord::Rollback
+    end
+  end
+
   test "report review, save and PDF export each enforce their permissions" do
     headers = login("analyst", "Defence")
     author = member("analyst", "Defence")

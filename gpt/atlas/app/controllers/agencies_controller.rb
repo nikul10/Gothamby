@@ -1,4 +1,19 @@
 class AgenciesController < WorkspaceController
+  def alerts
+    authorize @workspace, :read?
+    render json: AgencyAlerts.new(@member).inbox(params)
+  end
+
+  def alert_history
+    authorize @workspace, :read?
+    render json: AgencyAlerts.new(@member).history(params[:stream])
+  end
+
+  def update_alert
+    authorize @workspace, :publish?
+    write("agency.alert_updated") { { id: AgencyAlerts.new(@member).update(params[:id], params).id } }
+  end
+
   def review
     authorize @workspace, :read?
     render json: AgencyReview.new(@member, params[:stream]).overview

@@ -8,6 +8,16 @@ The working directory is `/workspace/Gothamby/gpt/atlas` on local branch `work`,
 
 From `gpt/atlas`, run `bin/setup`, `bin/demo`, then `bin/dev`. Use the printed URL, normally http://127.0.0.1:3000 on the Docker host. Sign in as `analyst@example.invalid` using the analyst entry in the private file `tmp/demo-development.json`. The web and Solid Queue worker share the local database. Stop bin/dev with Ctrl+C and stop remaining services with `docker compose stop`. See the [runbook](RUNBOOK.md), [walkthrough](WALKTHROUGH.md), [decisions](DECISIONS.md) and [scenario matrix](TRACEABILITY.md).
 
+## Team alerts and revision comparison · 2026-12-25
+
+The [Phase 3 inbox](ALERTS.md) evaluates agency conditions and follow-up deadlines on current training records. Shared decisions are bound to a source revision and rule set. The [Phase 2 additions](RECORD_REVIEW.md) cover two-revision comparisons, latest report baselines, graph filters and full timeline search.
+
+Cloud verification passed 83 API contract checks, 91 Rails tests, 32 Vitest tests, type checking, lint and the Vite build. Brakeman, Ruby advisory checks and npm audit reported no findings. The inbox loads on demand. Its JavaScript and CSS total about 3.6 kB gzip excluding shared code. The existing MapLibre bundle triggers a Vite size warning.
+
+The [alerts](verification/alerts.json), [record review](verification/record-review.json) and [Copilot](verification/copilot.json) audits covered 64 screen and width combinations in Chromium. No horizontal page overflow or violations of the selected automated accessibility rules were detected. Copilot also read all five local file fixtures. A CID reader could inspect the underlying source with all decision controls hidden. A service test verified the first and last pages for 550 matching incidents, including an urgent incident outside the register display. Manual accessibility and production load testing remain open.
+
+All 11 Chromium journeys passed in 1.5 minutes. The agency journey claimed a new alert, checked the mandatory review note, marked it reviewed and opened the original intake through alert history. It then completed the handover, Copilot, report and workspace isolation checks.
+
 ## Record review and Copilot improvements · 2026-12-25
 
 [Record review](RECORD_REVIEW.md) connects agency records to their source revisions, linked documents, timelines and reviewed report snapshots. [Copilot](COPILOT.md) gained a 24-hour deadline report, quoted phrases, all or any term matching, UTC date filters and highlighted search matches.

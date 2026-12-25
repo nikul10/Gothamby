@@ -815,6 +815,27 @@ test("Agency membership opens distinct workspaces and records a Police handover"
   await dialog.getByLabel("Title").fill(title);
   await save("Training intake", 1);
   await page.keyboard.press("Escape");
+  await button("Alerts").click();
+  await page.getByLabel("Find alert title").fill(title);
+  await button("Find alerts").click();
+  await expect(page.locator(".al-main h3")).toHaveText(title);
+  await button("Claim alert").click();
+  await expect(button("Mark reviewed")).toBeDisabled();
+  await page.getByLabel("Review note").fill("Checked the original incident");
+  await button("Mark reviewed").click();
+  await expect(page.getByText(/No current alerts match/)).toBeVisible();
+  await page.getByRole("button", { name: /^Reviewed\s*1$/ }).click();
+  await expect(button("Reopen alert")).toBeDisabled();
+  await button("Explore record").click();
+  await button("Alert history").click();
+  await page
+    .getByRole("button", { name: /Checked the original incident/ })
+    .click();
+  await expect(dialog.locator(".cp-paper")).toContainText("Training intake");
+  await page.keyboard.press("Escape");
+  await button("Back to register").click();
+  await page.getByText(title, { exact: true }).click();
+  await page.keyboard.press("Escape");
   await button("Field review").click();
   await button("Analyze video").click();
   const dark = page

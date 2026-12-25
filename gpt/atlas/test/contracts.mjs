@@ -105,6 +105,42 @@ const schema = {
       },
     ),
   ],
+  "agencies#alerts": [
+    null,
+    fields("now watermark page counts items", {
+      watermark: int,
+      page: int,
+      counts: fields("open unclaimed mine reviewed all", {
+        open: int,
+        unclaimed: int,
+        mine: int,
+        reviewed: int,
+        all: int,
+      }),
+      items: array(
+        fields(
+          "id stream_id title revision created_at rules due rank detail task state owner note",
+          {
+            revision: int,
+            rank: int,
+            rules: array(str),
+            due: { type: ["string", "null"] },
+            task: { type: ["string", "null"] },
+            owner: { type: ["string", "null"] },
+          },
+        ),
+      ),
+    }),
+  ],
+  "agencies#alert_history": [
+    null,
+    array(
+      fields("id at source revision rules actor action note", {
+        revision: int,
+        rules: array(str),
+      }),
+    ),
+  ],
   "agencies#review": [
     null,
     fields(
@@ -449,6 +485,11 @@ const schema = {
   ],
 };
 const writes = {
+  "agencies#update_alert": fields("operation rules note", {
+    operation: { enum: ["Claim", "Release", "Review", "Reopen"] },
+    rules: array(str),
+    note: { type: "string", maxLength: 500 },
+  }),
   "agencies#save_report": fields("record_id note reviewed", {
     note: { type: "string", maxLength: 1200 },
     reviewed: { const: true },
@@ -568,6 +609,17 @@ for (const [, verb, route, action] of source.matchAll(
   if (action === "records#audit")
     for (const k of ["before", "actor", "from", "to", "action_name"])
       add(k, "query", false);
+  if (action === "agencies#alerts") {
+    add("group", "query", false, "open, unclaimed, mine, reviewed or all");
+    add(
+      "rule",
+      "query",
+      false,
+      "all, overdue, soon, urgent, intake, transfer or service",
+    );
+    add("page", "query", false, "Page number starting at 1");
+    add("q", "query", false, "Record title substring");
+  }
   if (action === "agencies#compare") {
     add("from", "query", true, "Earlier revision");
     add("to", "query", true, "Later revision");

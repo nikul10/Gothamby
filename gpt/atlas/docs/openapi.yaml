@@ -32,6 +32,296 @@ components:
 security:
   - session: []
 paths:
+  /agency/alerts:
+    get:
+      operationId: agencies_alerts
+      tags:
+        - agencies
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: group
+          in: query
+          required: false
+          description: open, unclaimed, mine, reviewed or all
+          schema:
+            type: string
+        - name: rule
+          in: query
+          required: false
+          description: all, overdue, soon, urgent, intake, transfer or service
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          description: Page number starting at 1
+          schema:
+            type: string
+        - name: q
+          in: query
+          required: false
+          description: Record title substring
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - now
+                  - watermark
+                  - page
+                  - counts
+                  - items
+                properties:
+                  now:
+                    type: string
+                  watermark:
+                    type: integer
+                  page:
+                    type: integer
+                  counts:
+                    type: object
+                    required:
+                      - open
+                      - unclaimed
+                      - mine
+                      - reviewed
+                      - all
+                    properties:
+                      open:
+                        type: integer
+                      unclaimed:
+                        type: integer
+                      mine:
+                        type: integer
+                      reviewed:
+                        type: integer
+                      all:
+                        type: integer
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - id
+                        - stream_id
+                        - title
+                        - revision
+                        - created_at
+                        - rules
+                        - due
+                        - rank
+                        - detail
+                        - task
+                        - state
+                        - owner
+                        - note
+                      properties:
+                        id:
+                          type: string
+                        stream_id:
+                          type: string
+                        title:
+                          type: string
+                        revision:
+                          type: integer
+                        created_at:
+                          type: string
+                        rules:
+                          type: array
+                          items:
+                            type: string
+                        due:
+                          type:
+                            - string
+                            - "null"
+                        rank:
+                          type: integer
+                        detail:
+                          type: string
+                        task:
+                          type:
+                            - string
+                            - "null"
+                        state:
+                          type: string
+                        owner:
+                          type:
+                            - string
+                            - "null"
+                        note:
+                          type: string
+        default:
+          $ref: "#/components/responses/Problem"
+  /agency/alerts/{stream}/history:
+    get:
+      operationId: agencies_alert_history
+      tags:
+        - agencies
+      parameters:
+        - name: stream
+          in: path
+          required: true
+          description: stream
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required:
+                    - id
+                    - at
+                    - source
+                    - revision
+                    - rules
+                    - actor
+                    - action
+                    - note
+                  properties:
+                    id:
+                      type: string
+                    at:
+                      type: string
+                    source:
+                      type: string
+                    revision:
+                      type: integer
+                    rules:
+                      type: array
+                      items:
+                        type: string
+                    actor:
+                      type: string
+                    action:
+                      type: string
+                    note:
+                      type: string
+        default:
+          $ref: "#/components/responses/Problem"
+  /agency/alerts/{id}:
+    post:
+      operationId: agencies_update_alert
+      tags:
+        - agencies
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - operation
+                - rules
+                - note
+              properties:
+                operation:
+                  enum:
+                    - Claim
+                    - Release
+                    - Review
+                    - Reopen
+                rules:
+                  type: array
+                  items:
+                    type: string
+                note:
+                  type: string
+                  maxLength: 500
   /agency/review/{stream}:
     get:
       operationId: agencies_review

@@ -2,6 +2,9 @@ Rails.application.routes.draw do
   get "/up" => "rails/health#show"
   get "/ready" => "shell#ready"
   scope "/api/v1" do
+    get "/agency/alerts" => "agencies#alerts"
+    get "/agency/alerts/:stream/history" => "agencies#alert_history"
+    post "/agency/alerts/:id" => "agencies#update_alert"
     get "/agency/review/:stream" => "agencies#review"
     get "/agency/review/:stream/compare" => "agencies#compare"
     get "/agency/review/:stream/timeline" => "agencies#timeline"

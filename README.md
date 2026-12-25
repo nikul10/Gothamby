@@ -25,6 +25,12 @@ Open **Record review** in Police, CID or Defence to explore record connections, 
 
 ![Defence equipment connections](gpt/atlas/docs/screens/review-graph.png)
 
+## Shared alerts
+
+Open **Alerts** to review outstanding desk assignments and urgent incidents in Police, pending receipts in CID, equipment in service in Defence, and follow-ups due within 24 hours or overdue in any agency. Claim a review, share a note and inspect the original revision. The [Phase 3 guide](gpt/atlas/docs/ALERTS.md) explains what triggers a new review and when alerts clear.
+
+![Police alert inbox](gpt/atlas/docs/screens/alerts-police.png)
+
 ## Agency analysis
 
 Open [Desk timing](gpt/atlas/docs/screens/desk-timing.png) in Police to check how long reports waited for assignment. Use the [Custody ledger](gpt/atlas/docs/screens/custody-ledger.png) in CID to trace a single seal. In Defence, compare three relief equipment repair schedules in the [Bay planner](gpt/atlas/docs/screens/bay-planner.png). The [analysis guide](gpt/atlas/docs/AGENCY_ANALYSIS.md) covers the calculations, assumptions and training exercises.
