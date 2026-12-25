@@ -13,7 +13,7 @@ Open **Alerts** in a Police, CID or Defence training workspace. Each team shares
 | Defence | Relief equipment marked in service | Backup generator · 01 |
 | All three | An assigned or accepted follow-up is overdue or due in the next 24 hours | Add a follow-up due in one hour |
 
-Each current record appears once with all matching labels. The open list puts overdue follow-ups first, followed by urgent incidents, pending receipts, upcoming deadlines, waiting incidents and equipment in service. Multiple conditions share the highest applicable priority. The order is fixed for these exercises. It does not predict risk.
+Each current record appears once with all matching labels. The open list puts escalated entries first. Within each priority tier the order is overdue follow-ups, urgent incidents, pending receipts, upcoming deadlines, waiting incidents and equipment in service. Multiple conditions share the highest applicable priority. The order is fixed for these exercises. It does not predict risk.
 
 The inbox checks the full register when opened, every 30 seconds while visible and when the register refreshes to a new version. It uses the server clock. Press **Refresh alerts** for an immediate check. Only current matches appear, including in **Reviewed** and **All current**. Once a condition clears, use **Record review → Alert history** for the decisions. Conditions that occur and clear entirely between checks can be missed. There is no background delivery or external notification service.
 
@@ -26,6 +26,12 @@ The inbox checks the full register when opened, every 30 seconds while visible a
 5. Change the underlying record and return to **Alerts**. If the record still matches, the new revision requires a fresh review. When a deadline enters the 24-hour window or becomes overdue, the changed rule set also requires fresh review.
 
 Decisions affect only the shared inbox. Claiming or reviewing an alert leaves incident assignments, custody, equipment service and follow-up ownership untouched. The latest 30 actions for the record appear in **Alert history**, including decisions on earlier revisions. Select an action to inspect its original source.
+
+## Assign or escalate
+
+- Use **Assign reviewer** to route an open review to a different active analyst or publisher in the same workspace. Add a reason and choose **Assign review**. An unclaimed alert can be assigned by either role. A claimed alert can be reassigned by its owner or a publisher. The recipient sees it in **My reviews**. The history records the sender and recipient.
+- Select **Escalate** with a note to move a current open entry to the top of the queue and into **Escalated**. Assigning or releasing a review preserves the reason. A publisher must use **Clear escalation** with a note before the claimant can mark it reviewed.
+- Escalations apply to the current alert snapshot. If the record or matching rules change, the new entry starts unclaimed and earlier actions remain in history. An escalation is visible in this shared workspace. It sends no external notification.
 
 ## Implementation and verification
 

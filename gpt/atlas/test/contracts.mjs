@@ -110,22 +110,25 @@ const schema = {
     fields("now watermark page counts items", {
       watermark: int,
       page: int,
-      counts: fields("open unclaimed mine reviewed all", {
+      counts: fields("open unclaimed mine escalated reviewed all", {
         open: int,
         unclaimed: int,
         mine: int,
+        escalated: int,
         reviewed: int,
         all: int,
       }),
       items: array(
         fields(
-          "id stream_id title revision created_at rules due rank detail task state owner note",
+          "id stream_id title revision created_at rules due rank detail task state owner note escalation decision_id",
           {
             revision: int,
             rank: int,
             rules: array(str),
             due: { type: ["string", "null"] },
             task: { type: ["string", "null"] },
+            escalation: { type: ["string", "null"] },
+            decision_id: { type: ["string", "null"] },
             owner: { type: ["string", "null"] },
           },
         ),
@@ -135,7 +138,8 @@ const schema = {
   "agencies#alert_history": [
     null,
     array(
-      fields("id at source revision rules actor action note", {
+      fields("id at source revision rules actor action note owner", {
+        owner: { type: ["string", "null"] },
         revision: int,
         rules: array(str),
       }),
@@ -486,7 +490,18 @@ const schema = {
 };
 const writes = {
   "agencies#update_alert": fields("operation rules note", {
-    operation: { enum: ["Claim", "Release", "Review", "Reopen"] },
+    operation: {
+      enum: [
+        "Claim",
+        "Release",
+        "Review",
+        "Reopen",
+        "Assign",
+        "Escalate",
+        "Clear",
+      ],
+    },
+    recipient: str,
     rules: array(str),
     note: { type: "string", maxLength: 500 },
   }),
@@ -610,7 +625,12 @@ for (const [, verb, route, action] of source.matchAll(
     for (const k of ["before", "actor", "from", "to", "action_name"])
       add(k, "query", false);
   if (action === "agencies#alerts") {
-    add("group", "query", false, "open, unclaimed, mine, reviewed or all");
+    add(
+      "group",
+      "query",
+      false,
+      "open, unclaimed, mine, escalated, reviewed or all",
+    );
     add(
       "rule",
       "query",

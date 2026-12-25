@@ -43,6 +43,7 @@ type Props = {
 function Tags({ item }: { item: Alert }) {
   return (
     <span className="row wrap al-tags">
+      {item.escalation && <span data-rule="overdue">Escalated</span>}
       {item.rules.map((r) => (
         <span key={r} data-rule={r}>
           {rules[r]}
@@ -53,6 +54,9 @@ function Tags({ item }: { item: Alert }) {
 }
 const names = {
   Claim: "Claim alert",
+  Escalate: "Escalate",
+  Clear: "Clear escalation",
+  Assign: "Assign review",
   Review: "Mark reviewed",
   Release: "Release claim",
   Reopen: "Reopen alert",
@@ -74,6 +78,10 @@ function DecisionPanel({
   open: (id: string) => void;
   review: Props["review"];
 }) {
+  const [recipient, choose] = useState("");
+  const targets = book.owners.filter(
+    (m) => m.id !== book.member && m.id !== item.owner,
+  );
   const [note, edit] = useState("");
   const [error, fail] = useState("");
   const [busy, wait] = useState(false);
@@ -86,7 +94,12 @@ function DecisionPanel({
     try {
       await api(
         "agency/alerts/" + encodeURIComponent(item.id),
-        { operation, note, rules: item.rules },
+        {
+          operation,
+          note,
+          rules: item.rules,
+          recipient: operation === "Assign" ? recipient : undefined,
+        },
         watermark,
         "POST",
         key,
@@ -94,6 +107,9 @@ function DecisionPanel({
       done(
         {
           Claim: "Claimed",
+          Escalate: "Escalated",
+          Clear: "Escalation cleared",
+          Assign: "Assigned",
           Review: "Reviewed",
           Release: "Released",
           Reopen: "Reopened",
@@ -141,7 +157,15 @@ function DecisionPanel({
             {ownerName(item.owner, book)}
           </p>
         )}
-        {item.note && <p className="al-note">{item.note}</p>}
+        {item.escalation && (
+          <div className="al-flag">
+            <b>Publisher review required</b>
+            <p>{item.escalation}</p>
+          </div>
+        )}
+        {item.note && item.note !== item.escalation && (
+          <p className="al-note">{item.note}</p>
+        )}
         {!!allowed.length && (
           <>
             <label>
@@ -158,25 +182,58 @@ function DecisionPanel({
               />
             </label>
             <small>
-              Shared with this workspace. Review and reopen require a note.
-              These actions leave the source record unchanged.
+              Shared with this workspace. Add a reason for decisions other than
+              claiming or releasing. These actions leave the source record
+              unchanged.
             </small>
             <div className="row wrap">
-              {allowed.map((op, i) => (
+              {allowed
+                .filter((op) => op !== "Assign")
+                .map((op, i) => (
+                  <button
+                    className={i === 0 ? "agency-primary" : ""}
+                    key={op}
+                    disabled={
+                      busy ||
+                      (op !== "Claim" && op !== "Release" && !note.trim())
+                    }
+                    onClick={() => apply(op)}
+                  >
+                    {op === "Review" && <CheckCheck size={15} />}
+                    {names[op]}
+                  </button>
+                ))}
+            </div>
+            {allowed.includes("Assign") && targets.length > 0 && (
+              <div className="row wrap al-assign">
+                <select
+                  aria-label="Assign reviewer"
+                  value={recipient}
+                  disabled={busy}
+                  onChange={(e) => {
+                    choose(e.target.value);
+                    renew(crypto.randomUUID());
+                  }}
+                >
+                  <option value="">Choose reviewer</option>
+                  {targets.map((m) => (
+                    <option value={m.id} key={m.id}>
+                      {m.label}
+                    </option>
+                  ))}
+                </select>
                 <button
-                  className={i === 0 ? "agency-primary" : ""}
-                  key={op}
                   disabled={
                     busy ||
-                    ((op === "Review" || op === "Reopen") && !note.trim())
+                    !note.trim() ||
+                    !targets.some((t) => t.id === recipient)
                   }
-                  onClick={() => apply(op)}
+                  onClick={() => apply("Assign")}
                 >
-                  {op === "Review" && <CheckCheck size={15} />}
-                  {names[op]}
+                  {names.Assign}
                 </button>
-              ))}
-            </div>
+              </div>
+            )}
             {error && <p role="alert">{error}</p>}
           </>
         )}
@@ -332,6 +389,7 @@ export default function Inbox({
                 >
                   {feed.items.map((item) => (
                     <option value={item.id} key={item.id}>
+                      {item.escalation ? "Escalated · " : ""}
                       {item.title} · {item.state} · {item.stream_id.slice(0, 8)}
                     </option>
                   ))}
@@ -394,10 +452,10 @@ export default function Inbox({
           <details>
             <summary>How alerts work</summary>
             <p>
-              One entry per matching record. Overdue follow-ups appear first,
-              followed by urgent incidents, pending receipts, upcoming
-              deadlines, unassigned incidents and workshop service. Counts
-              include the active filters.
+              One entry per matching record. Escalations appear first, then
+              overdue follow-ups, followed by urgent incidents, pending
+              receipts, upcoming deadlines, unassigned incidents and workshop
+              service. Counts include the active filters.
             </p>
             <p>
               Checks run every 30 seconds while this inbox is visible. A new
@@ -412,6 +470,7 @@ export default function Inbox({
             <DecisionPanel
               key={[
                 current.id,
+                current.decision_id,
                 current.state,
                 current.owner,
                 current.rules,

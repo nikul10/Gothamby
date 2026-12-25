@@ -113,7 +113,7 @@ try {
   assert.equal(
     await page
       .getByRole("button", {
-        name: /Claim alert|Release claim|Mark reviewed|Reopen alert/,
+        name: /Claim alert|Release claim|Mark reviewed|Reopen alert|Assign review|Escalate$|Clear escalation/,
       })
       .count(),
     0,

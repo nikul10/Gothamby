@@ -53,7 +53,7 @@ paths:
         - name: group
           in: query
           required: false
-          description: open, unclaimed, mine, reviewed or all
+          description: open, unclaimed, mine, escalated, reviewed or all
           schema:
             type: string
         - name: rule
@@ -100,6 +100,7 @@ paths:
                       - open
                       - unclaimed
                       - mine
+                      - escalated
                       - reviewed
                       - all
                     properties:
@@ -108,6 +109,8 @@ paths:
                       unclaimed:
                         type: integer
                       mine:
+                        type: integer
+                      escalated:
                         type: integer
                       reviewed:
                         type: integer
@@ -131,6 +134,8 @@ paths:
                         - state
                         - owner
                         - note
+                        - escalation
+                        - decision_id
                       properties:
                         id:
                           type: string
@@ -166,6 +171,14 @@ paths:
                             - "null"
                         note:
                           type: string
+                        escalation:
+                          type:
+                            - string
+                            - "null"
+                        decision_id:
+                          type:
+                            - string
+                            - "null"
         default:
           $ref: "#/components/responses/Problem"
   /agency/alerts/{stream}/history:
@@ -210,6 +223,7 @@ paths:
                     - actor
                     - action
                     - note
+                    - owner
                   properties:
                     id:
                       type: string
@@ -229,6 +243,10 @@ paths:
                       type: string
                     note:
                       type: string
+                    owner:
+                      type:
+                        - string
+                        - "null"
         default:
           $ref: "#/components/responses/Problem"
   /agency/alerts/{id}:
@@ -315,6 +333,9 @@ paths:
                     - Release
                     - Review
                     - Reopen
+                    - Assign
+                    - Escalate
+                    - Clear
                 rules:
                   type: array
                   items:
@@ -322,6 +343,8 @@ paths:
                 note:
                   type: string
                   maxLength: 500
+                recipient:
+                  type: string
   /agency/review/{stream}:
     get:
       operationId: agencies_review

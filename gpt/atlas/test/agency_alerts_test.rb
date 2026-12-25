@@ -9,6 +9,35 @@ class AgencyAlertsTest < ActiveSupport::TestCase
     end
   end
 
+  test "escalation survives reassignment and blocks closure until a publisher clears it" do
+    exercise("Police") do |author, book, alerts|
+      r = book.create(title: "Escalation drill", category: "Traffic report", priority: "Routine", note: "Training")
+      recipient = member("publisher", "Police")
+      input = { rules: %w[intake], note: "Needs supervisor review", operation: "Escalate" }
+      assert_raises(WarehouseImport::Invalid) { alerts.update(r.id, input.merge(note: "  ")) }
+      alerts.update(r.id, input)
+      assert_equal r.id, alerts.inbox(group: "escalated", q: r.title)[:items].first[:id]
+      alerts.update(r.id, input.merge(operation: "Claim"))
+      assert_raises(WarehouseImport::Invalid) { alerts.update(r.id, input.merge(operation: "Review")) }
+      assert_raises(Pundit::NotAuthorizedError) { alerts.update(r.id, input.merge(operation: "Clear")) }
+      [ author, member("reader", "Police"), member("analyst", "CID") ].each do |bad|
+        assert_raises(WarehouseImport::Invalid) { alerts.update(r.id, input.merge(operation: "Assign", recipient: bad.id)) }
+      end
+      alerts.update(r.id, input.merge(operation: "Assign", recipient: recipient.id, note: "Next shift"))
+      assert_equal recipient.id, alerts.history(r.stream_id).first[:owner]
+      assert_raises(Pundit::NotAuthorizedError) { alerts.update(r.id, input.merge(operation: "Release")) }
+      recipient.within do
+        next_shift = AgencyAlerts.new(recipient)
+        mine = next_shift.inbox(group: "mine", q: r.title)[:items].first
+        assert_equal input[:note], mine[:escalation]
+        next_shift.update(r.id, input.merge(operation: "Clear", note: "Checked"))
+        next_shift.update(r.id, input.merge(operation: "Review", note: "Finished"))
+        assert_empty next_shift.inbox(group: "escalated", q: r.title)[:items]
+        assert_equal "Reviewed", next_shift.inbox(group: "reviewed", q: r.title)[:items].first[:state]
+      end
+    end
+  end
+
   test "groups, filters and pagination use the full matching set" do
     exercise("Police") do |author, book, alerts|
       first_item = book.create(title: "Paged exercise oldest", category: "Traffic report", priority: "Urgent", note: "Training")

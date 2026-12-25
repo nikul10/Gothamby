@@ -3,7 +3,7 @@
 class AgencyAlerts
   KIND = "agency_alert"
   PAGE = 12
-  GROUPS = %w[open unclaimed mine reviewed all].freeze
+  GROUPS = %w[open unclaimed mine escalated reviewed all].freeze
   REASONS = %w[all overdue soon urgent intake transfer service].freeze
 
   def initialize(member)
@@ -33,7 +33,7 @@ class AgencyAlerts
     end
     counts = GROUPS.index_with { |key| list.count { |item| matches?(item, key) } }
     list.select! { |item| matches?(item, group) }
-    list.sort_by! { |item| [ item[:state] == "Reviewed" ? 1 : 0, item[:rank], item[:due] || item[:created_at].iso8601(3), item[:id] ] }
+    list.sort_by! { |item| [ item[:state] == "Reviewed" ? 1 : 0, item[:escalation] ? 0 : 1, item[:rank], item[:due] || item[:created_at].iso8601(3), item[:id] ] }
     number = [ page.to_i, [ (list.length + PAGE - 1) / PAGE, 1 ].max ].min
     { now: @now, watermark: @workspace.watermark, page: number, counts: counts, items: list.slice((number - 1) * PAGE, PAGE) }
   end
@@ -41,7 +41,7 @@ class AgencyAlerts
   def history(stream)
     @records.find_by!(stream_id: stream)
     @actions.where("body->>'record' = ?", stream).order(created_at: :desc, id: :desc).limit(30).map do |row|
-      row.body.slice("source", "revision", "action", "actor", "note", "rules").merge(id: row.id, at: row.created_at)
+      row.body.slice("source", "revision", "action", "actor", "note", "rules").merge(id: row.id, at: row.created_at, owner: row.body["owner"])
     end
   end
 
@@ -52,35 +52,57 @@ class AgencyAlerts
     note = input[:note]
     op = input[:operation]
     invalid unless note.is_a?(String) && note.length <= 500 && !note.include?("\u0000")
-    invalid if %w[Review Reopen].include?(op) && note.blank?
+    if %w[Review Reopen Assign Escalate Clear].include?(op) && note.blank?
+      raise WarehouseImport::Invalid, "Add a note explaining this decision."
+    end
     record = @records.find(id)
     item = describe(record)
     invalid unless item && input[:rules] == item[:rules]
     previous = @actions.heads.find_by("body->>'source' = ?", record.id)
-    status(item, previous, AgencyFollowUp.candidates(@member).pluck(:id).to_set)
-    state = case op
+    active = AgencyFollowUp.candidates(@member).pluck(:id).to_set
+    status(item, previous, active)
+    case op
     when "Claim"
       invalid unless item[:state] == "Unclaimed"
-      "Claimed"
-    when "Release", "Review"
+      item.merge!(state: "Claimed", owner: @member.id)
+    when "Assign"
+      invalid if item[:state] == "Reviewed"
+      authorize_owner!(item) if item[:owner]
+      target = input[:recipient]
+      invalid unless active.include?(target) && target != item[:owner] && target != @member.id
+      item.merge!(state: "Claimed", owner: target)
+    when "Release"
       invalid unless item[:state] == "Claimed"
-      unless item[:owner] == @member.id || (op == "Release" && @member.role == "publisher")
-        raise Pundit::NotAuthorizedError
-      end
-      op == "Release" ? "Unclaimed" : "Reviewed"
+      authorize_owner!(item)
+      item.merge!(state: "Unclaimed", owner: nil)
+    when "Review"
+      invalid unless item[:state] == "Claimed" && !item[:escalation]
+      raise Pundit::NotAuthorizedError unless item[:owner] == @member.id
+      item[:state] = "Reviewed"
     when "Reopen"
       invalid unless item[:state] == "Reviewed"
-      "Unclaimed"
+      item.merge!(state: "Unclaimed", owner: nil)
+    when "Escalate"
+      invalid if item[:state] == "Reviewed" || item[:escalation]
+      item[:escalation] = note.strip
+    when "Clear"
+      raise Pundit::NotAuthorizedError unless @member.role == "publisher"
+      invalid unless item[:escalation]
+      item[:escalation] = nil
     else invalid
     end
     Artifact.append!(@member, KIND, record.title, {
       source: record.id, record: record.stream_id, revision: record.revision, rules: item[:rules],
-      actor: @member.id, owner: state == "Unclaimed" ? nil : @member.id,
-      action: op, state: state, note: note.strip
+      actor: @member.id, owner: item[:owner], escalation: item[:escalation],
+      action: op, state: item[:state], note: note.strip
     }, previous: previous)
   end
 
   private
+
+  def authorize_owner!(item)
+    raise Pundit::NotAuthorizedError unless item[:owner] == @member.id || @member.role == "publisher"
+  end
 
   def candidates
     agency = case @workspace.portal
@@ -120,7 +142,9 @@ class AgencyAlerts
 
   def status(item, previous, active)
     body = previous&.body
-    if body && body["rules"] == item[:rules] && (body["state"] != "Claimed" || active.include?(body["owner"]))
+    body = nil unless body && body["rules"] == item[:rules]
+    item.merge!(escalation: body && body["escalation"], decision_id: body && previous.id)
+    if body && (body["state"] != "Claimed" || active.include?(body["owner"]))
       item.merge!(state: body["state"], owner: body["owner"], note: body["note"])
     else
       item.merge!(state: "Unclaimed", owner: nil, note: "")
@@ -132,12 +156,13 @@ class AgencyAlerts
     when "open" then item[:state] != "Reviewed"
     when "unclaimed" then item[:state] == "Unclaimed"
     when "mine" then item[:state] == "Claimed" && item[:owner] == @member.id
+    when "escalated" then item[:escalation].present?
     when "reviewed" then item[:state] == "Reviewed"
     when "all" then true
     end
   end
 
   def invalid
-    raise WarehouseImport::Invalid, "Refresh the alerts and check the action. Review and reopen require a note of up to 500 characters."
+    raise WarehouseImport::Invalid, "Refresh the alerts and check the action, recipient and note (up to 500 characters)."
   end
 end

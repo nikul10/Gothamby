@@ -48,8 +48,11 @@ export default function AlertLog({
               onClick={() => open(e.source)}
             >
               <b>
-                {e.action} · {ownerName(e.actor, book)} · r{e.revision}{" "}
-                <ArrowUpRight size={13} />
+                {e.action} · {ownerName(e.actor, book)}
+                {e.action === "Assign" &&
+                  e.owner &&
+                  " → " + ownerName(e.owner, book)}{" "}
+                · r{e.revision} <ArrowUpRight size={13} />
               </b>
               <small>
                 {utc(e.at)} · {e.rules.map((r) => rules[r]).join(" / ")}

@@ -6,7 +6,7 @@
 }
 .al-counts {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 10px;
 }
 .al .al-counts button {
@@ -125,15 +125,37 @@
     padding: 8px;
     font-size: 12px;
   }
-  .al .al-counts button:nth-child(n + 4) {
-    grid-column: span 3;
-    flex-direction: row;
-    align-items: center;
-  }
   .al .rv-find {
     padding: 12px;
   }
   .al .rv-find input {
     flex-basis: 130px;
+  }
+}
+
+.al-assign {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.al-assign select {
+  min-width: 0;
+  flex: 1;
+  max-width: 100%;
+}
+.al-flag {
+  border-left: 3px solid #ffb34a;
+  background: #34291f;
+  color: #ffd599;
+  padding: 14px;
+  font-size: 14px;
+}
+.al .al-flag p {
+  color: #ffe4c2;
+  margin-top: 5px;
+  white-space: pre-wrap;
+}
+@media (min-width: 681px) and (max-width: 860px) {
+  .al-counts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
