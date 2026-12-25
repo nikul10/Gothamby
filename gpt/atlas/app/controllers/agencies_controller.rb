@@ -1,4 +1,19 @@
 class AgenciesController < WorkspaceController
+  def discover
+    authorize @workspace, :read?
+    render json: AgencyDiscovery.new(@member).call(params)
+  end
+
+  def source
+    authorize @workspace, :read?
+    render json: AgencyLibrary.new(@member).source(params[:id])
+  end
+
+  def document
+    authorize @workspace, :publish?
+    write("agency.document_added") { { id: AgencyLibrary.new(@member).save(params).id } }
+  end
+
   def index
     authorize @workspace, :read?
     render json: AgencyRegister.new(@member).overview

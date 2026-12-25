@@ -32,6 +32,277 @@ components:
 security:
   - session: []
 paths:
+  /agency/discover:
+    post:
+      operationId: agencies_discover
+      tags:
+        - agencies
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - mode
+                  - answer
+                  - total
+                  - page
+                  - now
+                  - watermark
+                  - sources
+                properties:
+                  mode:
+                    type: string
+                  answer:
+                    type: string
+                  total:
+                    type: integer
+                  page:
+                    type: integer
+                  now:
+                    type: string
+                  watermark:
+                    type: integer
+                  sources:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - id
+                        - kind
+                        - stream_id
+                        - title
+                        - revision
+                        - created_at
+                        - current
+                        - label
+                        - excerpt
+                        - page
+                      properties:
+                        id:
+                          type: string
+                        kind:
+                          type: string
+                        stream_id:
+                          type: string
+                        title:
+                          type: string
+                        revision:
+                          type: integer
+                        created_at:
+                          type: string
+                        current:
+                          type: boolean
+                        label:
+                          type: string
+                        excerpt:
+                          type: string
+                        page:
+                          type:
+                            - integer
+                            - "null"
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - mode
+                - question
+              properties:
+                mode:
+                  enum:
+                    - ask
+                    - search
+                question:
+                  type: string
+                  maxLength: 200
+                scope:
+                  enum:
+                    - all
+                    - records
+                    - history
+                    - video
+                    - documents
+                page:
+                  type: integer
+  /agency/documents:
+    post:
+      operationId: agencies_document
+      tags:
+        - agencies
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - title
+                - pages
+                - format
+                - reviewed
+              properties:
+                title:
+                  type: string
+                  maxLength: 120
+                pages:
+                  type: array
+                  items:
+                    type: string
+                  minItems: 1
+                  maxItems: 12
+                format:
+                  enum:
+                    - Text
+                    - PDF
+                    - Image OCR
+                    - PDF with OCR
+                reviewed:
+                  const: true
+                record_id:
+                  type: string
+  /agency/sources/{id}:
+    get:
+      operationId: agencies_source
+      tags:
+        - agencies
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                  - kind
+                  - stream_id
+                  - title
+                  - revision
+                  - created_at
+                  - body
+                  - linked
+                properties:
+                  id:
+                    type: string
+                  kind:
+                    type: string
+                  stream_id:
+                    type: string
+                  title:
+                    type: string
+                  revision:
+                    type: integer
+                  created_at:
+                    type: string
+                  body:
+                    type: object
+                  linked:
+                    type:
+                      - object
+                      - "null"
+        default:
+          $ref: "#/components/responses/Problem"
   /agency:
     get:
       operationId: agencies_index

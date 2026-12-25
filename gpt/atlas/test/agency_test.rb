@@ -100,6 +100,34 @@ class AgencyAccessTest < ActionDispatch::IntegrationTest
     { "X-CSRF-Token" => account["csrf"], "X-Workspace" => account["workspace"] }
   end
 
+  test "document publication requires author, review, current version and a single command" do
+    input = { title: "Agenda", pages: [ "Register test proof" ], reviewed: true, format: "Text" }
+    headers = login("reader", "Defence")
+    post "/api/v1/agency/documents", params: input, headers: headers, as: :json
+    assert_response :forbidden
+    post "/api/v1/agency/discover", params: { mode: "ask", question: "Total repair hours" }, headers: headers, as: :json
+    assert_response :success
+    assert_equal "report", response.parsed_body["mode"]
+    headers = login("analyst", "Police")
+    author = member("analyst", "Police")
+    author.within do |workspace|
+      headers.merge!("If-Match" => %("#{workspace.watermark}"), "Idempotency-Key" => SecureRandom.uuid)
+      post "/api/v1/agency/documents", params: input, headers: headers, as: :json
+      assert_response :created
+      id = response.parsed_body.fetch("id")
+      post "/api/v1/agency/documents", params: input, headers: headers, as: :json
+      assert_response :success
+      assert response.parsed_body["replay"]
+      assert_equal 1, Event.where(action: "agency.document_added", resource_id: id).count
+      get "/api/v1/agency/sources/#{id}", headers: headers
+      assert_response :success
+      assert_equal input[:pages], response.parsed_body.dig("body", "pages")
+      post "/api/v1/agency/documents", params: input, headers: headers.merge("Idempotency-Key" => SecureRandom.uuid), as: :json
+      assert_response :conflict
+      raise ActiveRecord::Rollback
+    end
+  end
+
   test "a private iCalendar reminder needs a current owner, an export grant and a current record" do
     headers = login("analyst", "Police")
     author = member("analyst", "Police")

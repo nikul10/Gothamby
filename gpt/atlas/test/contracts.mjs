@@ -54,6 +54,33 @@ const schema = {
     }),
     account,
   ],
+  "agencies#discover": [
+    fields("mode question", {
+      mode: { enum: ["ask", "search"] },
+      question: { type: "string", maxLength: 200 },
+      scope: { enum: ["all", "records", "history", "video", "documents"] },
+      page: int,
+    }),
+    fields("mode answer total page now watermark sources", {
+      total: int,
+      page: int,
+      watermark: int,
+      sources: array(
+        fields(
+          "id kind stream_id title revision created_at current label excerpt page",
+          { current: bool, revision: int, page: { type: ["integer", "null"] } },
+        ),
+      ),
+    }),
+  ],
+  "agencies#source": [
+    null,
+    fields("id kind stream_id title revision created_at body linked", {
+      revision: int,
+      body: obj,
+      linked: { type: ["object", "null"] },
+    }),
+  ],
   "agencies#index": [
     null,
     fields(
@@ -354,6 +381,13 @@ const schema = {
   ],
 };
 const writes = {
+  "agencies#document": fields("title pages format reviewed", {
+    title: { type: "string", maxLength: 120 },
+    format: { enum: ["Text", "PDF", "Image OCR", "PDF with OCR"] },
+    pages: { ...array(str), minItems: 1, maxItems: 12 },
+    reviewed: { const: true },
+    record_id: str,
+  }),
   "agencies#create": fields("title note", {
     category: str,
     priority: str,
