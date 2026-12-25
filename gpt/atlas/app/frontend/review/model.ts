@@ -19,6 +19,7 @@ export type ReviewData = {
   connections: Edge[];
   documents: number;
   reports: number;
+  reported_revision: number | null;
   draft: {
     title: string;
     text: string;

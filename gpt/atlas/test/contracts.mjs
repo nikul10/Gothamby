@@ -107,24 +107,45 @@ const schema = {
   ],
   "agencies#review": [
     null,
-    fields("record watermark connections draft documents reports saved", {
-      record: fields("id title stream_id revision created_at", {
-        revision: int,
-      }),
-      watermark: int,
-      connections: array(
-        fields("id stream_id revision type label detail relation", {
+    fields(
+      "record watermark connections draft documents reports saved reported_revision",
+      {
+        reported_revision: { type: ["integer", "null"] },
+        record: fields("id title stream_id revision created_at", {
           revision: int,
         }),
-      ),
-      draft: fields("title text references", {
-        references: array(fields("id label title")),
+        watermark: int,
+        connections: array(
+          fields("id stream_id revision type label detail relation", {
+            revision: int,
+          }),
+        ),
+        draft: fields("title text references", {
+          references: array(fields("id label title")),
+        }),
+        documents: int,
+        reports: int,
+        saved: array(
+          fields("id stream_id title revision created_at base", {
+            revision: int,
+          }),
+        ),
+      },
+    ),
+  ],
+  "agencies#compare": [
+    null,
+    fields("earlier later changes", {
+      earlier: fields("id title stream_id revision created_at", {
+        revision: int,
       }),
-      documents: int,
-      reports: int,
-      saved: array(
-        fields("id stream_id title revision created_at base", {
-          revision: int,
+      later: fields("id title stream_id revision created_at", {
+        revision: int,
+      }),
+      changes: array(
+        fields("label before after", {
+          before: { type: ["string", "null"] },
+          after: { type: ["string", "null"] },
         }),
       ),
     }),
@@ -547,7 +568,12 @@ for (const [, verb, route, action] of source.matchAll(
   if (action === "records#audit")
     for (const k of ["before", "actor", "from", "to", "action_name"])
       add(k, "query", false);
+  if (action === "agencies#compare") {
+    add("from", "query", true, "Earlier revision");
+    add("to", "query", true, "Later revision");
+  }
   if (action === "agencies#timeline") {
+    add("q", "query", false, "Literal search within the record history");
     add("page", "query", false, "Page, starting at 1");
     add("group", "query", false, "all, records, documents, tasks or video");
     add("order", "query", false, "asc or desc");

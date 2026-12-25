@@ -71,6 +71,7 @@ paths:
                   - documents
                   - reports
                   - saved
+                  - reported_revision
                 properties:
                   record:
                     type: object
@@ -174,6 +175,117 @@ paths:
                           type: string
                         base:
                           type: string
+                  reported_revision:
+                    type:
+                      - integer
+                      - "null"
+        default:
+          $ref: "#/components/responses/Problem"
+  /agency/review/{stream}/compare:
+    get:
+      operationId: agencies_compare
+      tags:
+        - agencies
+      parameters:
+        - name: stream
+          in: path
+          required: true
+          description: stream
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: from
+          in: query
+          required: true
+          description: Earlier revision
+          schema:
+            type: string
+        - name: to
+          in: query
+          required: true
+          description: Later revision
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - earlier
+                  - later
+                  - changes
+                properties:
+                  earlier:
+                    type: object
+                    required:
+                      - id
+                      - title
+                      - stream_id
+                      - revision
+                      - created_at
+                    properties:
+                      id:
+                        type: string
+                      title:
+                        type: string
+                      stream_id:
+                        type: string
+                      revision:
+                        type: integer
+                      created_at:
+                        type: string
+                  later:
+                    type: object
+                    required:
+                      - id
+                      - title
+                      - stream_id
+                      - revision
+                      - created_at
+                    properties:
+                      id:
+                        type: string
+                      title:
+                        type: string
+                      stream_id:
+                        type: string
+                      revision:
+                        type: integer
+                      created_at:
+                        type: string
+                  changes:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - label
+                        - before
+                        - after
+                      properties:
+                        label:
+                          type: string
+                        before:
+                          type:
+                            - string
+                            - "null"
+                        after:
+                          type:
+                            - string
+                            - "null"
         default:
           $ref: "#/components/responses/Problem"
   /agency/review/{stream}/timeline:
@@ -198,6 +310,12 @@ paths:
           in: header
           required: false
           description: X-Access-Epoch
+          schema:
+            type: string
+        - name: q
+          in: query
+          required: false
+          description: Literal search within the record history
           schema:
             type: string
         - name: page

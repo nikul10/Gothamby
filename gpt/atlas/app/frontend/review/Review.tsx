@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Network,
+  GitCompareArrows,
   Clock3,
   FileText,
   ChevronLeft,
@@ -14,6 +15,7 @@ import type { Book, Entry, AgencyName } from "../agency";
 import { api } from "../api";
 import Citation, { type Ref } from "../copilot/Source";
 import { utc } from "../insights/shared";
+import Compare from "./Compare";
 import Graph from "./Graph";
 import {
   reviewPath,
@@ -33,13 +35,15 @@ function Timeline({
   open: Open;
   member: string;
 }) {
+  const [input, edit] = useState("");
+  const [q, search] = useState("");
   const [group, filter] = useState("all");
   const [order, sort] = useState("desc");
   const [page, go] = useState(1);
   const path =
     reviewPath(data.record.stream_id) +
     "/timeline?" +
-    new URLSearchParams({ group, order, page: String(page) });
+    new URLSearchParams({ group, order, q, page: String(page) });
   const query = useQuery({
     queryKey: ["agency-timeline", member, data.watermark, path],
     queryFn: () => api<TimelineData>(path),
@@ -50,7 +54,9 @@ function Timeline({
       <header>
         <Clock3 size={18} />
         <h2>Record timeline</h2>
-        <small>{feed ? feed.total + " events" : ""}</small>
+        <small>
+          {feed ? feed.total + (feed.total === 1 ? " event" : " events") : ""}
+        </small>
         <select
           className="right"
           aria-label="Timeline filter"
@@ -78,6 +84,36 @@ function Timeline({
           <option value="asc">Oldest first</option>
         </select>
       </header>
+      <form
+        className="row wrap rv-find"
+        onSubmit={(e) => {
+          e.preventDefault();
+          search(input.trim());
+          go(1);
+        }}
+      >
+        <input
+          type="search"
+          maxLength={120}
+          value={input}
+          aria-label="Search timeline"
+          placeholder="Find notes, actions or document text"
+          onChange={(e) => edit(e.target.value)}
+        />
+        <button>Find events</button>
+        {q && (
+          <button
+            type="button"
+            onClick={() => {
+              edit("");
+              search("");
+              go(1);
+            }}
+          >
+            Clear “{q}”
+          </button>
+        )}
+      </form>
       {query.isError ? (
         <p role="alert">
           Timeline unavailable.{" "}
@@ -292,6 +328,7 @@ function Report({
 const tabs = [
   ["Knowledge graph", Network],
   ["Timeline", Clock3],
+  ["Compare", GitCompareArrows],
   ["Report", FileText],
 ] as const;
 export default function Review({
@@ -409,6 +446,8 @@ export default function Review({
         <p role="status">Loading record…</p>
       ) : tab === "Timeline" ? (
         <Timeline data={data} member={book.member} open={open} key={id} />
+      ) : tab === "Compare" ? (
+        <Compare data={data} book={book} open={open} key={id} />
       ) : tab === "Report" ? (
         <Report
           data={data}

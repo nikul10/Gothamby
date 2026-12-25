@@ -9,6 +9,25 @@ class AgencyReviewTest < ActiveSupport::TestCase
     end
   end
 
+  test "timeline searches the entire stream and comparison uses exact revisions" do
+    exercise("Defence") do |author, book, library|
+      start = book.create(title: "Pump", family: "Water", note: "A 50% test")
+      work = book.change(start.id, operation: "Schedule service", hours: 7, note: "A 501 test")
+      library.save(title: "Plan", record_id: work.id, reviewed: true, pages: [ "Work order" ], format: "Text")
+      review = AgencyReview.new(author, start.stream_id)
+      assert_equal [ start.id ], review.timeline(q: "50%")[:events].pluck(:id)
+      assert_equal 1, review.timeline(q: "work ORDER", group: "documents")[:total]
+      assert_equal 0, review.timeline(q: "order", group: "records")[:total]
+      assert_raises(WarehouseImport::Invalid) { review.timeline(q: [ "bad" ]) }
+      diff = review.compare(from: "1", to: "2")
+      assert_equal work.id, diff[:later][:id]
+      assert_includes diff[:changes], { label: "Service hours", before: nil, after: "7" }
+      assert_includes diff[:changes], { label: "Status", before: "Ready", after: "Service" }
+      assert_raises(WarehouseImport::Invalid) { review.compare(from: "2", to: "1") }
+      assert_raises(ActiveRecord::RecordNotFound) { review.compare(from: "1", to: "3") }
+    end
+  end
+
   test "case graph connects repeated seal labels without asserting identity or crossing workspaces" do
     exercise("CID") do |author, book, library|
       files = %w[Left Right Third].map do |name|
@@ -48,6 +67,7 @@ class AgencyReviewTest < ActiveSupport::TestCase
       report = review.save(input.merge(text: "Untrusted replacement"))
       book.change(row.id, operation: "Resolve", note: "Complete")
       new_review = AgencyReview.new(author, first.stream_id)
+      assert_equal row.revision, new_review.overview[:reported_revision]
       assert_equal 1, new_review.overview[:reports]
       assert_equal 0, new_review.overview[:documents]
       assert_equal row.id, library.source(report.id)[:linked][:id]

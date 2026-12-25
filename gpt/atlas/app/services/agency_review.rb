@@ -19,13 +19,30 @@ class AgencyReview
   end
 
   def overview
+    last_base = @reports.order(created_at: :desc, id: :asc).first&.body&.fetch("record_id")
     {
+      reported_revision: last_base && @history.find(last_base).revision,
       record: summary(@head), watermark: @member.workspace.watermark,
       connections: connections, draft: draft, documents: @inputs.count, reports: @reports.count,
       saved: @reports.order(created_at: :desc, id: :asc).limit(8).map do |item|
         summary(item).merge(base: item.body["record_id"])
       end
     }
+  end
+
+  def compare(params)
+    first, last = params.values_at(:from, :to)
+    unless [ first, last ].all? { |value| value.is_a?(String) && value.match?(/\A[1-9]\d{0,8}\z/) } && first.to_i < last.to_i
+      raise WarehouseImport::Invalid, "Choose two revisions in chronological order."
+    end
+    earlier, later = @history.where(revision: [ first, last ]).order(:revision).to_a
+    raise ActiveRecord::RecordNotFound unless earlier && later
+    before = fields(earlier.body)
+    after = fields(later.body)
+    changes = (before.keys | after.keys).filter_map do |label|
+      { label: label, before: before[label], after: after[label] } unless before[label] == after[label]
+    end
+    { earlier: summary(earlier), later: summary(later), changes: changes }
   end
 
   def timeline(params)
@@ -41,6 +58,14 @@ class AgencyReview
     when "documents" then @docs
     when "tasks" then @history.where("body->>'action' IN (?)", AgencyFollowUp::OPERATIONS)
     when "video" then @history.where("body->>'action' = 'Video observation'")
+    end
+    term = params.fetch(:q, "")
+    unless term.is_a?(String) && term.size <= 120 && !term.include?("\u0000")
+      raise WarehouseImport::Invalid, "Use up to 120 characters."
+    end
+    if term.present?
+      scope = scope.where("concat_ws(chr(10), #{AgencyDiscovery::TEXT}, body->>'by', body->>'format') ILIKE ?",
+        "%#{ApplicationRecord.sanitize_sql_like(term.strip)}%")
     end
     direction = order == "asc" ? :asc : :desc
     items = scope.order(created_at: direction, revision: direction, id: direction).limit(PAGE).offset((number.to_i - 1) * PAGE)
@@ -61,6 +86,22 @@ class AgencyReview
   end
 
   private
+
+  def fields(body)
+    data = { "Status" => body["state"], "Desk" => body["desk"], "Service hours" => body["hours"]&.to_s }
+    body.fetch("exhibits", []).each do |e|
+      data["#{e['seal']} · Exhibit"] = e["description"]
+      data["#{e['seal']} · Holder"] = e["holder"]
+      data["#{e['seal']} · Offered to"] = e["pending"]
+    end
+    if (task = body["follow_up"])
+      data.merge!("Follow-up" => task["subject"], "Task status" => task["state"], "Owner" => task["owner"], "Due" => task["due"])
+    end
+    if (media = body["media"])
+      data["Observation"] = "#{media['tag']} · #{media['time_ms']} ms · #{media['source']}"
+    end
+    data.merge("Action" => body["action"], "Recorded by" => body["by"], "Note" => body["note"])
+  end
 
   def summary(row)
     row.slice(:id, :title, :stream_id, :revision, :created_at)

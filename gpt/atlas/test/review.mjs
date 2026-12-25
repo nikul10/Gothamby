@@ -73,6 +73,10 @@ try {
     await page.locator(".cp-source").waitFor();
     await page.keyboard.press("Escape");
     if (portal === "Defence") {
+      const find = page.getByLabel("Find connections");
+      await find.fill("Backup generator · 04");
+      assert.equal(await page.locator(".rv-node:not(.rv-root)").count(), 1);
+      await find.clear();
       await page.getByLabel("Relationship type").selectOption("Record");
       await button("Follow record").click();
       await button("Back one record").click();
@@ -85,6 +89,23 @@ try {
     await page.locator(".rv-event").first().click();
     await page.locator(".cp-source").waitFor();
     await page.keyboard.press("Escape");
+    if (portal === "CID") {
+      await page.getByLabel("Search timeline").fill("register exhibit");
+      await button("Find events").click();
+      await page.getByText("1 event", { exact: true }).waitFor();
+      assert.equal(await page.locator(".rv-event").count(), 1);
+      await button("Compare").click();
+      await button("Since registration").click();
+      await page
+        .locator(".rv-change")
+        .filter({ hasText: "ARC-014" })
+        .first()
+        .waitFor();
+      await inspect("compare-custody");
+      await page.locator(".rv-pair button").first().click();
+      await page.locator(".cp-source").waitFor();
+      await page.keyboard.press("Escape");
+    }
     await button("Report").click();
     assert(await button("Save report").isDisabled());
     if (portal === "Defence") await inspect("service-report");

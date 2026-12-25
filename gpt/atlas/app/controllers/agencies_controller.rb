@@ -4,6 +4,11 @@ class AgenciesController < WorkspaceController
     render json: AgencyReview.new(@member, params[:stream]).overview
   end
 
+  def compare
+    authorize @workspace, :read?
+    render json: AgencyReview.new(@member, params[:stream]).compare(params)
+  end
+
   def timeline
     authorize @workspace, :read?
     render json: AgencyReview.new(@member, params[:stream]).timeline(params)

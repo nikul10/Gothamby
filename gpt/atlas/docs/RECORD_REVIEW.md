@@ -18,6 +18,12 @@ Open **Record review** in Police, CID or Defence. You can also start from a reco
 4. Open **Report** and verify the draft against its citations. Add an optional reviewer note, confirm the review and select **Save report**. Only analysts and publishers can save. Editing the note or receiving a new workspace version clears confirmation. Recheck the draft if the workspace changed.
 5. Open **Report citations** in the saved copy. Select a revision or document to verify the text. The eight most recent reports appear beside the draft. Use the timeline or universal search to find older copies.
 
+## Find a change
+
+Use **Find connections** to narrow the loaded graph by node, field value or relationship. On **Timeline**, use **Find events** to search the full history, including linked document text, alongside an event filter. Searches match a literal, case-insensitive phrase.
+
+Open [Compare](screens/compare-custody.png) to see the latest change or enter any two revision numbers. Try **Since registration** on the CID archive file, then open the source cards to verify the exhibit and recipient. **Since last report** appears when the most recent saved report used an older revision. Comparisons show changes between two snapshots. A field that changed and was restored in between is visible in the timeline.
+
 ## How to read the results
 
 The graph uses current fields, the latest follow-up, up to 12 linked documents, six video observations and 12 current records with an exact field match. Six nodes appear per page. A repeated seal label alone cannot establish identity or custody. Verify the source entries separately. Field matches across records are excluded from reports.

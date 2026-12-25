@@ -74,6 +74,30 @@
       "violations": []
     },
     {
+      "label": "compare-custody",
+      "width": 1440,
+      "actual": 1440,
+      "violations": []
+    },
+    {
+      "label": "compare-custody",
+      "width": 1024,
+      "actual": 1024,
+      "violations": []
+    },
+    {
+      "label": "compare-custody",
+      "width": 768,
+      "actual": 768,
+      "violations": []
+    },
+    {
+      "label": "compare-custody",
+      "width": 360,
+      "actual": 360,
+      "violations": []
+    },
+    {
       "label": "graph-Defence",
       "width": 1440,
       "actual": 1440,

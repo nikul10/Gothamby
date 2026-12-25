@@ -28,12 +28,18 @@ export default function Graph({
   open: Open;
   follow: Open;
 }) {
+  const [text, search] = useState("");
   const [filter, set] = useState("All");
   const [page, go] = useState(0);
   const [key, select] = useState("");
   const { record, connections } = data;
   const matches = connections.filter(
-    (c) => filter === "All" || filter === c.type,
+    (c) =>
+      (filter === "All" || filter === c.type) &&
+      [c.label, c.relation, c.detail, c.type]
+        .join(" ")
+        .toLowerCase()
+        .includes(text.trim().toLowerCase()),
   );
   const max = Math.max(0, Math.ceil(matches.length / 6) - 1);
   const current = Math.min(max, page);
@@ -47,6 +53,18 @@ export default function Graph({
           <Network size={18} />
           <h2>Knowledge graph</h2>
           <small>{matches.length} links</small>
+          <input
+            type="search"
+            className="rv-node-search"
+            aria-label="Find connections"
+            value={text}
+            onChange={(e) => {
+              search(e.target.value);
+              go(0);
+              select("");
+            }}
+            placeholder="Find connections"
+          />
           <select
             aria-label="Relationship type"
             className="right"
@@ -168,7 +186,7 @@ export default function Graph({
             </button>
           </div>
         ) : (
-          <p>Nothing to display.</p>
+          <p>No matching links. Clear the search or choose All links.</p>
         )}
         <details>
           <summary>Which links appear?</summary>

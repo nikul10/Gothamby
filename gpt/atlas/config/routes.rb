@@ -3,6 +3,7 @@ Rails.application.routes.draw do
   get "/ready" => "shell#ready"
   scope "/api/v1" do
     get "/agency/review/:stream" => "agencies#review"
+    get "/agency/review/:stream/compare" => "agencies#compare"
     get "/agency/review/:stream/timeline" => "agencies#timeline"
     post "/agency/review/:stream/reports" => "agencies#save_report"
     get "/agency/reports/:id/download" => "agencies#report_pdf"
