@@ -14,6 +14,12 @@ The [field guide](FIELD_REVIEW.md) documents a new lazy-loaded review page for a
 
 The [browser check](verification/field-review.json) saw no automated accessibility findings at widths 360, 768, 1024 and 1440 with the selected axe rules. The 60-sample demo scan took 1,886 ms in this run and flagged both cuts, the dark interval and recovery. The map and review module are loaded on demand. The [Node 24 benchmark](verification/field-performance.json) used 20,000 flight samples and 600 polygons. Median parse and summary time was 62.88 ms across nine rounds. A batch of 100,000 interpolated lookups took a median 25.85 ms. Those timings exclude browser drawing, storage and network I/O.
 
+The full `bin/check` passed with 67 Rails tests, 1,831 assertions, 15 Vitest tests and 68 API operations. The scanner and dependency checks reported no findings. The existing MapLibre bundle size warning remains. The new field bundle is loaded separately and measured 15.11 kB compressed in the Cloud build.
+
+An intermediate Chromium run exposed a race between the Logistics briefing poll and a workspace switch. Both returned session cookies, allowing a late poll to restore the previous selection. Data requests and session polling now skip cookie writes. A regression test checks the response headers and subsequent workspace access. A repeated switch exercise verified the foreground selection survives late responses.
+
+The final `bin/e2e` for `b899358` passed all 11 Chromium journeys in 1.3 minutes. It saved a demo observation and a local file reference, reopened each one, warned on a different file, resumed the matching video at its saved time and completed the incident handover. The separate desktop and phone agency audit also passed. No live devices were connected.
+
 ## Agency interfaces · 2026-12-25
 
 The [start screen](screens/interfaces.png) and [phone layout](screens/interfaces-mobile.png) take signed-out users to Police, CID, Defence or Logistics. Each of the three agency workspaces has its own tenant and register. The [agency exercises](WORKSPACES.md) cover incident handover, two-person custody transfer and relief equipment maintenance. Existing sessions stay in their authorized workspace. The original inventory pilot opens via Logistics.
