@@ -74,7 +74,7 @@ export function Finder({
       <label className="row find-everywhere">
         <Search size={16} />
         <input
-          autoFocus
+          data-initial-focus
           placeholder="Search names, codes, regions or types"
           aria-label="Search records"
           value={term}

@@ -1,5 +1,5 @@
 import { HtmlExport } from "./export";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Operation } from "./tools";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -35,9 +35,10 @@ export function Modal({
   title: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current!;
     el.showModal();
+    el.querySelector<HTMLElement>("[data-initial-focus]")?.focus();
     return () => el.close();
   }, []);
   return (

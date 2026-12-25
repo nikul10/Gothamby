@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Replay the checked-in structure only in a tagged, disposable database.
+source "$(dirname "$0")/isolated-db"
+grep -Eq "^INSERT INTO public.schema_migrations [(]version[)] VALUES [(]'[0-9]{14}'[)];$" <(tail -1 db/structure.sql)
+head -n -1 db/structure.sql | sql "$target"
+sql "$target" <<'SQL'
+DO $$
+BEGIN
+  IF current_database() !~ '^atlas_drill_[a-f0-9]{24}$' OR
+      EXISTS (SELECT FROM users) OR EXISTS (SELECT FROM sessions) OR EXISTS (SELECT FROM events)
+    THEN RAISE EXCEPTION 'Expected empty rehearsal database'; END IF;
+END $$;
+WITH tenant AS (INSERT INTO tenants (name) VALUES ('Isolated') RETURNING id),
+space AS (INSERT INTO workspaces (tenant_id,name) SELECT id,'Rehearsal' FROM tenant RETURNING *)
+INSERT INTO entities (tenant_id,workspace_id,kind,code,name,cartons,created_at,updated_at)
+SELECT tenant_id,id,'warehouse','W01','Test record',10,now(),now() FROM space;
+SET ROLE atlas_app;
+DO $$
+BEGIN
+  IF EXISTS (SELECT FROM entities) OR EXISTS (SELECT FROM atlas_retention_preview())
+     OR has_table_privilege(current_user,'events','DELETE')
+     OR has_table_privilege(current_user,'artifacts','UPDATE')
+     OR has_table_privilege(current_user,'schema_migrations','INSERT')
+     OR NOT has_table_privilege(current_user,'artifacts','INSERT')
+     OR NOT has_table_privilege(current_user,'events','INSERT')
+    THEN RAISE EXCEPTION 'Restored grants or role policies differ'; END IF;
+END $$;
+SQL
+web=(run --rm --no-deps -T)
+if [[ -n "$(docker compose ps -q --status running web)" ]]; then web=(exec -T); fi
+check_ready() {
+  verify_drill
+  docker compose "${web[@]}" -e RAILS_ENV=test -e DATABASE_URL="postgis://db/$target" -e EXPECTED="$1" web bin/rails runner '
+    connection = ApplicationRecord.connection
+    abort "Wrong target" unless connection.current_database.match?(/\Aatlas_drill_[a-f0-9]{24}\z/) &&
+      connection.select_value("SELECT current_user") == "atlas_app"
+    client = ActionDispatch::Integration::Session.new(Rails.application)
+    client.host! "localhost"
+    client.get "/ready"
+    puts "Expected #{ENV.fetch("EXPECTED")}, received #{client.response.status}"
+    abort "Unexpected readiness" unless client.response.status == Integer(ENV.fetch("EXPECTED"))
+  '
+}
+check_ready 503
+tail -1 db/structure.sql | sql "$target"
+check_ready 200
+echo "Verified schema, application privileges, row isolation and pending migration readiness."

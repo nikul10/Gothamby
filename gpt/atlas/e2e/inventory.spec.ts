@@ -186,11 +186,45 @@ test("Keyboard and responsive inventory", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page.locator(".inspector")).toContainText("West transfer");
   await page.keyboard.press("Control+k");
-  await page.getByLabel("Search records").fill("I03");
+  await expect(page.getByLabel("Search records")).toBeFocused();
+  await page.keyboard.type("I03");
   await expect(
     page.getByText("No matching records in this view."),
   ).toBeVisible();
   await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: /Inspect S01/ })).toBeFocused();
+  await page.keyboard.press("Control+k");
+  await page.keyboard.type("W01");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog")).toContainText("Depot 01");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.setViewportSize({ width: 360, height: 810 });
+  await page.reload();
+  const skip = page.getByRole("button", { name: "Skip to workspace" });
+  const menu = page.getByRole("button", { name: "Menu", exact: true });
+  const close = page.getByRole("button", { name: "Close menu" });
+  await expect(skip).toBeAttached();
+  await page.keyboard.press("Tab");
+  await expect(skip).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("region", { name: "Workspace content" }),
+  ).toBeFocused();
+  await menu.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("link", { name: "Command center" }),
+  ).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(close).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(close).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeFocused();
+  await expect(page.getByText("2,100", { exact: true })).toBeVisible();
   for (const width of [1440, 1280, 768, 360]) {
     await page.setViewportSize({ width, height: 820 });
     expect(

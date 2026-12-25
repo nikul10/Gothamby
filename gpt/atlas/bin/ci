@@ -8,6 +8,7 @@ bin/setup
 bin/demo
 bin/setup
 bin/demo
+bin/schema-drill
 bin/check
 if [[ ! -x /usr/bin/chromium ]]; then
   node_modules/.bin/playwright install chromium

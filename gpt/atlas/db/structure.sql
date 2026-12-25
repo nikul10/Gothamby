@@ -2237,6 +2237,429 @@ CREATE POLICY writer_update ON public.links AS RESTRICTIVE FOR UPDATE USING ((EX
 
 
 --
+-- Name: FUNCTION atlas_retention_preview(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.atlas_retention_preview() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.atlas_retention_preview() TO atlas_app;
+
+
+--
+-- Name: TABLE access_codes; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT ON TABLE public.access_codes TO atlas_app;
+
+
+--
+-- Name: COLUMN access_codes.redeemed_at; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(redeemed_at) ON TABLE public.access_codes TO atlas_app;
+
+
+--
+-- Name: COLUMN access_codes.updated_at; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(updated_at) ON TABLE public.access_codes TO atlas_app;
+
+
+--
+-- Name: TABLE ar_internal_metadata; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.ar_internal_metadata TO atlas_app;
+
+
+--
+-- Name: TABLE artifacts; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT ON TABLE public.artifacts TO atlas_app;
+
+
+--
+-- Name: TABLE batches; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,UPDATE ON TABLE public.batches TO atlas_app;
+
+
+--
+-- Name: TABLE entities; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,UPDATE ON TABLE public.entities TO atlas_app;
+
+
+--
+-- Name: TABLE events; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT ON TABLE public.events TO atlas_app;
+
+
+--
+-- Name: TABLE import_runs; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,UPDATE ON TABLE public.import_runs TO atlas_app;
+
+
+--
+-- Name: TABLE links; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,UPDATE ON TABLE public.links TO atlas_app;
+
+
+--
+-- Name: TABLE memberships; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT ON TABLE public.memberships TO atlas_app;
+
+
+--
+-- Name: COLUMN memberships.finance; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(finance) ON TABLE public.memberships TO atlas_app;
+
+
+--
+-- Name: COLUMN memberships.active; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(active) ON TABLE public.memberships TO atlas_app;
+
+
+--
+-- Name: COLUMN memberships.epoch; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(epoch) ON TABLE public.memberships TO atlas_app;
+
+
+--
+-- Name: COLUMN memberships.can_export; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(can_export) ON TABLE public.memberships TO atlas_app;
+
+
+--
+-- Name: COLUMN memberships.expires_at; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(expires_at) ON TABLE public.memberships TO atlas_app;
+
+
+--
+-- Name: COLUMN memberships.denied; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(denied) ON TABLE public.memberships TO atlas_app;
+
+
+--
+-- Name: TABLE schema_migrations; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.schema_migrations TO atlas_app;
+
+
+--
+-- Name: TABLE sessions; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.sessions TO atlas_app;
+
+
+--
+-- Name: TABLE solid_cable_messages; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.solid_cable_messages TO atlas_app;
+
+
+--
+-- Name: SEQUENCE solid_cable_messages_id_seq; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,USAGE ON SEQUENCE public.solid_cable_messages_id_seq TO atlas_app;
+
+
+--
+-- Name: TABLE solid_queue_batch_executions; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.solid_queue_batch_executions TO atlas_app;
+
+
+--
+-- Name: SEQUENCE solid_queue_batch_executions_id_seq; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,USAGE ON SEQUENCE public.solid_queue_batch_executions_id_seq TO atlas_app;
+
+
+--
+-- Name: TABLE solid_queue_batches; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.solid_queue_batches TO atlas_app;
+
+
+--
+-- Name: SEQUENCE solid_queue_batches_id_seq; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,USAGE ON SEQUENCE public.solid_queue_batches_id_seq TO atlas_app;
+
+
+--
+-- Name: TABLE solid_queue_blocked_executions; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.solid_queue_blocked_executions TO atlas_app;
+
+
+--
+-- Name: SEQUENCE solid_queue_blocked_executions_id_seq; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,USAGE ON SEQUENCE public.solid_queue_blocked_executions_id_seq TO atlas_app;
+
+
+--
+-- Name: TABLE solid_queue_claimed_executions; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.solid_queue_claimed_executions TO atlas_app;
+
+
+--
+-- Name: SEQUENCE solid_queue_claimed_executions_id_seq; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,USAGE ON SEQUENCE public.solid_queue_claimed_executions_id_seq TO atlas_app;
+
+
+--
+-- Name: TABLE solid_queue_failed_executions; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.solid_queue_failed_executions TO atlas_app;
+
+
+--
+-- Name: SEQUENCE solid_queue_failed_executions_id_seq; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,USAGE ON SEQUENCE public.solid_queue_failed_executions_id_seq TO atlas_app;
+
+
+--
+-- Name: TABLE solid_queue_jobs; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.solid_queue_jobs TO atlas_app;
+
+
+--
+-- Name: SEQUENCE solid_queue_jobs_id_seq; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,USAGE ON SEQUENCE public.solid_queue_jobs_id_seq TO atlas_app;
+
+
+--
+-- Name: TABLE solid_queue_pauses; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.solid_queue_pauses TO atlas_app;
+
+
+--
+-- Name: SEQUENCE solid_queue_pauses_id_seq; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,USAGE ON SEQUENCE public.solid_queue_pauses_id_seq TO atlas_app;
+
+
+--
+-- Name: TABLE solid_queue_processes; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.solid_queue_processes TO atlas_app;
+
+
+--
+-- Name: SEQUENCE solid_queue_processes_id_seq; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,USAGE ON SEQUENCE public.solid_queue_processes_id_seq TO atlas_app;
+
+
+--
+-- Name: TABLE solid_queue_ready_executions; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.solid_queue_ready_executions TO atlas_app;
+
+
+--
+-- Name: SEQUENCE solid_queue_ready_executions_id_seq; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,USAGE ON SEQUENCE public.solid_queue_ready_executions_id_seq TO atlas_app;
+
+
+--
+-- Name: TABLE solid_queue_recurring_executions; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.solid_queue_recurring_executions TO atlas_app;
+
+
+--
+-- Name: SEQUENCE solid_queue_recurring_executions_id_seq; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,USAGE ON SEQUENCE public.solid_queue_recurring_executions_id_seq TO atlas_app;
+
+
+--
+-- Name: TABLE solid_queue_recurring_tasks; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.solid_queue_recurring_tasks TO atlas_app;
+
+
+--
+-- Name: SEQUENCE solid_queue_recurring_tasks_id_seq; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,USAGE ON SEQUENCE public.solid_queue_recurring_tasks_id_seq TO atlas_app;
+
+
+--
+-- Name: TABLE solid_queue_scheduled_executions; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.solid_queue_scheduled_executions TO atlas_app;
+
+
+--
+-- Name: SEQUENCE solid_queue_scheduled_executions_id_seq; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,USAGE ON SEQUENCE public.solid_queue_scheduled_executions_id_seq TO atlas_app;
+
+
+--
+-- Name: TABLE solid_queue_semaphores; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.solid_queue_semaphores TO atlas_app;
+
+
+--
+-- Name: SEQUENCE solid_queue_semaphores_id_seq; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,USAGE ON SEQUENCE public.solid_queue_semaphores_id_seq TO atlas_app;
+
+
+--
+-- Name: TABLE stock_counts; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT ON TABLE public.stock_counts TO atlas_app;
+
+
+--
+-- Name: TABLE tenants; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.tenants TO atlas_app;
+
+
+--
+-- Name: TABLE users; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT ON TABLE public.users TO atlas_app;
+
+
+--
+-- Name: COLUMN users.password_digest; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(password_digest) ON TABLE public.users TO atlas_app;
+
+
+--
+-- Name: COLUMN users.updated_at; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(updated_at) ON TABLE public.users TO atlas_app;
+
+
+--
+-- Name: TABLE workspaces; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.workspaces TO atlas_app;
+
+
+--
+-- Name: COLUMN workspaces.watermark; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(watermark) ON TABLE public.workspaces TO atlas_app;
+
+
+--
+-- Name: COLUMN workspaces.legal_hold; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(legal_hold) ON TABLE public.workspaces TO atlas_app;
+
+
+--
+-- Name: COLUMN workspaces.retain_days; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE(retain_days) ON TABLE public.workspaces TO atlas_app;
+
+
+--
+-- Name: DEFAULT PRIVILEGES FOR SEQUENCES; Type: DEFAULT ACL; Schema: public; Owner: -
+--
+
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT SELECT,USAGE ON SEQUENCES TO atlas_app;
+
+
+--
+-- Name: DEFAULT PRIVILEGES FOR TABLES; Type: DEFAULT ACL; Schema: public; Owner: -
+--
+
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT SELECT,INSERT,DELETE,UPDATE ON TABLES TO atlas_app;
+
+
+--
 -- PostgreSQL database dump complete
 --
 
+INSERT INTO public.schema_migrations (version) VALUES ('20261223000100');
+INSERT INTO public.schema_migrations (version) VALUES ('20261223000200');
+INSERT INTO public.schema_migrations (version) VALUES ('20261223000300');
+INSERT INTO public.schema_migrations (version) VALUES ('20261223000400');
+INSERT INTO public.schema_migrations (version) VALUES ('20261223000500');
+INSERT INTO public.schema_migrations (version) VALUES ('20261223000600');
+INSERT INTO public.schema_migrations (version) VALUES ('20261223000700');
+INSERT INTO public.schema_migrations (version) VALUES ('20261223000800');
+INSERT INTO public.schema_migrations (version) VALUES ('20261224000900');

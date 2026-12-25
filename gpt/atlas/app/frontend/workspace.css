@@ -1353,3 +1353,32 @@ dialog.briefing-stage {
     width: 100%;
   }
 }
+.layout .skip-nav {
+  position: fixed;
+  z-index: 100;
+  inset: 8px auto auto 10px;
+  transform: translateY(-160%);
+  background: var(--surface);
+  color: var(--ink);
+}
+.layout .skip-nav:focus {
+  transform: none;
+}
+.page[tabindex]:focus-visible {
+  outline-offset: -3px;
+}
+.layout .close-nav {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: #1e3044;
+  color: #e7eef9;
+  border-color: #496580;
+}
+.layout.menu-open aside {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.layout.light main :focus-visible {
+  outline-color: #124ca1;
+}

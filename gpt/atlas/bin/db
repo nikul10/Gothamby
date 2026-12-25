@@ -23,4 +23,4 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO at
 SQL
   PGPASSWORD="$POSTGRES_PASSWORD" docker compose run -T --rm --no-deps -e PGUSER=postgres -e PGPASSWORD -e RAILS_ENV="$mode" web bin/rails runner 'ApplicationRecord.connection_pool.migration_context.migrate'
 done
-docker compose exec -T db pg_dump -U postgres --schema-only --no-owner --no-privileges atlas_development | sed -E '/^\\(un)?restrict /d; /^-- Dumped/d' > db/structure.sql
+bin/dump-schema

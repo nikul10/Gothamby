@@ -304,6 +304,31 @@ function Workspace({ account }: { account: Account }) {
     () => localStorage.getItem("atlas-tone") === "light",
   );
   const [menu, setMenu] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const navigation = useRef<HTMLElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+
+  function dismissMenu() {
+    setMenu(false);
+    requestAnimationFrame(() => menuButton.current?.focus());
+  }
+  function followLink() {
+    setMenu(false);
+    requestAnimationFrame(() => {
+      if (!document.querySelector("dialog[open]")) content.current?.focus();
+    });
+  }
+  useEffect(() => {
+    if (!menu) return;
+    const rail = navigation.current;
+    (
+      rail?.querySelector<HTMLElement>("a.active") || rail?.querySelector("a")
+    )?.focus();
+    const desktop = window.matchMedia("(min-width: 768px)");
+    const close = () => setMenu(false);
+    desktop.addEventListener("change", close);
+    return () => desktop.removeEventListener("change", close);
+  }, [menu]);
   const [recent, remember] = useState<string[]>([]);
   const [collapsed, collapse] = useState(false);
   const [search, searchFor] = useState("");
@@ -462,7 +487,8 @@ function Workspace({ account }: { account: Account }) {
       if (
         (e.ctrlKey || e.metaKey) &&
         e.key === "k" &&
-        !document.querySelector("dialog")
+        !menu &&
+        !document.querySelector("dialog[open]")
       ) {
         e.preventDefault();
         if (input.current) input.current.focus();
@@ -471,7 +497,7 @@ function Workspace({ account }: { account: Account }) {
     }
     window.addEventListener("keydown", focus);
     return () => window.removeEventListener("keydown", focus);
-  }, [allowed, data]);
+  }, [allowed, data, menu]);
   function reset() {
     select([]);
     searchFor("");
@@ -496,18 +522,49 @@ function Workspace({ account }: { account: Account }) {
         (collapsed ? "compact" : "")
       }
       onKeyDown={(e) => {
-        if (e.key === "Escape") setMenu(false);
+        if (!menu) return;
+        if (e.key === "Escape") dismissMenu();
+        if (e.key === "Tab") {
+          const links =
+            navigation.current?.querySelectorAll<HTMLElement>("button,a[href]");
+          if (!links?.length) return;
+          const first = links[0],
+            last = links[links.length - 1];
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
       }}
     >
-      {menu && (
-        <button
-          className="scrim"
-          aria-label="Close menu"
-          onClick={() => setMenu(false)}
-        />
+      {!menu && (
+        <button className="skip-nav" onClick={() => content.current?.focus()}>
+          Skip to workspace
+        </button>
       )}
-      <aside>
+      {menu && (
+        <div className="scrim" aria-hidden="true" onClick={dismissMenu} />
+      )}
+      <aside
+        id="workspace-nav"
+        ref={navigation}
+        role={menu ? "dialog" : undefined}
+        aria-modal={menu || undefined}
+        aria-label={menu ? "Workspace menu" : undefined}
+      >
         <Brand />
+        {menu && (
+          <button
+            className="close-nav"
+            aria-label="Close menu"
+            onClick={dismissMenu}
+          >
+            <X size={18} />
+          </button>
+        )}
         <nav aria-label="Main navigation">
           {allowed &&
             nav.map(([href, label, Icon, section]) =>
@@ -519,7 +576,7 @@ function Workspace({ account }: { account: Account }) {
                     title={label}
                     aria-label={label}
                     to={href}
-                    onClick={() => setMenu(false)}
+                    onClick={followLink}
                     aria-current={currentPath === href ? "page" : undefined}
                     className={currentPath === href ? "active" : ""}
                   >
@@ -536,7 +593,7 @@ function Workspace({ account }: { account: Account }) {
             <Link
               to={account.role === "auditor" ? "/audit" : "/admin/access"}
               className="active"
-              onClick={() => setMenu(false)}
+              onClick={followLink}
             >
               <ShieldCheck size={18} />
               <span>
@@ -559,10 +616,12 @@ function Workspace({ account }: { account: Account }) {
           </button>
         </div>
       </aside>
-      <main>
+      <main inert={menu}>
         <header className="bar row">
           <button
             title="Menu"
+            aria-controls="workspace-nav"
+            ref={menuButton}
             className="mobile-menu"
             aria-expanded={menu}
             onClick={() => setMenu(!menu)}
@@ -572,6 +631,8 @@ function Workspace({ account }: { account: Account }) {
           <button
             className="rail-button"
             title="Toggle navigation"
+            aria-controls="workspace-nav"
+            aria-expanded={!collapsed}
             onClick={() => collapse(!collapsed)}
           >
             <PanelLeft size={17} />
@@ -621,7 +682,13 @@ function Workspace({ account }: { account: Account }) {
           )}
           <span className="avatar">{account.role.charAt(0).toUpperCase()}</span>
         </header>
-        <div className="page">
+        <div
+          className="page"
+          tabIndex={-1}
+          ref={content}
+          role="region"
+          aria-label="Workspace content"
+        >
           {(error || failed) && (
             <p role="alert">
               {error || failed?.message}{" "}
