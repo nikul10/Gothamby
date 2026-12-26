@@ -147,26 +147,41 @@ export function calendarDownload(id: string) {
 export function reportDownload(id: string) {
   return downloadAgency(id, "report");
 }
-async function downloadAgency(id: string, kind: "calendar" | "report") {
-  const report = kind === "report";
-  if (!user?.can_export) throw Error("Export is unavailable.");
-  const response = await fetch(
-    report
-      ? "/api/v1/agency/reports/" + encodeURIComponent(id) + "/download"
-      : "/api/v1/agency/" + encodeURIComponent(id) + "/reminder",
-    {
-      headers: {
-        "X-Workspace": user.workspace,
-        "X-Access-Epoch": String(user.epoch),
-        Accept: report ? "application/pdf" : "text/calendar",
-      },
+export function briefingDownload(id: string) {
+  return downloadAgency(id, "briefing");
+}
+async function downloadAgency(
+  id: string,
+  kind: "calendar" | "report" | "briefing",
+) {
+  const file = {
+    report: {
+      type: "application/pdf",
+      name: "atlas-training-report.pdf",
+      path: "reports/" + encodeURIComponent(id) + "/download",
     },
-  );
+    briefing: {
+      type: "text/html",
+      name: "atlas-training-briefing.html",
+      path: "briefings/" + encodeURIComponent(id) + "/download",
+    },
+    calendar: {
+      type: "text/calendar",
+      name: "atlas-follow-up.ics",
+      path: encodeURIComponent(id) + "/reminder",
+    },
+  }[kind];
+  if (!user?.can_export) throw Error("Export is unavailable.");
+  const response = await fetch("/api/v1/agency/" + file.path, {
+    headers: {
+      "X-Workspace": user.workspace,
+      "X-Access-Epoch": String(user.epoch),
+      Accept: file.type,
+    },
+  });
   if (
     !response.ok ||
-    !response.headers
-      .get("Content-Type")
-      ?.startsWith(report ? "application/pdf" : "text/calendar")
+    !response.headers.get("Content-Type")?.startsWith(file.type)
   )
     throw Error(
       "Download unavailable. Refresh to check the source and permissions.",
@@ -174,7 +189,7 @@ async function downloadAgency(id: string, kind: "calendar" | "report") {
   const url = URL.createObjectURL(await response.blob());
   const a = document.createElement("a");
   a.href = url;
-  a.download = report ? "atlas-training-report.pdf" : "atlas-follow-up.ics";
+  a.download = file.name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

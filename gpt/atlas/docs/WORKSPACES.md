@@ -14,6 +14,8 @@ Open [Handovers](HANDOVERS.md) from Alerts or Shift brief to send a colleague a 
 
 Open the [Readiness planner](READINESS.md) from Alerts, Shift brief or Handovers. Compare two shift estimates, inspect individual deadlines and revisit saved decisions.
 
+Choose [Briefing studio](BRIEFINGS.md) to prepare slides from saved decisions, review a draft or follow a shared presentation.
+
 The [agency analysis guide](AGENCY_ANALYSIS.md) covers **Desk timing** in Police, **Custody ledger** in CID and **Bay planner** in Defence.
 
 Choose [Shift brief](SHIFT_BRIEF.md) for priorities, personal tasks, deadlines and activity history. Complete or cancel open follow-ups before resolving incidents or closing files.

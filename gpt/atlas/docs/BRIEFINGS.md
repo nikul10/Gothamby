@@ -1,0 +1,36 @@
+# Phase 6 · Briefing studio
+
+Open **Alerts → Briefing studio** in Police, CID or Defence. The same button is available in Shift brief, Handovers and Readiness planner. Use fictional records only. These slides support training and administrative review.
+
+[Police editor](screens/studio-police.png) · [CID tablet](screens/studio-cid.png) · [Defence phone](screens/studio-mobile.png)
+
+## Prepare a briefing
+
+1. As an analyst or publisher, choose **New briefing**. Set a title, a slide heading and the audience text. Speaker notes are shared with workspace editors. Keep information intended only for editors out of the visible text.
+2. For charts, save a comparison in [Readiness planner](READINESS.md). Select it under **Saved decision**. This pins the decision ID, date and estimates for the briefing. A later change in the queue leaves that decision unchanged. Recalculate and save a new decision to update a chart.
+3. Choose **Statement**, **Plan comparison** or **Delay test** to add slides. The delay test shows the effects of a 25% increase in each task duration. Older decisions without stress figures require recalculation first. Use the arrows beside the slide type to reorder the slides. Each deck supports up to 12.
+4. Inspect **Audience preview**. Choose **Save draft** before leaving the editor. Unsaved edits live only on this screen. A failed concurrent save leaves a separate-copy option so another editor's work survives.
+5. Ask a second editor to open the draft and use **Add comment** on a slide. Feedback attaches to the slide number on that exact revision. A new revision starts with no comments. Open the earlier version to see its feedback or copy it into a separate briefing.
+
+## Publish and present
+
+Only a publisher can release the latest saved draft. Review the full audience content and confirm the checkbox. **Publish briefing** creates a new immutable revision. A later draft leaves the previous publication accessible to readers.
+
+Choose **Present** on a published version. A publisher selects **Share this slide** to set a common position. Audience members on the same publication can opt into **Follow presenter**. Local navigation leaves follow mode without changing another person's view. Positions refresh every three seconds. Choose **End sharing** to clear the position, or let it expire after 15 minutes. Closing the preview alone leaves the last shared position available until expiry.
+
+| Permission | Reader or steward | Analyst | Publisher |
+| --- | --- | --- | --- |
+| Read published slides and follow a shared position | Yes | Yes | Yes |
+| Read and edit drafts, notes and revision feedback | No | Yes | Yes |
+| Publish or share a position | No | No | Yes |
+| Download a published version | Export grant required | Export grant required | Export grant required |
+
+**Download HTML** creates a standalone, printable document with headings and tables. The server checks the workspace and export grant, records the released revision and omits speaker notes, comments and decision rationale. The exported file is a local copy. Revoking workspace access prevents new downloads and cannot recall existing copies.
+
+The library lists the latest 50 briefings, up to 30 visible versions per briefing and the latest 50 comments per revision. Alerts, source files and live operational feeds are outside the slide data. The chart source is always a frozen training decision.
+
+## Verification
+
+- Run `bin/check` for service, permission, contract and frontend checks. Run `bin/e2e` for the analyst, publisher and reader workflow.
+- With development fixtures running, `node test/briefings.mjs` checks the editor and audience preview in three workspaces without saving. See the [browser audit](verification/briefings.json).
+- Run `RAILS_ENV=test bin/rails runner test/briefing_load.rb` in the Rails container with seeded test data. The [load sample](verification/briefing-load.json) covers five reads of a full library page, a 12-slide revision with 30 versions and 50 comments, and its shared position. It measures database access and serialization. HTTP transport and browser rendering are excluded.

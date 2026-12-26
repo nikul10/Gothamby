@@ -93,7 +93,12 @@ class AgencyAccessTest < ActionDispatch::IntegrationTest
       path = "/api/v1/agency/briefings"
       cmd = -> { headers.merge("If-Match" => %("#{ws.reload.watermark}"), "Idempotency-Key" => SecureRandom.uuid) }
       slide = { heading: "Opening", layout: "statement", content: "<script>bad()</script>", notes: "Secret notes" }
-      post path, params: { title: "Update", slides: [ slide ] }, headers: cmd.call, as: :json
+      settings = { staff: 1, hours: 1, review: 30, handover: 10, order: "priority" }
+      planner = AgencyReadiness.new(member("publisher", "CID"))
+      token = planner.compare(plans: [ settings, settings.merge(staff: 2) ])[:token]
+      plan = planner.save(token: token, note: "Original rationale", choice: "A", reviewed: true)
+      slides = [ slide, slide.merge(layout: "comparison"), slide.merge(layout: "stress") ]
+      post path, params: { title: "Update", slides: slides, plan_id: plan.id }, headers: cmd.call, as: :json
       assert_response :created
       draft = response.parsed_body["id"]
       post "#{path}/#{draft}/publish", params: { reviewed: true }, headers: cmd.call, as: :json
@@ -112,6 +117,9 @@ class AgencyAccessTest < ActionDispatch::IntegrationTest
       assert_equal "text/html", response.media_type
       assert_includes response.body, "&lt;script&gt;"
       refute_includes response.body, "Secret notes"
+      refute_includes response.body, "Original rationale"
+      assert_includes response.body, plan.id
+      assert_equal 2, Nokogiri::HTML(response.body).css("table caption").size
       assert_equal 1, Event.where(action: "export.agency_briefing", resource_id: id).count
       get "#{path}/#{id}/download", headers: login("reader", "CID", "192.0.2.87")
       assert_response :forbidden

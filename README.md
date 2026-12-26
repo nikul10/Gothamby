@@ -39,9 +39,15 @@ Choose **Handovers** from **Alerts** or **Shift brief**. Send a colleague up to 
 
 ## Readiness planner
 
-In Police, CID or Defence, choose **Alerts → Readiness planner**. Compare two staffing assumptions against open reviews and pending handovers. Inspect projected deadlines and save a decision for later review. The [Phase 5 guide](gpt/atlas/docs/READINESS.md) covers simulation limits, roster outages and replay.
+In Police, CID or Defence, choose **Alerts → Readiness planner**. Compare two staffing assumptions, estimate the minimum team size and check what happens if each item takes 25% longer. Inspect projected deadlines and save a decision for later review. The [Phase 5 guide](gpt/atlas/docs/READINESS.md) covers simulation limits, roster outages and replay.
 
 ![Police shift comparison](gpt/atlas/docs/screens/readiness-police.png)
+
+## Briefing studio
+
+Choose **Alerts → Briefing studio** in Police, CID or Defence. Create a slide deck from a saved decision, leave feedback on a specific revision and let a publisher share slides with workspace readers. The [Phase 6 guide](gpt/atlas/docs/BRIEFINGS.md) covers roles, presentation controls and HTML export.
+
+![Police briefing editor](gpt/atlas/docs/screens/studio-police.png)
 
 ## Agency analysis
 

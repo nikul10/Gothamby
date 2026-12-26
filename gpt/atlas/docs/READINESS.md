@@ -21,6 +21,8 @@ Each plan shows the smallest team of up to 24 people that clears all work in the
 
 **25% longer per item** reruns the same queue with each duration increased by a quarter and rounded up to whole minutes. Compare the new number finishing in shift, projected late deadlines and clearance time. The saved decision retains both the original and stress estimates. Decisions saved before this feature can be recalculated to see them.
 
+Choose [Briefing studio](BRIEFINGS.md) to use a saved comparison in a reviewed slide deck. Each chart keeps the original decision and timestamp.
+
 ## Counting rules
 
 Each open alert contributes one review for the current record revision, even if several reasons apply. Police includes new or urgent unresolved incidents, CID includes cases with pending exhibit receipts and Defence includes equipment in service. All three include overdue follow-ups and those due within 24 hours. The query covers the full visible workload beyond the register's 500-row limit.

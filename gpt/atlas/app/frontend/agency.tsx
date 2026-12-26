@@ -9,6 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   ChartNoAxesCombined,
+  Presentation,
   Sparkles,
   Bell,
   Network,
@@ -51,6 +52,7 @@ const insightViews = {
     View: lazy(() => import("./insights/Workshop")),
   },
 };
+const Studio = lazy(() => import("./briefings/Studio"));
 const Planner = lazy(() => import("./readiness/Planner"));
 const Handovers = lazy(() => import("./handovers/Handovers"));
 const Inbox = lazy(() => import("./alerts/Inbox"));
@@ -919,8 +921,10 @@ export function Agency({
     | "alerts"
     | "handovers"
     | "planner"
+    | "studio"
   >("register");
   const [stream, focus] = useState("");
+  const studio = view === "studio";
   const planning = view === "planner";
   const [briefId, targetBrief] = useState("");
   const handovers = view === "handovers";
@@ -1078,21 +1082,23 @@ export function Agency({
             <div>
               <small className="mono">{portal} / Training workspace</small>
               <h1>
-                {planning
-                  ? "Readiness planner"
-                  : handovers
-                    ? "Shift handovers"
-                    : alerts
-                      ? "Alerts"
-                      : reviewing
-                        ? "Record review"
-                        : copilot
-                          ? "ATLAS AI Copilot"
-                          : brief
-                            ? "Shift brief"
-                            : insights
-                              ? insightName
-                              : p.heading}
+                {studio
+                  ? "Briefing studio"
+                  : planning
+                    ? "Readiness planner"
+                    : handovers
+                      ? "Shift handovers"
+                      : alerts
+                        ? "Alerts"
+                        : reviewing
+                          ? "Record review"
+                          : copilot
+                            ? "ATLAS AI Copilot"
+                            : brief
+                              ? "Shift brief"
+                              : insights
+                                ? insightName
+                                : p.heading}
               </h1>
             </div>
             <div className="row right wrap">
@@ -1188,6 +1194,7 @@ export function Agency({
                 !copilot &&
                 !alerts &&
                 !handovers &&
+                !studio &&
                 !planning && (
                   <p role="alert">
                     Showing up to 500 records, active follow-ups first. Register
@@ -1196,7 +1203,7 @@ export function Agency({
                     {portal === "Defence" && " Simulation unavailable."}
                   </p>
                 )}
-              {(alerts || brief || handovers || planning) && (
+              {(alerts || brief || handovers || planning || studio) && (
                 <div className="row wrap agency-handover-nav">
                   <button
                     onClick={() => {
@@ -1219,14 +1226,30 @@ export function Agency({
                     <ChartNoAxesCombined size={16} />
                     {planning ? "Back to register" : "Readiness planner"}
                   </button>
-                  {!planning && (
-                    <small>
-                      Compare shift capacity across open reviews and handovers
-                    </small>
-                  )}
+                  <button
+                    onClick={() => {
+                      setView(studio ? "register" : "studio");
+                      pick("");
+                      announce("");
+                    }}
+                  >
+                    <Presentation size={16} />
+                    {studio ? "Back to register" : "Briefing studio"}
+                  </button>
                 </div>
               )}
-              {planning ? (
+              {studio ? (
+                <Suspense fallback={<p>Opening briefing studio…</p>}>
+                  <Studio
+                    book={book}
+                    canEdit={canEdit}
+                    publisher={account.role === "publisher"}
+                    canExport={account.can_export}
+                    refresh={() => void query.refetch()}
+                    portal={portal}
+                  />
+                </Suspense>
+              ) : planning ? (
                 <Suspense fallback={<p>Opening planner…</p>}>
                   <Planner
                     book={book}
