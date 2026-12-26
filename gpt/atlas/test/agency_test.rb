@@ -87,6 +87,36 @@ class AgencyTest < ActiveSupport::TestCase
 end
 
 class AgencyAccessTest < ActionDispatch::IntegrationTest
+  test "action commands reject stale edits and replay once without exposing work to readers" do
+    headers = login("publisher", "Defence", "192.0.2.88")
+    actor = member("publisher", "Defence")
+    actor.within do |ws|
+      studio = AgencyBriefings.new(actor)
+      draft = studio.draft(title: "Weekly desk", slides: [ { heading: "Check estimate", layout: "statement", content: "Workload", notes: "" } ])
+      deck = studio.publish(draft.id, reviewed: true)
+      path = "/api/v1/agency/actions"
+      cmd = headers.merge("If-Match" => %("#{ws.watermark}"), "Idempotency-Key" => SecureRandom.uuid)
+      input = { briefing: deck.id, position: 1, owner: member("analyst", "Defence").id, title: "Check capacity", note: "Confirm", hours: 24 }
+      post path, params: input, headers: cmd, as: :json
+      assert_response :created
+      id = response.parsed_body["id"]
+      post path, params: input, headers: cmd, as: :json
+      assert response.parsed_body["replay"]
+      assert_equal 1, Event.where(action: "agency.action_assigned", resource_id: id).count
+      get "#{path}/#{id}", headers: headers
+      assert_response :success
+      assert_equal "Check estimate", response.parsed_body.dig("action", "heading")
+      post "#{path}/#{id}", params: { operation: "Cancel", note: "Stale" }, headers: cmd.merge("Idempotency-Key" => SecureRandom.uuid), as: :json
+      assert_response :conflict
+      reader = login("reader", "Defence", "192.0.2.88")
+      get path, headers: reader
+      assert_response :forbidden
+      get "#{path}/#{id}", headers: reader
+      assert_response :forbidden
+      raise ActiveRecord::Rollback
+    end
+  end
+
   test "publishing and exporting a briefing strips notes, escapes markup and audits the exact revision" do
     headers = login("publisher", "CID", "192.0.2.87")
     member("publisher", "CID").within do |ws|

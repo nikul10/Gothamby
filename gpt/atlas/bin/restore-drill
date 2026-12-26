@@ -50,13 +50,15 @@ BEGIN
     LEFT JOIN events e ON e.resource_id=a.id AND e.workspace_id=a.workspace_id
       AND e.tenant_id=a.tenant_id AND e.actor_id=a.author_id
       AND e.action=CASE WHEN a.kind='agency_plan' THEN 'agency.plan_saved'
+        WHEN a.kind='briefing_action' AND a.revision=1 THEN 'agency.action_assigned'
+        WHEN a.kind='briefing_action' THEN 'agency.action_changed'
         WHEN a.kind='agency_briefing' AND a.body->>'state'='Published' THEN 'agency.briefing_published'
         WHEN a.kind='agency_briefing' THEN 'agency.briefing_saved'
         WHEN a.kind='briefing_comment' THEN 'agency.briefing_commented'
         WHEN a.kind='briefing_stage' THEN 'agency.briefing_shared'
         WHEN a.body->>'state'='Pending' THEN 'agency.handover_sent'
         ELSE 'agency.handover_responded' END
-    WHERE a.kind IN ('agency_handover','agency_plan','agency_briefing','briefing_comment','briefing_stage') AND (e.id IS NULL OR m.id IS NULL)
+    WHERE a.kind IN ('agency_handover','agency_plan','briefing_action','agency_briefing','briefing_comment','briefing_stage') AND (e.id IS NULL OR m.id IS NULL)
   ) THEN RAISE EXCEPTION 'Missing agency author or audit event'; END IF;
   IF EXISTS (
     SELECT FROM artifacts deck
@@ -68,10 +70,12 @@ BEGIN
     SELECT FROM artifacts a
     LEFT JOIN artifacts deck ON deck.id=(a.body->>'briefing')::uuid
       AND deck.kind='agency_briefing' AND deck.workspace_id=a.workspace_id AND deck.tenant_id=a.tenant_id
-    WHERE a.kind IN ('briefing_comment','briefing_stage') AND (
+    WHERE a.kind IN ('briefing_comment','briefing_stage','briefing_action') AND (
       deck.id IS NULL OR
-      (a.kind='briefing_stage' AND deck.body->>'state' IS DISTINCT FROM 'Published') OR
-      (a.kind='briefing_comment' AND a.body->>'position' IS NULL) OR
+      (a.kind IN ('briefing_action','briefing_stage') AND deck.body->>'state' IS DISTINCT FROM 'Published') OR
+      (a.kind IN ('briefing_comment','briefing_action') AND a.body->>'position' IS NULL) OR
+      (a.kind='briefing_action' AND ((a.body->>'version')::bigint IS DISTINCT FROM deck.revision OR
+        a.body->>'heading' IS DISTINCT FROM deck.body->'slides'->((a.body->>'position')::int - 1)->>'heading')) OR
       (a.body->>'position')::int NOT BETWEEN 1 AND jsonb_array_length(deck.body->'slides')
     )
   ) THEN RAISE EXCEPTION 'Missing presentation revision or slide'; END IF;
@@ -174,7 +178,7 @@ BEGIN
   IF EXISTS(SELECT FROM entities) THEN RAISE EXCEPTION 'Revocation not applied'; END IF;
 END $check$;
 SQL
-agency_rows=$(sql "$target" -c "SELECT count(*) FROM artifacts WHERE kind IN ('agency_handover','agency_plan','agency_briefing','briefing_comment','briefing_stage')")
+agency_rows=$(sql "$target" -c "SELECT count(*) FROM artifacts WHERE kind IN ('agency_handover','agency_plan','briefing_action','agency_briefing','briefing_comment','briefing_stage')")
 # Only remove the directory made by this script under the private drill prefix.
 if [[ "$work" =~ ^tmp/drill\.[a-zA-Z0-9]{8}$ ]]; then
   find "$work" -depth -delete

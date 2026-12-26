@@ -1,4 +1,24 @@
 class AgenciesController < WorkspaceController
+  def briefing_actions
+    authorize @workspace, :publish?
+    render json: BriefingActions.new(@member).list(params)
+  end
+
+  def briefing_action
+    authorize @workspace, :publish?
+    render json: BriefingActions.new(@member).detail(params[:id])
+  end
+
+  def assign_action
+    authorize @workspace, :publish?
+    write("agency.action_assigned") { { id: BriefingActions.new(@member).create(params).id } }
+  end
+
+  def change_action
+    authorize @workspace, :publish?
+    write("agency.action_changed") { { id: BriefingActions.new(@member).change(params[:id], params).id } }
+  end
+
   def briefings
     authorize @workspace, :read?
     render json: AgencyBriefings.new(@member).list

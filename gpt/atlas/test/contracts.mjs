@@ -135,7 +135,59 @@ const decision = fields("id at choice total offline plans", {
   offline: bool,
   plans: snapshot.properties.plans,
 });
+const actionState = {
+  enum: [
+    "Assigned",
+    "Accepted",
+    "Submitted",
+    "Returned",
+    "Verified",
+    "Cancelled",
+  ],
+};
+const actionItem = fields(
+  "id title revision created_at briefing deck heading position version owner state due late",
+  { revision: int, position, version: int, state: actionState, late: bool },
+);
+const operation = {
+  enum: ["Accept", "Submit", "Return", "Verify", "Reassign", "Cancel"],
+};
+const windowHours = { enum: [1, 4, 8, 24, 48, 72, 168] };
+const actionNote = { ...str, minLength: 1, maxLength: 800 };
 const schema = {
+  "agencies#briefing_actions": [
+    null,
+    fields("page counts items owners watermark", {
+      page: int,
+      watermark: int,
+      owners: array(str),
+      items: array(actionItem),
+      counts: fields("open mine review overdue soon closed", {
+        open: int,
+        mine: int,
+        review: int,
+        overdue: int,
+        soon: int,
+        closed: int,
+      }),
+    }),
+  ],
+  "agencies#briefing_action": [
+    null,
+    fields("action instructions operations history watermark owners latest", {
+      action: actionItem,
+      watermark: int,
+      latest: int,
+      owners: array(str),
+      operations: array(operation),
+      history: array(
+        fields("revision created_at state owner due actor operation note", {
+          revision: int,
+          state: actionState,
+        }),
+      ),
+    }),
+  ],
   "agencies#briefing_library": [
     null,
     fields("total page items", { total: int, page: int, items: array(deck) }),
@@ -651,6 +703,19 @@ const schema = {
   ],
 };
 const writes = {
+  "agencies#assign_action": fields("briefing position title note owner hours", {
+    title: { ...str, maxLength: 120 },
+    note: actionNote,
+    position,
+    hours: windowHours,
+  }),
+  "agencies#change_action": fields("operation note", {
+    operation,
+    note: actionNote,
+    owner: str,
+    hours: windowHours,
+    reviewed: bool,
+  }),
   "agencies#save_briefing": fields("title slides", {
     title: { ...str, maxLength: 100 },
     previous_id: { type: ["string", "null"] },
@@ -832,6 +897,16 @@ for (const [, verb, route, action] of source.matchAll(
   if (action === "records#audit")
     for (const k of ["before", "actor", "from", "to", "action_name"])
       add(k, "query", false);
+  if (action === "agencies#briefing_actions") {
+    add("group", "query", false, "open, mine, review, soon, overdue or closed");
+    add(
+      "q",
+      "query",
+      false,
+      "Literal action, instruction, slide or briefing text",
+    );
+    add("page", "query", false, "Page starting at 1");
+  }
   if (action === "agencies#briefing_library") {
     add("q", "query", false, "Literal title, slide heading or audience text");
     add("group", "query", false, "current, published, drafts or history");

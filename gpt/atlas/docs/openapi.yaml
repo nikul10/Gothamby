@@ -32,6 +32,489 @@ components:
 security:
   - session: []
 paths:
+  /agency/actions:
+    get:
+      operationId: agencies_briefing_actions
+      tags:
+        - agencies
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: group
+          in: query
+          required: false
+          description: open, mine, review, soon, overdue or closed
+          schema:
+            type: string
+        - name: q
+          in: query
+          required: false
+          description: Literal action, instruction, slide or briefing text
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          description: Page starting at 1
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - page
+                  - counts
+                  - items
+                  - owners
+                  - watermark
+                properties:
+                  page:
+                    type: integer
+                  counts:
+                    type: object
+                    required:
+                      - open
+                      - mine
+                      - review
+                      - overdue
+                      - soon
+                      - closed
+                    properties:
+                      open:
+                        type: integer
+                      mine:
+                        type: integer
+                      review:
+                        type: integer
+                      overdue:
+                        type: integer
+                      soon:
+                        type: integer
+                      closed:
+                        type: integer
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - id
+                        - title
+                        - revision
+                        - created_at
+                        - briefing
+                        - deck
+                        - heading
+                        - position
+                        - version
+                        - owner
+                        - state
+                        - due
+                        - late
+                      properties:
+                        id:
+                          type: string
+                        title:
+                          type: string
+                        revision:
+                          type: integer
+                        created_at:
+                          type: string
+                        briefing:
+                          type: string
+                        deck:
+                          type: string
+                        heading:
+                          type: string
+                        position:
+                          type: integer
+                          minimum: 1
+                          maximum: 12
+                        version:
+                          type: integer
+                        owner:
+                          type: string
+                        state:
+                          enum:
+                            - Assigned
+                            - Accepted
+                            - Submitted
+                            - Returned
+                            - Verified
+                            - Cancelled
+                        due:
+                          type: string
+                        late:
+                          type: boolean
+                  owners:
+                    type: array
+                    items:
+                      type: string
+                  watermark:
+                    type: integer
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: agencies_assign_action
+      tags:
+        - agencies
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - briefing
+                - position
+                - title
+                - note
+                - owner
+                - hours
+              properties:
+                briefing:
+                  type: string
+                position:
+                  type: integer
+                  minimum: 1
+                  maximum: 12
+                title:
+                  type: string
+                  maxLength: 120
+                note:
+                  type: string
+                  minLength: 1
+                  maxLength: 800
+                owner:
+                  type: string
+                hours:
+                  enum:
+                    - 1
+                    - 4
+                    - 8
+                    - 24
+                    - 48
+                    - 72
+                    - 168
+  /agency/actions/{id}:
+    get:
+      operationId: agencies_briefing_action
+      tags:
+        - agencies
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - action
+                  - instructions
+                  - operations
+                  - history
+                  - watermark
+                  - owners
+                  - latest
+                properties:
+                  action:
+                    type: object
+                    required:
+                      - id
+                      - title
+                      - revision
+                      - created_at
+                      - briefing
+                      - deck
+                      - heading
+                      - position
+                      - version
+                      - owner
+                      - state
+                      - due
+                      - late
+                    properties:
+                      id:
+                        type: string
+                      title:
+                        type: string
+                      revision:
+                        type: integer
+                      created_at:
+                        type: string
+                      briefing:
+                        type: string
+                      deck:
+                        type: string
+                      heading:
+                        type: string
+                      position:
+                        type: integer
+                        minimum: 1
+                        maximum: 12
+                      version:
+                        type: integer
+                      owner:
+                        type: string
+                      state:
+                        enum:
+                          - Assigned
+                          - Accepted
+                          - Submitted
+                          - Returned
+                          - Verified
+                          - Cancelled
+                      due:
+                        type: string
+                      late:
+                        type: boolean
+                  instructions:
+                    type: string
+                  operations:
+                    type: array
+                    items:
+                      enum:
+                        - Accept
+                        - Submit
+                        - Return
+                        - Verify
+                        - Reassign
+                        - Cancel
+                  history:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - revision
+                        - created_at
+                        - state
+                        - owner
+                        - due
+                        - actor
+                        - operation
+                        - note
+                      properties:
+                        revision:
+                          type: integer
+                        created_at:
+                          type: string
+                        state:
+                          enum:
+                            - Assigned
+                            - Accepted
+                            - Submitted
+                            - Returned
+                            - Verified
+                            - Cancelled
+                        owner:
+                          type: string
+                        due:
+                          type: string
+                        actor:
+                          type: string
+                        operation:
+                          type: string
+                        note:
+                          type: string
+                  watermark:
+                    type: integer
+                  owners:
+                    type: array
+                    items:
+                      type: string
+                  latest:
+                    type: integer
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: agencies_change_action
+      tags:
+        - agencies
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - operation
+                - note
+              properties:
+                operation:
+                  enum:
+                    - Accept
+                    - Submit
+                    - Return
+                    - Verify
+                    - Reassign
+                    - Cancel
+                note:
+                  type: string
+                  minLength: 1
+                  maxLength: 800
+                owner:
+                  type: string
+                hours:
+                  enum:
+                    - 1
+                    - 4
+                    - 8
+                    - 24
+                    - 48
+                    - 72
+                    - 168
+                reviewed:
+                  type: boolean
   /agency/briefings:
     get:
       operationId: agencies_briefings
