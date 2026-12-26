@@ -21,6 +21,8 @@ Choose an optional **Acknowledgement window** of 1, 4, 8 or 24 hours. The clock 
 
 Search titles, notes, responses or included record titles using **Find briefs**. Counts reflect that search and only the latest version of each brief. **Due in 1h** and **Overdue** cover all pending briefs in the workspace. **Awaiting me** sorts by the nearest deadline first. Times are UTC. The list checks for changes every 30 seconds while open.
 
+Choose [Readiness planner](READINESS.md) to compare when the team could review pending acknowledgements under two staffing assumptions. Open a brief directly from the projected queue to inspect it.
+
 ## What happens when something changes
 
 ![Recipient comparing a submitted escalation with the current alert](screens/handover-changes.png)

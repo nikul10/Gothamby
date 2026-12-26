@@ -51,6 +51,7 @@ const insightViews = {
     View: lazy(() => import("./insights/Workshop")),
   },
 };
+const Planner = lazy(() => import("./readiness/Planner"));
 const Handovers = lazy(() => import("./handovers/Handovers"));
 const Inbox = lazy(() => import("./alerts/Inbox"));
 const Review = lazy(() => import("./review/Review"));
@@ -917,8 +918,11 @@ export function Agency({
     | "review"
     | "alerts"
     | "handovers"
+    | "planner"
   >("register");
   const [stream, focus] = useState("");
+  const planning = view === "planner";
+  const [briefId, targetBrief] = useState("");
   const handovers = view === "handovers";
   const alerts = view === "alerts";
   const reviewing = view === "review";
@@ -1074,19 +1078,21 @@ export function Agency({
             <div>
               <small className="mono">{portal} / Training workspace</small>
               <h1>
-                {handovers
-                  ? "Shift handovers"
-                  : alerts
-                    ? "Alerts"
-                    : reviewing
-                      ? "Record review"
-                      : copilot
-                        ? "ATLAS AI Copilot"
-                        : brief
-                          ? "Shift brief"
-                          : insights
-                            ? insightName
-                            : p.heading}
+                {planning
+                  ? "Readiness planner"
+                  : handovers
+                    ? "Shift handovers"
+                    : alerts
+                      ? "Alerts"
+                      : reviewing
+                        ? "Record review"
+                        : copilot
+                          ? "ATLAS AI Copilot"
+                          : brief
+                            ? "Shift brief"
+                            : insights
+                              ? insightName
+                              : p.heading}
               </h1>
             </div>
             <div className="row right wrap">
@@ -1178,18 +1184,23 @@ export function Agency({
             <p>Opening workspace…</p>
           ) : (
             <>
-              {book.partial && !copilot && !alerts && !handovers && (
-                <p role="alert">
-                  Showing up to 500 records, active follow-ups first. Register
-                  and queue counts cover these records only.
-                  {brief && " Activity includes the full workspace."}
-                  {portal === "Defence" && " Simulation unavailable."}
-                </p>
-              )}
-              {(alerts || brief || handovers) && (
+              {book.partial &&
+                !copilot &&
+                !alerts &&
+                !handovers &&
+                !planning && (
+                  <p role="alert">
+                    Showing up to 500 records, active follow-ups first. Register
+                    and queue counts cover these records only.
+                    {brief && " Activity includes the full workspace."}
+                    {portal === "Defence" && " Simulation unavailable."}
+                  </p>
+                )}
+              {(alerts || brief || handovers || planning) && (
                 <div className="row wrap agency-handover-nav">
                   <button
                     onClick={() => {
+                      targetBrief("");
                       setView(handovers ? "register" : "handovers");
                       pick("");
                       announce("");
@@ -1198,16 +1209,43 @@ export function Agency({
                     <ClipboardList size={16} />
                     {handovers ? "Back to register" : "Handovers"}
                   </button>
-                  {!handovers && (
+                  <button
+                    onClick={() => {
+                      setView(planning ? "register" : "planner");
+                      pick("");
+                      announce("");
+                    }}
+                  >
+                    <ChartNoAxesCombined size={16} />
+                    {planning ? "Back to register" : "Readiness planner"}
+                  </button>
+                  {!planning && (
                     <small>
-                      Prepare a shift brief or review incoming handovers
+                      Compare shift capacity across open reviews and handovers
                     </small>
                   )}
                 </div>
               )}
-              {handovers ? (
+              {planning ? (
+                <Suspense fallback={<p>Opening planner…</p>}>
+                  <Planner
+                    book={book}
+                    portal={portal}
+                    canEdit={canEdit}
+                    canExport={account.can_export}
+                    pick={choose}
+                    review={review}
+                    handover={(id) => {
+                      targetBrief(id);
+                      setView("handovers");
+                    }}
+                    refresh={() => void query.refetch()}
+                  />
+                </Suspense>
+              ) : handovers ? (
                 <Suspense fallback={<p>Loading handovers…</p>}>
                   <Handovers
+                    initialId={briefId}
                     book={book}
                     portal={portal}
                     canEdit={canEdit}

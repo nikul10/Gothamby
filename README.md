@@ -33,9 +33,15 @@ Open **Alerts** to review outstanding desk assignments and urgent incidents in P
 
 ## Shift handovers
 
-Choose **Handovers** from **Alerts** or **Shift brief**. Send a colleague up to 12 open alerts with source revisions and notes. A recipient can acknowledge the brief or return it for correction. The [Phase 4 guide](gpt/atlas/docs/HANDOVERS.md) walks through the two-person exercise.
+Choose **Handovers** from **Alerts** or **Shift brief**. Send a colleague up to 12 open alerts with source revisions and notes. Set an optional deadline and search briefs by title, notes or response. Filter by overdue acknowledgements or those due within the hour. A recipient can acknowledge the brief or return it for correction. The [Phase 4 guide](gpt/atlas/docs/HANDOVERS.md) walks through the two-person exercise.
 
 ![Police shift handover](gpt/atlas/docs/screens/handover-police.png)
+
+## Readiness planner
+
+In Police, CID or Defence, choose **Alerts → Readiness planner**. Compare two staffing assumptions against open reviews and pending handovers. Inspect projected deadlines and save a decision for later review. The [Phase 5 guide](gpt/atlas/docs/READINESS.md) covers simulation limits, roster outages and replay.
+
+![Police shift comparison](gpt/atlas/docs/screens/readiness-police.png)
 
 ## Agency analysis
 

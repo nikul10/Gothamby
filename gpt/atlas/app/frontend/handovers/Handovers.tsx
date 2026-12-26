@@ -30,6 +30,7 @@ import "../alerts/alerts.css";
 import "./handovers.css";
 
 type Props = {
+  initialId?: string;
   book: Book;
   portal: AgencyName;
   canEdit: boolean;
@@ -270,6 +271,7 @@ function Read({
   );
 }
 export default function Handovers({
+  initialId,
   book,
   portal,
   canEdit,
@@ -281,7 +283,7 @@ export default function Handovers({
   const [q, search] = useState("");
   const [text, edit] = useState("");
   const [mode, change] = useState<Filter>("all");
-  const [id, select] = useState("");
+  const [id, select] = useState(initialId ?? "");
   const [page, go] = useState(1);
   const [draft, compose] = useState<{ previous?: Detail }>();
   const [source, inspect] = useState<Ref>();
