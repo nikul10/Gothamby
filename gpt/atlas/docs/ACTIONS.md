@@ -45,6 +45,10 @@ Search titles, original instructions, the latest note, briefing titles and slide
 
 The counts overlap. Submission keeps the deadline running until the action is closed. Open items are sorted by deadline. Use **Refresh** to fetch the queue immediately. The queue checks for updates every 30 seconds and action details every 15 seconds.
 
+## Reviewing outcomes
+
+Choose [After-action review](AFTER_ACTION.md) to check the change in overdue work, inspect past blockers and compare verification times. The **Blocked** queue shows actions currently blocked. The report includes actions blocked during the period even if they later resumed.
+
 ## Verification
 
 Run `bin/check` for permissions, transitions, revision pins, stale requests, idempotency and API contracts. Run `bin/e2e` for multi-account delivery. With development fixtures available, `node test/briefings.mjs` checks the editor and action tracker at four widths across all three workspaces without saving changes. See the [automated checks](verification/briefings.json).

@@ -170,7 +170,12 @@ function Inspector({
           <h2>Action history</h2>
           <small>{data.history.length} entries</small>
         </header>
-        <div className="rv-block ba-history">
+        <div
+          className="rv-block ba-history"
+          role="region"
+          aria-label="Action revisions"
+          tabIndex={0}
+        >
           {data.history.map((entry) => (
             <article key={entry.revision}>
               <b>

@@ -18,6 +18,8 @@ Choose [Briefing studio](BRIEFINGS.md) to prepare slides from saved decisions, r
 
 Open the [Action tracker](ACTIONS.md) from Alerts to review deadlines, submit completed work or verify a follow-up from a published briefing.
 
+Select [After-action review](AFTER_ACTION.md) inside the tracker to compare work completed across two periods and review historical blockers.
+
 The [agency analysis guide](AGENCY_ANALYSIS.md) covers **Desk timing** in Police, **Custody ledger** in CID and **Bay planner** in Defence.
 
 Choose [Shift brief](SHIFT_BRIEF.md) for priorities, personal tasks, deadlines and activity history. Complete or cancel open follow-ups before resolving incidents or closing files.

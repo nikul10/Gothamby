@@ -55,6 +55,12 @@ Choose **Alerts → Briefing studio → Latest publications** and select **Creat
 
 ![Published slide and action verification](gpt/atlas/docs/screens/action-review.png)
 
+## After-action review
+
+In **Alerts → Action tracker**, owners can record blockers and resolutions without resetting deadlines. Open **After-action review** to compare two periods, inspect the actions behind each count and save a publisher's assessment. See the [Phase 8 guide](gpt/atlas/docs/AFTER_ACTION.md).
+
+![After-action review](gpt/atlas/docs/screens/after-action.png)
+
 ## Agency analysis
 
 Open [Desk timing](gpt/atlas/docs/screens/desk-timing.png) in Police to check how long reports waited for assignment. Use the [Custody ledger](gpt/atlas/docs/screens/custody-ledger.png) in CID to trace a single seal. In Defence, compare three relief equipment repair schedules in the [Bay planner](gpt/atlas/docs/screens/bay-planner.png). The [analysis guide](gpt/atlas/docs/AGENCY_ANALYSIS.md) covers the calculations, assumptions and training exercises.

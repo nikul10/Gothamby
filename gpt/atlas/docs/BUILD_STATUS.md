@@ -8,6 +8,16 @@ The working directory is `/workspace/Gothamby/gpt/atlas` on local branch `work`,
 
 From `gpt/atlas`, run `bin/setup`, `bin/demo`, then `bin/dev`. Use the printed URL, normally http://127.0.0.1:3000 on the Docker host. Sign in as `analyst@example.invalid` using the analyst entry in the private file `tmp/demo-development.json`. The web and Solid Queue worker share the local database. Stop bin/dev with Ctrl+C and stop remaining services with `docker compose stop`. See the [runbook](RUNBOOK.md), [walkthrough](WALKTHROUGH.md), [decisions](DECISIONS.md) and [scenario matrix](TRACEABILITY.md).
 
+## Phase 7 blockers and Phase 8 after-action review · 2026-12-26
+
+Owners can pause and resume work with reasons in the [action tracker](ACTIONS.md). The deadline survives both transitions. Analysts and publishers can compare rolling periods, trace previous queue states and open the latest action from [After-action review](AFTER_ACTION.md). Publishers can save a signed-off summary and note.
+
+The Cloud checks covered 106 API operations, 120 Rails tests with 2,375 assertions and 44 frontend tests. Type checking, lint, Brakeman and both dependency scans passed. The [Chromium layout audit](verification/briefings.json) recorded no automated accessibility violations or horizontal overflow across 36 layouts in Police, CID and Defence at 360, 768, 1,024 and 1,440 pixels. Manual assistive technology review remains open.
+
+Twelve of 13 Chromium scenarios passed on the full run. The remaining scenario exposed a keyboard access issue when the action history overflowed. After adding focus support, the focused rerun passed through blocker resolution, correction, independent verification, saving and reopening the action in the [report](screens/after-action.png). The [isolated restore](verification/restore.json) checked 83 agency records including 21 action revisions and one saved review with no lost fixture rows.
+
+A [30-day review](verification/review-load.json) over 5,001 synthetic assignments took a median 399.1 ms for server processing and serialization across five reads. The sample excludes transport, rendering and concurrent writers.
+
 ## Briefing history and Phase 7 action tracker · 2026-12-26
 
 [Briefing studio](BRIEFINGS.md) now searches visible revisions and compares the fields at each slide position. Search leaves notes and comments out of both matches and totals. The [action tracker](ACTIONS.md) links each assignment to a published slide, keeps the initial instructions and requires a publisher other than the owner to verify a submission.

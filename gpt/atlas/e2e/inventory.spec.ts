@@ -1323,6 +1323,18 @@ test("Briefing publication protects notes and lets readers follow or browse inde
       .getByLabel("Confirm responsibility")
       .fill("Checking with the desk");
     await press(page, "Confirm accept").click();
+    await press(page, "Block").click();
+    await page
+      .getByLabel("What is blocking progress?")
+      .fill("Waiting for the second estimate");
+    await press(page, "Confirm block").click();
+    await expect(page.getByText(/Work is blocked/)).toBeVisible();
+    await expect(press(page, "Submit")).toHaveCount(0);
+    await press(page, "Resume").click();
+    await page
+      .getByLabel("How was the blocker resolved?")
+      .fill("Estimate received");
+    await press(page, "Confirm resume").click();
     const submit = async (note: string) => {
       await press(page, "Submit").click();
       await page.getByLabel(/Describe the work completed/).fill(note);
@@ -1376,7 +1388,42 @@ test("Briefing publication protects notes and lets readers follow or browse inde
         });
     }
     await press(reviewer, "Confirm verify").click();
-    await expect(reviewer.locator(".ba-history article")).toHaveCount(6);
+    await expect(reviewer.locator(".ba-history article")).toHaveCount(8);
+    await expect(reviewer.locator(".ba-history article").first()).toContainText(
+      "Verified",
+    );
+    await press(reviewer, "After-action review").click();
+    await reviewer.getByRole("button", { name: /^Verified [0-9]/ }).click();
+    const record = reviewer.locator(".aar-item").filter({ hasText: action });
+    await expect(record).toContainText("Revision 8");
+    await expect(press(reviewer, "Save report")).toBeDisabled();
+    const reviewNote = "Follow up on " + action;
+    await reviewer.getByLabel("Review note").fill(reviewNote);
+    await reviewer.getByLabel(/I checked the figures/).check();
+    await press(reviewer, "Save report").click();
+    await expect(reviewer.getByText(reviewNote, { exact: true })).toBeVisible();
+    await expect(press(reviewer, "Save report")).toHaveCount(0);
+    await expect(record).toContainText("Revision 8");
+    for (const width of [1440, 360]) {
+      await reviewer.setViewportSize({ width, height: 960 });
+      expect(
+        await reviewer.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(width);
+      const audit = await new AxeBuilder({ page: reviewer })
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      expect(audit.violations.map((v) => [v.id, v.nodes[0].target])).toEqual(
+        [],
+      );
+      if (process.env.ATLAS_CAPTURE === "1")
+        await reviewer.screenshot({
+          path: "tmp/after-action" + width + ".png",
+          fullPage: true,
+        });
+    }
+    await reviewer.getByRole("button", { name: /^Blocked/ }).click();
+    await expect(record).toContainText("Revision 3");
+    await record.getByRole("button", { name: "Open current action" }).click();
     await expect(reviewer.locator(".ba-history article").first()).toContainText(
       "Verified",
     );
