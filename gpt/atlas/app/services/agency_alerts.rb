@@ -33,6 +33,11 @@ class AgencyAlerts
     { now: @now, watermark: @workspace.watermark, page: number, counts: counts, items: list.slice((number - 1) * PAGE, PAGE) }
   end
 
+  # Use the same rules and decision versions as the inbox, before pagination.
+  def open_reviews
+    describe_rows(candidates).reject { |item| item[:state] == "Reviewed" }
+  end
+
   def snapshots(streams)
     describe_rows(@records.where(stream_id: streams)).index_by { |row| row[:stream_id] }
   end

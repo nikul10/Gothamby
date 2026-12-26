@@ -87,9 +87,33 @@ class AgencyTest < ActiveSupport::TestCase
 end
 
 class AgencyAccessTest < ActionDispatch::IntegrationTest
-  def login(role, portal)
+  test "readiness snapshots are versioned and retries create one event" do
+    headers = login("analyst", "Defence", "192.0.2.86")
+    member("analyst", "Defence").within do |workspace|
+      path = "/api/v1/agency/readiness"
+      plan = { staff: 1, hours: 2, review: 40, handover: 15, order: "oldest" }
+      post path, params: { plans: [ plan, plan.merge(staff: 2) ] }, headers: headers, as: :json
+      assert_response :success
+      data = { token: response.parsed_body.fetch("token"), note: "Test staffing", choice: "B", reviewed: true }
+      command = headers.merge("If-Match" => %("#{workspace.watermark}"), "Idempotency-Key" => SecureRandom.uuid)
+      post "#{path}/plans", params: data, headers: command, as: :json
+      assert_response :created
+      id = response.parsed_body.fetch("id")
+      post "#{path}/plans", params: data, headers: command, as: :json
+      assert response.parsed_body["replay"]
+      assert_equal 1, Event.where(action: "agency.plan_saved", resource_id: id).count
+      get "#{path}/plans", headers: headers
+      assert_equal id, response.parsed_body.first["id"]
+      reader = login("reader", "Defence", "192.0.2.86")
+      post "#{path}/plans", params: data, headers: reader, as: :json
+      assert_response :forbidden
+      raise ActiveRecord::Rollback
+    end
+  end
+
+  def login(role, portal, address = "192.0.2.85")
     reset!
-    integration_session.remote_addr = "192.0.2.85"
+    integration_session.remote_addr = address
     host! "localhost"
     get "/"
     token = Nokogiri::HTML(response.body).at_css('meta[name="csrf-token"]')["content"]

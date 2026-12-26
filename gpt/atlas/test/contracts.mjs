@@ -70,7 +70,79 @@ const handover = fields(
     timing: { type: ["string", "null"] },
   },
 );
+const range = (maximum) => ({ ...int, minimum: 1, maximum });
+const settings = "staff hours review handover order";
+const config = {
+  staff: range(24),
+  hours: range(12),
+  review: range(120),
+  handover: range(120),
+  order: { enum: ["priority", "deadline", "oldest"] },
+};
+const pair = (items) => ({ ...array(items), minItems: 2, maxItems: 2 });
+const outcome = fields("finish within missed", {
+  finish: int,
+  within: bool,
+  missed: bool,
+});
+const snapshot = fields("at watermark roster counts plans", {
+  watermark: int,
+  roster: { type: ["integer", "null"] },
+  counts: fields("total handovers reviews escalated overdue", {
+    total: int,
+    handovers: int,
+    reviews: int,
+    escalated: int,
+    overdue: int,
+  }),
+  plans: pair(
+    fields(settings + " minutes finish completed hourly remaining missed", {
+      ...config,
+      minutes: int,
+      finish: int,
+      completed: int,
+      hourly: array(int),
+      remaining: int,
+      missed: int,
+    }),
+  ),
+});
+const choice = { enum: ["A", "B"] };
 const schema = {
+  "agencies#readiness": [
+    fields("plans", {
+      plans: pair(fields(settings, config)),
+      offline: bool,
+      page: range(100000),
+      filter: {
+        enum: ["all", "review", "handover", "escalated", "delayed", "improved"],
+      },
+    }),
+    fields("snapshot token total page items", {
+      snapshot,
+      page: int,
+      total: int,
+      items: array(
+        fields(
+          "id stream_id revision title created_at kind detail due escalated a b",
+          {
+            revision: int,
+            kind: { enum: ["review", "handover"] },
+            due: { type: ["string", "null"] },
+            escalated: bool,
+            a: outcome,
+            b: outcome,
+          },
+        ),
+      ),
+    }),
+  ],
+  "agencies#plans": [
+    null,
+    array(
+      fields("id snapshot actor note choice created_at", { snapshot, choice }),
+    ),
+  ],
   "agencies#handovers": [
     null,
     fields("page counts items", {
@@ -529,6 +601,11 @@ const schema = {
   ],
 };
 const writes = {
+  "agencies#save_plan": fields("token reviewed note choice", {
+    note: { ...str, minLength: 1, maxLength: 800 },
+    reviewed: { const: true },
+    choice,
+  }),
   "agencies#send_handover": fields("recipient title note items reviewed", {
     title: { type: "string", maxLength: 100 },
     note: { type: "string", maxLength: 1200 },

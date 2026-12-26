@@ -1,4 +1,19 @@
 class AgenciesController < WorkspaceController
+  def readiness
+    authorize @workspace, :read?
+    render json: AgencyReadiness.new(@member).compare(params)
+  end
+
+  def plans
+    authorize @workspace, :read?
+    render json: AgencyReadiness.new(@member).history
+  end
+
+  def save_plan
+    authorize @workspace, :publish?
+    write("agency.plan_saved") { { id: AgencyReadiness.new(@member).save(params).id } }
+  end
+
   def handovers
     authorize @workspace, :read?
     render json: AgencyHandovers.new(@member).list(params)

@@ -2,6 +2,9 @@ Rails.application.routes.draw do
   get "/up" => "rails/health#show"
   get "/ready" => "shell#ready"
   scope "/api/v1" do
+    post "/agency/readiness" => "agencies#readiness"
+    get "/agency/readiness/plans" => "agencies#plans"
+    post "/agency/readiness/plans" => "agencies#save_plan"
     get "/agency/handovers" => "agencies#handovers"
     get "/agency/handovers/:id" => "agencies#handover"
     post "/agency/handovers" => "agencies#send_handover"

@@ -32,6 +32,487 @@ components:
 security:
   - session: []
 paths:
+  /agency/readiness:
+    post:
+      operationId: agencies_readiness
+      tags:
+        - agencies
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - snapshot
+                  - token
+                  - total
+                  - page
+                  - items
+                properties:
+                  snapshot:
+                    type: object
+                    required:
+                      - at
+                      - watermark
+                      - roster
+                      - counts
+                      - plans
+                    properties:
+                      at:
+                        type: string
+                      watermark:
+                        type: integer
+                      roster:
+                        type:
+                          - integer
+                          - "null"
+                      counts:
+                        type: object
+                        required:
+                          - total
+                          - handovers
+                          - reviews
+                          - escalated
+                          - overdue
+                        properties:
+                          total:
+                            type: integer
+                          handovers:
+                            type: integer
+                          reviews:
+                            type: integer
+                          escalated:
+                            type: integer
+                          overdue:
+                            type: integer
+                      plans:
+                        type: array
+                        items:
+                          type: object
+                          required:
+                            - staff
+                            - hours
+                            - review
+                            - handover
+                            - order
+                            - minutes
+                            - finish
+                            - completed
+                            - hourly
+                            - remaining
+                            - missed
+                          properties:
+                            staff:
+                              type: integer
+                              minimum: 1
+                              maximum: 24
+                            hours:
+                              type: integer
+                              minimum: 1
+                              maximum: 12
+                            review:
+                              type: integer
+                              minimum: 1
+                              maximum: 120
+                            handover:
+                              type: integer
+                              minimum: 1
+                              maximum: 120
+                            order:
+                              enum:
+                                - priority
+                                - deadline
+                                - oldest
+                            minutes:
+                              type: integer
+                            finish:
+                              type: integer
+                            completed:
+                              type: integer
+                            hourly:
+                              type: array
+                              items:
+                                type: integer
+                            remaining:
+                              type: integer
+                            missed:
+                              type: integer
+                        minItems: 2
+                        maxItems: 2
+                  token:
+                    type: string
+                  total:
+                    type: integer
+                  page:
+                    type: integer
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - id
+                        - stream_id
+                        - revision
+                        - title
+                        - created_at
+                        - kind
+                        - detail
+                        - due
+                        - escalated
+                        - a
+                        - b
+                      properties:
+                        id:
+                          type: string
+                        stream_id:
+                          type: string
+                        revision:
+                          type: integer
+                        title:
+                          type: string
+                        created_at:
+                          type: string
+                        kind:
+                          enum:
+                            - review
+                            - handover
+                        detail:
+                          type: string
+                        due:
+                          type:
+                            - string
+                            - "null"
+                        escalated:
+                          type: boolean
+                        a:
+                          type: object
+                          required:
+                            - finish
+                            - within
+                            - missed
+                          properties:
+                            finish:
+                              type: integer
+                            within:
+                              type: boolean
+                            missed:
+                              type: boolean
+                        b:
+                          type: object
+                          required:
+                            - finish
+                            - within
+                            - missed
+                          properties:
+                            finish:
+                              type: integer
+                            within:
+                              type: boolean
+                            missed:
+                              type: boolean
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - plans
+              properties:
+                plans:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - staff
+                      - hours
+                      - review
+                      - handover
+                      - order
+                    properties:
+                      staff:
+                        type: integer
+                        minimum: 1
+                        maximum: 24
+                      hours:
+                        type: integer
+                        minimum: 1
+                        maximum: 12
+                      review:
+                        type: integer
+                        minimum: 1
+                        maximum: 120
+                      handover:
+                        type: integer
+                        minimum: 1
+                        maximum: 120
+                      order:
+                        enum:
+                          - priority
+                          - deadline
+                          - oldest
+                  minItems: 2
+                  maxItems: 2
+                offline:
+                  type: boolean
+                page:
+                  type: integer
+                  minimum: 1
+                  maximum: 100000
+                filter:
+                  enum:
+                    - all
+                    - review
+                    - handover
+                    - escalated
+                    - delayed
+                    - improved
+  /agency/readiness/plans:
+    get:
+      operationId: agencies_plans
+      tags:
+        - agencies
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required:
+                    - id
+                    - snapshot
+                    - actor
+                    - note
+                    - choice
+                    - created_at
+                  properties:
+                    id:
+                      type: string
+                    snapshot:
+                      type: object
+                      required:
+                        - at
+                        - watermark
+                        - roster
+                        - counts
+                        - plans
+                      properties:
+                        at:
+                          type: string
+                        watermark:
+                          type: integer
+                        roster:
+                          type:
+                            - integer
+                            - "null"
+                        counts:
+                          type: object
+                          required:
+                            - total
+                            - handovers
+                            - reviews
+                            - escalated
+                            - overdue
+                          properties:
+                            total:
+                              type: integer
+                            handovers:
+                              type: integer
+                            reviews:
+                              type: integer
+                            escalated:
+                              type: integer
+                            overdue:
+                              type: integer
+                        plans:
+                          type: array
+                          items:
+                            type: object
+                            required:
+                              - staff
+                              - hours
+                              - review
+                              - handover
+                              - order
+                              - minutes
+                              - finish
+                              - completed
+                              - hourly
+                              - remaining
+                              - missed
+                            properties:
+                              staff:
+                                type: integer
+                                minimum: 1
+                                maximum: 24
+                              hours:
+                                type: integer
+                                minimum: 1
+                                maximum: 12
+                              review:
+                                type: integer
+                                minimum: 1
+                                maximum: 120
+                              handover:
+                                type: integer
+                                minimum: 1
+                                maximum: 120
+                              order:
+                                enum:
+                                  - priority
+                                  - deadline
+                                  - oldest
+                              minutes:
+                                type: integer
+                              finish:
+                                type: integer
+                              completed:
+                                type: integer
+                              hourly:
+                                type: array
+                                items:
+                                  type: integer
+                              remaining:
+                                type: integer
+                              missed:
+                                type: integer
+                          minItems: 2
+                          maxItems: 2
+                    actor:
+                      type: string
+                    note:
+                      type: string
+                    choice:
+                      enum:
+                        - A
+                        - B
+                    created_at:
+                      type: string
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: agencies_save_plan
+      tags:
+        - agencies
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - token
+                - reviewed
+                - note
+                - choice
+              properties:
+                token:
+                  type: string
+                reviewed:
+                  const: true
+                note:
+                  type: string
+                  minLength: 1
+                  maxLength: 800
+                choice:
+                  enum:
+                    - A
+                    - B
   /agency/handovers:
     get:
       operationId: agencies_handovers
