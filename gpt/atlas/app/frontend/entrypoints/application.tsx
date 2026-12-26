@@ -273,9 +273,12 @@ function App() {
       identify(u);
       return u;
     },
-    refetchInterval: 10000,
+    // A refetch with no account re-enters pending state and unmounts
+    // the sign-in or recovery form. Successful sign-in reloads /home.
+    refetchInterval: (query) => (query.state.data ? 10000 : false),
     refetchIntervalInBackground: true,
-    refetchOnReconnect: "always",
+    refetchOnWindowFocus: (query) => !!query.state.data,
+    refetchOnReconnect: (query) => (query.state.data ? "always" : false),
   });
   if (me.isPending) return <p className="pad">Opening ATLAS…</p>;
   if (me.error || !me.data) return <Login />;
