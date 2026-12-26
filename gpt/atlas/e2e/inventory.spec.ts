@@ -1174,7 +1174,8 @@ test("Briefing publication protects notes and lets readers follow or browse inde
   browser,
 }) => {
   test.setTimeout(90000);
-  const reviewer = await browser.newPage();
+  const editorContext = await browser.newContext();
+  const reviewer = await editorContext.newPage();
   const audience = await browser.newContext();
   const viewer = await audience.newPage();
   const press = (p: Page, name: string) =>
@@ -1290,8 +1291,97 @@ test("Briefing publication protects notes and lets readers follow or browse inde
     await expect(
       modal.getByText("No shared slide", { exact: false }),
     ).toBeVisible();
+    await reviewer.keyboard.press("Escape");
+    await viewer.keyboard.press("Escape");
+    await expect(press(viewer, "Action tracker")).toHaveCount(0);
+    await expect(press(viewer, "Create action")).toHaveCount(0);
+    await reviewer.getByLabel("Compare revisions").selectOption({ index: 1 });
+    await expect(reviewer.getByText(/changed fields/)).toBeVisible();
+    await reviewer.getByLabel("Search briefings").fill(title);
+    await press(reviewer, "Search").click();
+    await reviewer.getByLabel("Library view").selectOption("published");
+    await expect(reviewer.getByRole("heading", { name: title })).toBeVisible();
+    await press(reviewer, "Next slide").click();
+    await press(reviewer, "Create action").click();
+    const action = "Review delay estimates " + Date.now();
+    await reviewer.getByLabel("Action title").fill(action);
+    await reviewer
+      .getByLabel("Instructions", { exact: true })
+      .fill("Check the estimate against the published comparison.");
+    await reviewer.getByLabel("Due within").selectOption("8");
+    await press(reviewer, "Assign action").click();
+    await expect(reviewer.getByRole("heading", { name: action })).toBeVisible();
+    await press(page, "Action tracker").click();
+    const locateAction = async (p: Page) => {
+      await p.getByLabel("Search actions").fill(action);
+      await press(p, "Find actions").click();
+      await expect(p.getByRole("heading", { name: action })).toBeVisible();
+    };
+    await locateAction(page);
+    await press(page, "Accept").click();
+    await page
+      .getByLabel("Confirm responsibility")
+      .fill("Checking with the desk");
+    await press(page, "Confirm accept").click();
+    const submit = async (note: string) => {
+      await press(page, "Submit").click();
+      await page.getByLabel(/Describe the work completed/).fill(note);
+      await press(page, "Confirm submit").click();
+      await expect(
+        page.getByText("Waiting for independent verification."),
+      ).toBeVisible();
+      await expect(press(page, "Verify")).toHaveCount(0);
+    };
+    await submit("First estimate checked");
+    await locateAction(reviewer);
+    await press(reviewer, "Return").click();
+    await reviewer
+      .getByLabel("Explain what needs correction")
+      .fill("Include the slower case");
+    await press(reviewer, "Confirm return").click();
+    await expect(reviewer.locator(".ba-update")).toContainText(
+      "Include the slower case",
+    );
+    await locateAction(page);
+    await expect(page.locator(".ba-update")).toContainText(
+      "Include the slower case",
+    );
+    await submit("Both estimates checked against slide two");
+    await locateAction(reviewer);
+    await press(reviewer, "View original slide").click();
+    await expect(reviewer.locator(".ba .bs-canvas")).toContainText(
+      "If each item takes 25% longer",
+    );
+    await press(reviewer, "Verify").click();
+    await reviewer
+      .getByLabel("Record what you verified")
+      .fill("Both projections agree with the briefing.");
+    await expect(press(reviewer, "Confirm verify")).toBeDisabled();
+    await reviewer.getByLabel(/I checked the submitted work/).check();
+    for (const width of [360, 1440]) {
+      await reviewer.setViewportSize({ width, height: 960 });
+      expect(
+        await reviewer.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(width);
+      const audit = await new AxeBuilder({ page: reviewer })
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      expect(audit.violations.map((v) => [v.id, v.nodes[0].target])).toEqual(
+        [],
+      );
+      if (process.env.ATLAS_CAPTURE === "1")
+        await reviewer.screenshot({
+          path: "tmp/action-review" + width + ".png",
+          fullPage: true,
+        });
+    }
+    await press(reviewer, "Confirm verify").click();
+    await expect(reviewer.locator(".ba-history article")).toHaveCount(6);
+    await expect(reviewer.locator(".ba-history article").first()).toContainText(
+      "Verified",
+    );
   } finally {
-    await reviewer.close();
+    await editorContext.close();
     await audience.close();
   }
 });

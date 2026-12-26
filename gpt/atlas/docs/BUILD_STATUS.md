@@ -8,6 +8,16 @@ The working directory is `/workspace/Gothamby/gpt/atlas` on local branch `work`,
 
 From `gpt/atlas`, run `bin/setup`, `bin/demo`, then `bin/dev`. Use the printed URL, normally http://127.0.0.1:3000 on the Docker host. Sign in as `analyst@example.invalid` using the analyst entry in the private file `tmp/demo-development.json`. The web and Solid Queue worker share the local database. Stop bin/dev with Ctrl+C and stop remaining services with `docker compose stop`. See the [runbook](RUNBOOK.md), [walkthrough](WALKTHROUGH.md), [decisions](DECISIONS.md) and [scenario matrix](TRACEABILITY.md).
 
+## Briefing history and Phase 7 action tracker · 2026-12-26
+
+[Briefing studio](BRIEFINGS.md) now searches visible revisions and compares the fields at each slide position. Search leaves notes and comments out of both matches and totals. The [action tracker](ACTIONS.md) links each assignment to a published slide, keeps the initial instructions and requires a publisher other than the owner to verify a submission.
+
+The Cloud build checked 103 API operations, 114 Rails tests with 2,319 assertions and 41 Vitest tests. Type checking, lint, Brakeman and both dependency scans passed. The [browser audit](verification/briefings.json) found no automated accessibility violations or horizontal overflow across 24 editor and tracker layouts, spanning three workspaces and four widths. Manual assistive technology review remains open.
+
+All 13 Chromium journeys passed together in 1.9 minutes. The three-account journey included revision comparison, library search, assigning from a published slide, acceptance, submission, return for correction, resubmission and independent verification. The populated review screen passed automated accessibility and overflow checks at 360 and 1440 pixels.
+
+The [load sample](verification/action-load.json) measured a 79.6 ms median across five sequential server calls with 5,001 synthetic actions, including filtered counts, one page, a detail history and JSON serialization. This excludes network transport and browser rendering. The [isolated recovery drill](verification/restore.json) checked 50 agency records including 6 action revisions and reported zero lost fixture rows.
+
 ## Phase 5 sensitivity checks and Phase 6 briefing studio · 2026-12-26
 
 The [readiness planner](READINESS.md) calculates the smallest team that clears the current shift and tests a 25% increase in per-item times. The [load sample](verification/readiness-stress.json) measured a 945.6 ms median across five sequential server comparisons of 5,010 synthetic tasks.

@@ -2,6 +2,8 @@
 
 Open **Alerts → Action tracker** in Police, CID or Defence. The same button is available from Shift brief, Handovers, Readiness planner and Briefing studio. This workflow tracks administrative commitments in the fictional training workspace. It leaves incident assignments, evidence custody, equipment schedules and the published slides unchanged.
 
+[Publisher review](screens/action-review.png) · [Phone layout](screens/action-review-mobile.png)
+
 ## Start with a slide
 
 1. Open **Briefing studio → Latest publications**. If your workspace has no publications, create a [briefing](BRIEFINGS.md) and have a publisher release it.

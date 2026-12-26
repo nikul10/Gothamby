@@ -79,6 +79,26 @@ BEGIN
       (a.body->>'position')::int NOT BETWEEN 1 AND jsonb_array_length(deck.body->'slides')
     )
   ) THEN RAISE EXCEPTION 'Missing presentation revision or slide'; END IF;
+  -- The original instructions and slide anchor survive reassignments.
+  -- The reviewer and the person submitting work must be distinct users.
+  IF EXISTS (
+    SELECT FROM artifacts a
+    LEFT JOIN memberships assignee ON assignee.id=(a.body->>'owner')::uuid
+      AND assignee.workspace_id=a.workspace_id
+    LEFT JOIN artifacts prev ON prev.stream_id=a.stream_id AND prev.revision=a.revision-1
+      AND prev.tenant_id=a.tenant_id AND prev.workspace_id=a.workspace_id AND prev.kind=a.kind
+    WHERE a.kind='briefing_action' AND (
+      assignee.id IS NULL OR
+      (a.body->>'state' IN ('Verified','Returned') AND
+        (assignee.user_id=a.author_id OR prev.body->>'state' IS DISTINCT FROM 'Submitted')) OR
+      (a.body->>'state' IN ('Accepted','Submitted') AND assignee.user_id<>a.author_id) OR
+      (a.revision>1 AND (prev.id IS NULL OR
+        prev.body->'briefing' IS DISTINCT FROM a.body->'briefing' OR
+        prev.body->'position' IS DISTINCT FROM a.body->'position' OR
+        prev.body->'instructions' IS DISTINCT FROM a.body->'instructions' OR
+        (a.body->>'operation'<>'Reassign' AND prev.body->'owner' IS DISTINCT FROM a.body->'owner')))
+    )
+  ) THEN RAISE EXCEPTION 'Broken briefing action history or independent review'; END IF;
   -- Historical briefs cite the revision sent, even after a later correction.
   IF EXISTS (
     SELECT FROM artifacts a
@@ -179,8 +199,9 @@ BEGIN
 END $check$;
 SQL
 agency_rows=$(sql "$target" -c "SELECT count(*) FROM artifacts WHERE kind IN ('agency_handover','agency_plan','briefing_action','agency_briefing','briefing_comment','briefing_stage')")
+action_rows=$(sql "$target" -c "SELECT count(*) FROM artifacts WHERE kind='briefing_action'")
 # Only remove the directory made by this script under the private drill prefix.
 if [[ "$work" =~ ^tmp/drill\.[a-zA-Z0-9]{8}$ ]]; then
   find "$work" -depth -delete
 fi
-printf '{"status":"verified","elapsed_seconds":%d,"lost_fixture_rows":0,"stock_reconstructed":true,"groups_reconstructed":true,"agency_records_checked":%d,"completed":"%s"}\n' "$((SECONDS-started))" "$agency_rows" "$(date -u +%FT%TZ)" | tee tmp/restore.json
+printf '{"status":"verified","elapsed_seconds":%d,"lost_fixture_rows":0,"stock_reconstructed":true,"groups_reconstructed":true,"agency_records_checked":%d,"action_revisions_checked":%d,"completed":"%s"}\n' "$((SECONDS-started))" "$agency_rows" "$action_rows" "$(date -u +%FT%TZ)" | tee tmp/restore.json
