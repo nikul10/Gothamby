@@ -13,12 +13,14 @@ export default function Decisions({
   data,
   canEdit,
   refresh,
+  createBriefing,
   replay,
 }: {
   book: Book;
   data?: Result;
   canEdit: boolean;
   refresh: () => void;
+  createBriefing: (entry: Saved) => void;
   replay: (entry: Saved) => void;
 }) {
   const [note, write] = useState("");
@@ -166,6 +168,11 @@ export default function Decisions({
                   <RotateCcw size={14} />
                   Recalculate with current queue
                 </button>
+                {canEdit && (
+                  <button disabled={busy} onClick={() => createBriefing(entry)}>
+                    Create briefing
+                  </button>
+                )}
               </article>
             ))
           ) : (

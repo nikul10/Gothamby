@@ -9,6 +9,7 @@ import {
   MessageSquare,
   History,
 } from "lucide-react";
+import type { Saved } from "../readiness/model";
 import type { Book } from "../agency";
 import { api, briefingDownload } from "../api";
 import { ownerName } from "../followUp";
@@ -21,6 +22,7 @@ import "../review/review.css";
 import "./studio.css";
 
 type Props = {
+  initial?: Saved;
   book: Book;
   portal: string;
   canEdit: boolean;
@@ -251,7 +253,9 @@ function Review({
 export default function Studio(props: Props) {
   const { book, portal, canEdit } = props;
   const [id, select] = useState("");
-  const [editor, open] = useState<{ base?: Detail }>();
+  const [editor, open] = useState<
+    { base?: Detail; initial?: Saved } | undefined
+  >(() => (props.initial && canEdit ? { initial: props.initial } : undefined));
   const list = useQuery({
     queryKey: ["agency-briefings", book.member, book.watermark],
     queryFn: () => api<Summary[]>(path),
@@ -268,6 +272,7 @@ export default function Studio(props: Props) {
         <Editor
           book={book}
           portal={portal}
+          initial={editor.initial}
           base={editor.base}
           saved={(next) => {
             select(next);

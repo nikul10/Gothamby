@@ -1168,3 +1168,130 @@ test("Agency shift exchange checks changed alerts before two-person acknowledgem
     await receivingContext.close();
   }
 });
+
+test("Briefing publication protects notes and lets readers follow or browse independently", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(90000);
+  const reviewer = await browser.newPage();
+  const audience = await browser.newContext();
+  const viewer = await audience.newPage();
+  const press = (p: Page, name: string) =>
+    p.getByRole("button", { name, exact: true });
+  const title = "Workload exercise " + Date.now();
+  const note = "Only editors see this detail";
+  const feedback = "Add context to the first slide";
+  async function enter(p: Page, role: string) {
+    await p.goto("/");
+    await press(p, "Police").click();
+    await p.getByLabel("Email address").fill(role + "@example.invalid");
+    await p
+      .getByLabel("Password")
+      .fill(JSON.parse(readFileSync("tmp/demo-test.json", "utf8"))[role]);
+    await press(p, "Sign in").click();
+    await press(p, "Alerts").click();
+  }
+  try {
+    await enter(page, "analyst");
+    await press(page, "Readiness planner").click();
+    await page
+      .getByLabel("Decision note")
+      .fill("Exercise, preserve the earlier shift");
+    await page.getByLabel(/I reviewed both projections/).check();
+    await press(page, "Save decision").click();
+    await expect(page.getByText(/saved to workspace history/)).toBeVisible();
+    const latest = page.locator(".rp-history article").first();
+    await expect(latest).toContainText("Exercise, preserve the earlier shift");
+    await latest.getByRole("button", { name: "Create briefing" }).click();
+    await expect(page.getByLabel("Saved decision")).not.toHaveValue("");
+    await expect(page.getByLabel("Audience text")).toHaveValue("");
+    await press(page, "2 · Workload by plan").click();
+    await expect(page.locator(".bs-result")).toHaveCount(2);
+    await expect(
+      press(page, "3 · If each item takes 25% longer"),
+    ).toBeVisible();
+    if (process.env.ATLAS_CAPTURE === "1")
+      await page.screenshot({
+        path: "tmp/briefing-template.png",
+        fullPage: true,
+      });
+    await press(page, "Cancel edit").click();
+    await press(page, "New briefing").click();
+    await page.getByLabel("Briefing title").fill(title);
+    await page
+      .getByLabel("Audience text")
+      .fill("Training estimates for the next desk");
+    await page.getByLabel(/Speaker notes/).fill(note);
+    await page.getByLabel("Saved decision").selectOption({ index: 1 });
+    await press(page, "Plan comparison").click();
+    await press(page, "Delay test").click();
+    await press(page, "Move earlier").click();
+    await press(page, "Save draft").click();
+    await expect(press(page, "Edit briefing")).toBeVisible();
+    await expect(press(page, "Publish briefing")).toHaveCount(0);
+    await page.getByLabel("Slide feedback").fill(feedback);
+    await press(page, "Add comment").click();
+    await expect(page.getByText(feedback, { exact: true })).toBeVisible();
+    await enter(viewer, "reader");
+    await press(viewer, "Briefing studio").click();
+    await expect(viewer.locator(".bs-library")).toContainText(
+      /Published|No published/,
+    );
+    await expect(viewer.getByText(title)).toHaveCount(0);
+    await enter(reviewer, "publisher");
+    await press(reviewer, "Briefing studio").click();
+    await expect(reviewer.getByText(feedback, { exact: true })).toBeVisible();
+    await expect(press(reviewer, "Publish briefing")).toBeDisabled();
+    await reviewer.getByLabel(/I reviewed all 3 slides/).check();
+    await press(reviewer, "Publish briefing").click();
+    await press(reviewer, "Present").click();
+    const modal = reviewer.getByRole("dialog");
+    await modal.getByRole("button", { name: "Next slide" }).click();
+    await modal.getByRole("button", { name: "Share this slide" }).click();
+    await expect(modal.getByText(/Shared slide 2/)).toBeVisible();
+    await press(viewer, "Alerts").click();
+    await press(viewer, "Briefing studio").click();
+    await expect(viewer.getByRole("heading", { name: title })).toBeVisible({
+      timeout: 20000,
+    });
+    await expect(viewer.getByText(note)).toHaveCount(0);
+    await expect(viewer.getByText(feedback)).toHaveCount(0);
+    await expect(press(viewer, "Edit briefing")).toHaveCount(0);
+    await press(viewer, "Present").click();
+    const screen = viewer.getByRole("dialog");
+    await screen.getByRole("button", { name: "Follow presenter" }).click();
+    await expect(
+      screen.getByText("If each item takes 25% longer"),
+    ).toBeVisible();
+    await screen.getByRole("button", { name: "Next slide" }).click();
+    await expect(screen.getByText("Workload by plan")).toBeVisible();
+    await expect(modal.getByText(/Shared slide 2/)).toBeVisible();
+    await expect(
+      screen.getByRole("button", { name: "Follow presenter" }),
+    ).toBeVisible();
+    for (const width of [360, 1440]) {
+      await viewer.setViewportSize({ width, height: 960 });
+      await expect
+        .poll(() => screen.evaluate((e) => e.scrollWidth <= e.clientWidth))
+        .toBe(true);
+      const audit = await new AxeBuilder({ page: viewer })
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      expect(audit.violations.map((v) => [v.id, v.nodes[0].target])).toEqual(
+        [],
+      );
+      if (process.env.ATLAS_CAPTURE === "1")
+        await viewer.screenshot({
+          path: "tmp/briefing-audience" + width + ".png",
+        });
+    }
+    await modal.getByRole("button", { name: "End sharing" }).click();
+    await expect(
+      modal.getByText("No shared slide", { exact: false }),
+    ).toBeVisible();
+  } finally {
+    await reviewer.close();
+    await audience.close();
+  }
+});

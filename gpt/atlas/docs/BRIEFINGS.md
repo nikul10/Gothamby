@@ -6,17 +6,21 @@ Open **Alerts → Briefing studio** in Police, CID or Defence. The same button i
 
 ## Prepare a briefing
 
-1. As an analyst or publisher, choose **New briefing**. Set a title, a slide heading and the audience text. Speaker notes are shared with workspace editors. Keep information intended only for editors out of the visible text.
+1. As an analyst or publisher, choose **Create briefing** on a decision in Readiness planner to start with its charts. To build a deck from scratch, choose **New briefing** in the studio. Set a title, a slide heading and the audience text. Speaker notes are shared with workspace editors. Keep information intended only for editors out of the visible text.
 2. For charts, save a comparison in [Readiness planner](READINESS.md). Select it under **Saved decision**. This pins the decision ID, date and estimates for the briefing. A later change in the queue leaves that decision unchanged. Recalculate and save a new decision to update a chart.
 3. Choose **Statement**, **Plan comparison** or **Delay test** to add slides. The delay test shows the effects of a 25% increase in each task duration. Older decisions without stress figures require recalculation first. Use the arrows beside the slide type to reorder the slides. Each deck supports up to 12.
 4. Inspect **Audience preview**. Choose **Save draft** before leaving the editor. Unsaved edits live only on this screen. A failed concurrent save leaves a separate-copy option so another editor's work survives.
 5. Ask a second editor to open the draft and use **Add comment** on a slide. Feedback attaches to the slide number on that exact revision. A new revision starts with no comments. Open the earlier version to see its feedback or copy it into a separate briefing.
+
+[View a briefing created from a saved decision](screens/briefing-template.png)
 
 ## Publish and present
 
 Only a publisher can release the latest saved draft. Review the full audience content and confirm the checkbox. **Publish briefing** creates a new immutable revision. A later draft leaves the previous publication accessible to readers.
 
 Choose **Present** on a published version. A publisher selects **Share this slide** to set a common position. Audience members on the same publication can opt into **Follow presenter**. Local navigation leaves follow mode without changing another person's view. Positions refresh every three seconds. Choose **End sharing** to clear the position, or let it expire after 15 minutes. Closing the preview alone leaves the last shared position available until expiry.
+
+[Audience view on desktop](screens/briefing-audience.png) · [Audience view on a phone](screens/briefing-phone.png)
 
 | Permission | Reader or steward | Analyst | Publisher |
 | --- | --- | --- | --- |

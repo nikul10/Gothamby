@@ -45,6 +45,7 @@ type Props = {
   canExport: boolean;
   pick: (row: Entry) => void;
   review: (stream: string) => void;
+  createBriefing: (entry: Saved) => void;
   handover: (id: string) => void;
   refresh: () => void;
 };
@@ -68,6 +69,7 @@ export default function Planner({
   canExport,
   pick,
   review,
+  createBriefing,
   handover,
   refresh,
 }: Props) {
@@ -263,6 +265,7 @@ export default function Planner({
         </div>
       </section>
       <Decisions
+        createBriefing={createBriefing}
         book={book}
         canEdit={canEdit}
         refresh={refresh}

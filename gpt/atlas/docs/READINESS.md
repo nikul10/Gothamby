@@ -21,7 +21,7 @@ Each plan shows the smallest team of up to 24 people that clears all work in the
 
 **25% longer per item** reruns the same queue with each duration increased by a quarter and rounded up to whole minutes. Compare the new number finishing in shift, projected late deadlines and clearance time. The saved decision retains both the original and stress estimates. Decisions saved before this feature can be recalculated to see them.
 
-Choose [Briefing studio](BRIEFINGS.md) to use a saved comparison in a reviewed slide deck. Each chart keeps the original decision and timestamp.
+Choose **Create briefing** in Decision history to open the [Briefing studio](BRIEFINGS.md) with an overview and the available charts. Each chart keeps the original decision and timestamp.
 
 ## Counting rules
 

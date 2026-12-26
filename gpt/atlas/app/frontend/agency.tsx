@@ -34,6 +34,7 @@ import {
 } from "lucide-react";
 import { api, type Account, type Portal } from "./api";
 import { Modal } from "./panels";
+import type { Saved as ReadinessDecision } from "./readiness/model";
 import { servicePlan } from "./servicePlan";
 
 import { currentTask, deadline, ownerName, type FollowUp } from "./followUp";
@@ -924,6 +925,7 @@ export function Agency({
     | "studio"
   >("register");
   const [stream, focus] = useState("");
+  const [seedDecision, seedBriefing] = useState<ReadinessDecision>();
   const studio = view === "studio";
   const planning = view === "planner";
   const [briefId, targetBrief] = useState("");
@@ -1228,6 +1230,7 @@ export function Agency({
                   </button>
                   <button
                     onClick={() => {
+                      seedBriefing(undefined);
                       setView(studio ? "register" : "studio");
                       pick("");
                       announce("");
@@ -1241,6 +1244,7 @@ export function Agency({
               {studio ? (
                 <Suspense fallback={<p>Opening briefing studio…</p>}>
                   <Studio
+                    initial={seedDecision}
                     book={book}
                     canEdit={canEdit}
                     publisher={account.role === "publisher"}
@@ -1252,6 +1256,11 @@ export function Agency({
               ) : planning ? (
                 <Suspense fallback={<p>Opening planner…</p>}>
                   <Planner
+                    createBriefing={(entry) => {
+                      seedBriefing(entry);
+                      setView("studio");
+                      window.scrollTo(0, 0);
+                    }}
                     book={book}
                     portal={portal}
                     canEdit={canEdit}

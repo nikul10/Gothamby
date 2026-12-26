@@ -26,22 +26,33 @@ import { SlideView, Controls } from "./SlideView";
 export default function Editor({
   book,
   portal,
+  initial,
   base,
   cancel,
   saved,
 }: {
   book: Book;
   portal: string;
+  initial?: Saved;
   base?: Detail;
   cancel: () => void;
   saved: (id: string) => void;
 }) {
-  const [slides, update] = useState<Slide[]>(
-    () => base?.slides ?? [newSlide()],
-  );
+  const [slides, update] = useState<Slide[]>(() => {
+    if (base) return base.slides;
+    const items = [newSlide()];
+    if (initial) {
+      items.push(newSlide("comparison"));
+      if (initial.snapshot.plans.every((plan) => plan.stress))
+        items.push(newSlide("stress"));
+    }
+    return items;
+  });
   const [title, name] = useState(base?.title ?? portal + " shift briefing");
   const [index, go] = useState(0);
-  const [source, attach] = useState(base?.source ?? null);
+  const [source, attach] = useState(
+    () => base?.source ?? (initial ? sourceFor(initial) : null),
+  );
   const [preview, show] = useState(false);
   const [busy, wait] = useState(false);
   const [error, fail] = useState("");

@@ -41,7 +41,7 @@ BEGIN
      EXISTS (SELECT FROM events e LEFT JOIN users u ON u.id=e.actor_id WHERE u.id IS NULL) OR
      EXISTS (SELECT FROM sessions) OR EXISTS (SELECT FROM access_codes)
     THEN RAISE EXCEPTION 'Broken evidence chain or live session'; END IF;
-  -- A saved decision or handover must still resolve to its exact author
+  -- A saved workspace record must still resolve to its exact author
   -- and audit event, including when that membership was later revoked.
   IF EXISTS (
     SELECT FROM artifacts a
@@ -50,10 +50,31 @@ BEGIN
     LEFT JOIN events e ON e.resource_id=a.id AND e.workspace_id=a.workspace_id
       AND e.tenant_id=a.tenant_id AND e.actor_id=a.author_id
       AND e.action=CASE WHEN a.kind='agency_plan' THEN 'agency.plan_saved'
+        WHEN a.kind='agency_briefing' AND a.body->>'state'='Published' THEN 'agency.briefing_published'
+        WHEN a.kind='agency_briefing' THEN 'agency.briefing_saved'
+        WHEN a.kind='briefing_comment' THEN 'agency.briefing_commented'
+        WHEN a.kind='briefing_stage' THEN 'agency.briefing_shared'
         WHEN a.body->>'state'='Pending' THEN 'agency.handover_sent'
         ELSE 'agency.handover_responded' END
-    WHERE a.kind IN ('agency_handover','agency_plan') AND (e.id IS NULL OR m.id IS NULL)
+    WHERE a.kind IN ('agency_handover','agency_plan','agency_briefing','briefing_comment','briefing_stage') AND (e.id IS NULL OR m.id IS NULL)
   ) THEN RAISE EXCEPTION 'Missing agency author or audit event'; END IF;
+  IF EXISTS (
+    SELECT FROM artifacts deck
+    LEFT JOIN artifacts plan ON plan.id=(deck.body->>'plan_id')::uuid
+      AND plan.kind='agency_plan' AND plan.workspace_id=deck.workspace_id AND plan.tenant_id=deck.tenant_id
+    WHERE deck.kind='agency_briefing' AND deck.body->>'plan_id' IS NOT NULL AND plan.id IS NULL
+  ) THEN RAISE EXCEPTION 'Missing readiness decision for slides'; END IF;
+  IF EXISTS (
+    SELECT FROM artifacts a
+    LEFT JOIN artifacts deck ON deck.id=(a.body->>'briefing')::uuid
+      AND deck.kind='agency_briefing' AND deck.workspace_id=a.workspace_id AND deck.tenant_id=a.tenant_id
+    WHERE a.kind IN ('briefing_comment','briefing_stage') AND (
+      deck.id IS NULL OR
+      (a.kind='briefing_stage' AND deck.body->>'state' IS DISTINCT FROM 'Published') OR
+      (a.kind='briefing_comment' AND a.body->>'position' IS NULL) OR
+      (a.body->>'position')::int NOT BETWEEN 1 AND jsonb_array_length(deck.body->'slides')
+    )
+  ) THEN RAISE EXCEPTION 'Missing presentation revision or slide'; END IF;
   -- Historical briefs cite the revision sent, even after a later correction.
   IF EXISTS (
     SELECT FROM artifacts a
@@ -153,7 +174,7 @@ BEGIN
   IF EXISTS(SELECT FROM entities) THEN RAISE EXCEPTION 'Revocation not applied'; END IF;
 END $check$;
 SQL
-agency_rows=$(sql "$target" -c "SELECT count(*) FROM artifacts WHERE kind IN ('agency_handover','agency_plan')")
+agency_rows=$(sql "$target" -c "SELECT count(*) FROM artifacts WHERE kind IN ('agency_handover','agency_plan','agency_briefing','briefing_comment','briefing_stage')")
 # Only remove the directory made by this script under the private drill prefix.
 if [[ "$work" =~ ^tmp/drill\.[a-zA-Z0-9]{8}$ ]]; then
   find "$work" -depth -delete

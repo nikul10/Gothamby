@@ -8,6 +8,16 @@ The working directory is `/workspace/Gothamby/gpt/atlas` on local branch `work`,
 
 From `gpt/atlas`, run `bin/setup`, `bin/demo`, then `bin/dev`. Use the printed URL, normally http://127.0.0.1:3000 on the Docker host. Sign in as `analyst@example.invalid` using the analyst entry in the private file `tmp/demo-development.json`. The web and Solid Queue worker share the local database. Stop bin/dev with Ctrl+C and stop remaining services with `docker compose stop`. See the [runbook](RUNBOOK.md), [walkthrough](WALKTHROUGH.md), [decisions](DECISIONS.md) and [scenario matrix](TRACEABILITY.md).
 
+## Phase 5 sensitivity checks and Phase 6 briefing studio · 2026-12-26
+
+The [readiness planner](READINESS.md) calculates the smallest team that clears the current shift and tests a 25% increase in per-item times. The [load sample](verification/readiness-stress.json) measured a 945.6 ms median across five sequential server comparisons of 5,010 synthetic tasks.
+
+The [briefing studio](BRIEFINGS.md) creates editable [slides from saved decisions](screens/briefing-template.png). Feedback belongs to one slide on one revision. Publishing, presenter controls and exports have separate server checks. [Studio reads](verification/briefing-load.json) took a median 27.1 ms for a library page, a full 12-slide revision, its history, 50 comments and the shared position. These samples exclude network and rendering time.
+
+The Cloud build checked 98 API operations. The final Rails run passed 107 tests with 2,259 assertions. All 39 Vitest tests, lint and type checks passed. Brakeman and the Ruby and npm dependency checks reported no findings. Chromium passed all 13 journeys across two runs. Twelve passed together. The three-account workflow passed separately after configuring the accessibility scanner with an explicit browser context. It covered both starting from a saved decision and authoring slides manually, publishing, note visibility, following and independent navigation.
+
+Automated audits of [planner](verification/readiness.json) and [studio](verification/briefings.json) covered all three workspaces at 360, 768, 1024 and 1440 pixels with no horizontal overflow or automated accessibility findings. The audience dialog passed at 360 and 1440 pixels. Manual assistive technology testing remains open. The [isolated restore](verification/restore.json) verified 33 agency records, including briefing audit events, linked decisions, feedback and shared positions. Zero fixture rows were lost.
+
 ## Phase 4 deadlines and Phase 5 readiness · 2026-12-26
 
 [Handovers](HANDOVERS.md) now support literal search, optional acknowledgement windows and filters for overdue briefs or those due within an hour. The [readiness planner](READINESS.md) estimates administrative review capacity for Police, CID and Defence. Saved decisions preserve the rationale and original estimates when the user [recalculates](screens/readiness-replay.png). The roster and outages are simulated.
