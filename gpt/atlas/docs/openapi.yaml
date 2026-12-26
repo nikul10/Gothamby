@@ -32,6 +32,382 @@ components:
 security:
   - session: []
 paths:
+  /agency/after-action:
+    post:
+      operationId: agencies_action_metrics
+      tags:
+        - agencies
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - snapshot
+                  - page
+                  - total
+                  - items
+                  - token
+                properties:
+                  snapshot:
+                    type: object
+                    required:
+                      - at
+                      - days
+                      - watermark
+                      - current
+                      - previous
+                      - daily
+                    properties:
+                      at:
+                        type: string
+                      days:
+                        enum:
+                          - 7
+                          - 14
+                          - 30
+                          - 90
+                      watermark:
+                        type: integer
+                      current:
+                        type: object
+                        required:
+                          - assigned
+                          - verified
+                          - late
+                          - first_pass
+                          - blocked
+                          - returned
+                          - cancelled
+                          - open
+                          - overdue
+                          - median_minutes
+                        properties:
+                          assigned:
+                            type: integer
+                          verified:
+                            type: integer
+                          late:
+                            type: integer
+                          first_pass:
+                            type: integer
+                          blocked:
+                            type: integer
+                          returned:
+                            type: integer
+                          cancelled:
+                            type: integer
+                          open:
+                            type: integer
+                          overdue:
+                            type: integer
+                          median_minutes:
+                            type:
+                              - number
+                              - "null"
+                      previous:
+                        type: object
+                        required:
+                          - assigned
+                          - verified
+                          - late
+                          - first_pass
+                          - blocked
+                          - returned
+                          - cancelled
+                          - open
+                          - overdue
+                          - median_minutes
+                        properties:
+                          assigned:
+                            type: integer
+                          verified:
+                            type: integer
+                          late:
+                            type: integer
+                          first_pass:
+                            type: integer
+                          blocked:
+                            type: integer
+                          returned:
+                            type: integer
+                          cancelled:
+                            type: integer
+                          open:
+                            type: integer
+                          overdue:
+                            type: integer
+                          median_minutes:
+                            type:
+                              - number
+                              - "null"
+                      daily:
+                        type: array
+                        items:
+                          type: object
+                          required:
+                            - until
+                            - assigned
+                            - verified
+                          properties:
+                            until:
+                              type: string
+                            assigned:
+                              type: integer
+                            verified:
+                              type: integer
+                  page:
+                    type: integer
+                  total:
+                    type: integer
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - id
+                        - title
+                        - revision
+                        - created_at
+                        - deck
+                        - version
+                        - position
+                        - operation
+                        - state
+                        - due
+                      properties:
+                        id:
+                          type: string
+                        title:
+                          type: string
+                        revision:
+                          type: integer
+                        created_at:
+                          type: string
+                        deck:
+                          type: string
+                        version:
+                          type: integer
+                        position:
+                          type: integer
+                          minimum: 1
+                          maximum: 12
+                        operation:
+                          enum:
+                            - Assign
+                            - Accept
+                            - Block
+                            - Resume
+                            - Submit
+                            - Return
+                            - Verify
+                            - Reassign
+                            - Cancel
+                        state:
+                          enum:
+                            - Assigned
+                            - Accepted
+                            - Blocked
+                            - Submitted
+                            - Returned
+                            - Verified
+                            - Cancelled
+                        due:
+                          type: string
+                  token:
+                    type:
+                      - string
+                      - "null"
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: []
+              properties:
+                days:
+                  enum:
+                    - 7
+                    - 14
+                    - 30
+                    - 90
+                group:
+                  enum:
+                    - assigned
+                    - verified
+                    - late
+                    - first_pass
+                    - blocked
+                    - returned
+                    - cancelled
+                    - open
+                    - overdue
+                period:
+                  enum:
+                    - current
+                    - previous
+                page:
+                  type: integer
+                  minimum: 1
+                  maximum: 1000000
+                saved_id:
+                  type: string
+  /agency/after-action/reports:
+    get:
+      operationId: agencies_action_reports
+      tags:
+        - agencies
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required:
+                    - id
+                    - actor
+                    - note
+                    - at
+                    - days
+                    - created_at
+                  properties:
+                    id:
+                      type: string
+                    actor:
+                      type: string
+                    note:
+                      type: string
+                    at:
+                      type: string
+                    days:
+                      enum:
+                        - 7
+                        - 14
+                        - 30
+                        - 90
+                    created_at:
+                      type: string
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: agencies_save_action_report
+      tags:
+        - agencies
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - token
+                - note
+                - reviewed
+              properties:
+                token:
+                  type: string
+                note:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+                reviewed:
+                  const: true
   /agency/actions:
     get:
       operationId: agencies_briefing_actions

@@ -50,6 +50,7 @@ BEGIN
     LEFT JOIN events e ON e.resource_id=a.id AND e.workspace_id=a.workspace_id
       AND e.tenant_id=a.tenant_id AND e.actor_id=a.author_id
       AND e.action=CASE WHEN a.kind='agency_plan' THEN 'agency.plan_saved'
+        WHEN a.kind='after_action_review' THEN 'agency.after_action_saved'
         WHEN a.kind='briefing_action' AND a.revision=1 THEN 'agency.action_assigned'
         WHEN a.kind='briefing_action' THEN 'agency.action_changed'
         WHEN a.kind='agency_briefing' AND a.body->>'state'='Published' THEN 'agency.briefing_published'
@@ -58,7 +59,7 @@ BEGIN
         WHEN a.kind='briefing_stage' THEN 'agency.briefing_shared'
         WHEN a.body->>'state'='Pending' THEN 'agency.handover_sent'
         ELSE 'agency.handover_responded' END
-    WHERE a.kind IN ('agency_handover','agency_plan','briefing_action','agency_briefing','briefing_comment','briefing_stage') AND (e.id IS NULL OR m.id IS NULL)
+    WHERE a.kind IN ('agency_handover','agency_plan','after_action_review','briefing_action','agency_briefing','briefing_comment','briefing_stage') AND (e.id IS NULL OR m.id IS NULL)
   ) THEN RAISE EXCEPTION 'Missing agency author or audit event'; END IF;
   IF EXISTS (
     SELECT FROM artifacts deck
@@ -89,9 +90,9 @@ BEGIN
       AND prev.tenant_id=a.tenant_id AND prev.workspace_id=a.workspace_id AND prev.kind=a.kind
     WHERE a.kind='briefing_action' AND (
       assignee.id IS NULL OR
-      (a.body->>'state' IN ('Verified','Returned') AND
+      (a.body->>'operation' IN ('Verify','Return') AND
         (assignee.user_id=a.author_id OR prev.body->>'state' IS DISTINCT FROM 'Submitted')) OR
-      (a.body->>'state' IN ('Accepted','Submitted') AND assignee.user_id<>a.author_id) OR
+      (a.body->>'operation' IN ('Accept','Submit','Block','Resume') AND assignee.user_id<>a.author_id) OR
       (a.revision>1 AND (prev.id IS NULL OR
         prev.body->'briefing' IS DISTINCT FROM a.body->'briefing' OR
         prev.body->'position' IS DISTINCT FROM a.body->'position' OR
@@ -99,6 +100,18 @@ BEGIN
         (a.body->>'operation'<>'Reassign' AND prev.body->'owner' IS DISTINCT FROM a.body->'owner')))
     )
   ) THEN RAISE EXCEPTION 'Broken briefing action history or independent review'; END IF;
+  IF EXISTS (
+    SELECT FROM artifacts a
+    WHERE a.kind='after_action_review' AND (
+      (a.body#>>'{snapshot,watermark}')::bigint IS DISTINCT FROM a.watermark OR
+      jsonb_array_length(a.body#>'{snapshot,daily}') IS DISTINCT FROM (a.body#>>'{snapshot,days}')::integer OR
+      EXISTS (
+        SELECT FROM (VALUES ('assigned'),('verified')) AS metrics(name)
+        WHERE (a.body->'snapshot'->'current'->>name)::bigint IS DISTINCT FROM
+          (SELECT sum((d->>name)::bigint) FROM jsonb_array_elements(a.body#>'{snapshot,daily}') AS d)
+      )
+    )
+  ) THEN RAISE EXCEPTION 'Inconsistent after-action totals'; END IF;
   -- Historical briefs cite the revision sent, even after a later correction.
   IF EXISTS (
     SELECT FROM artifacts a
@@ -198,7 +211,7 @@ BEGIN
   IF EXISTS(SELECT FROM entities) THEN RAISE EXCEPTION 'Revocation not applied'; END IF;
 END $check$;
 SQL
-agency_rows=$(sql "$target" -c "SELECT count(*) FROM artifacts WHERE kind IN ('agency_handover','agency_plan','briefing_action','agency_briefing','briefing_comment','briefing_stage')")
+agency_rows=$(sql "$target" -c "SELECT count(*) FROM artifacts WHERE kind IN ('agency_handover','agency_plan','after_action_review','briefing_action','agency_briefing','briefing_comment','briefing_stage')")
 action_rows=$(sql "$target" -c "SELECT count(*) FROM artifacts WHERE kind='briefing_action'")
 # Only remove the directory made by this script under the private drill prefix.
 if [[ "$work" =~ ^tmp/drill\.[a-zA-Z0-9]{8}$ ]]; then

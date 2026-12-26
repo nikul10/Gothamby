@@ -164,7 +164,53 @@ const operation = {
 };
 const windowHours = { enum: [1, 4, 8, 24, 48, 72, 168] };
 const actionNote = { ...str, minLength: 1, maxLength: 800 };
+const groups =
+  "assigned verified late first_pass blocked returned cancelled open overdue";
+const days = { enum: [7, 14, 30, 90] };
+const totals = fields(groups + " median_minutes", {
+  ...Object.fromEntries(groups.split(" ").map((k) => [k, int])),
+  median_minutes: { type: ["number", "null"] },
+});
 const schema = {
+  "agencies#action_metrics": [
+    fields("", {
+      days,
+      group: { enum: groups.split(" ") },
+      period: { enum: ["current", "previous"] },
+      page: range(1000000),
+      saved_id: str,
+    }),
+    fields("snapshot page total items token", {
+      snapshot: fields("at days watermark current previous daily", {
+        days,
+        watermark: int,
+        current: totals,
+        previous: totals,
+        daily: array(
+          fields("until assigned verified", { assigned: int, verified: int }),
+        ),
+      }),
+      page: int,
+      total: int,
+      token: { type: ["string", "null"] },
+      items: array(
+        fields(
+          "id title revision created_at deck version position operation state due",
+          {
+            revision: int,
+            version: int,
+            position,
+            state: actionState,
+            operation: { enum: ["Assign", ...operation.enum] },
+          },
+        ),
+      ),
+    }),
+  ],
+  "agencies#action_reports": [
+    null,
+    array(fields("id actor note at days created_at", { days })),
+  ],
   "agencies#briefing_actions": [
     null,
     fields("page counts items owners watermark", {
@@ -715,6 +761,10 @@ const schema = {
   ],
 };
 const writes = {
+  "agencies#save_action_report": fields("token note reviewed", {
+    note: { ...str, minLength: 1, maxLength: 1000 },
+    reviewed: { const: true },
+  }),
   "agencies#assign_action": fields("briefing position title note owner hours", {
     title: { ...str, maxLength: 120 },
     note: actionNote,

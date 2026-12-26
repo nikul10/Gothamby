@@ -87,6 +87,36 @@ class AgencyTest < ActiveSupport::TestCase
 end
 
 class AgencyAccessTest < ActionDispatch::IntegrationTest
+  test "review reports require a current snapshot and a unique command" do
+    headers = login("publisher", "Defence", "192.0.2.89")
+    member("publisher", "Defence").within do |ws|
+      path = "/api/v1/agency/after-action"
+      post path, params: { days: 14 }, headers: headers, as: :json
+      assert_response :success
+      input = { token: response.parsed_body.fetch("token"), reviewed: true, note: "Review capacity" }
+      cmd = headers.merge("If-Match" => %("#{ws.watermark}"), "Idempotency-Key" => SecureRandom.uuid)
+      post "#{path}/reports", params: input, headers: cmd, as: :json
+      assert_response :created
+      id = response.parsed_body.fetch("id")
+      post "#{path}/reports", params: input, headers: cmd, as: :json
+      assert response.parsed_body["replay"]
+      assert_equal 1, Event.where(action: "agency.after_action_saved", resource_id: id).count
+      fresh = cmd.merge("Idempotency-Key" => SecureRandom.uuid)
+      post "#{path}/reports", params: input, headers: fresh, as: :json
+      assert_response :conflict
+      post "#{path}/reports", params: input, headers: fresh.merge("If-Match" => %("#{ws.reload.watermark}")), as: :json
+      assert_response :unprocessable_content
+      get "#{path}/reports", headers: headers
+      assert_includes response.parsed_body.pluck("id"), id
+      reader = login("reader", "Defence", "192.0.2.89")
+      get "#{path}/reports", headers: reader
+      assert_response :forbidden
+      post path, params: { saved_id: id }, headers: reader, as: :json
+      assert_response :forbidden
+      raise ActiveRecord::Rollback
+    end
+  end
+
   test "action commands reject stale edits and replay once without exposing work to readers" do
     headers = login("publisher", "Defence", "192.0.2.88")
     actor = member("publisher", "Defence")

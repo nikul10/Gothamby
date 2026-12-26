@@ -1,4 +1,19 @@
 class AgenciesController < WorkspaceController
+  def action_metrics
+    authorize @workspace, :publish?
+    render json: AfterActionReview.new(@member).report(params)
+  end
+
+  def action_reports
+    authorize @workspace, :publish?
+    render json: AfterActionReview.new(@member).history
+  end
+
+  def save_action_report
+    authorize @workspace, :publish?
+    write("agency.after_action_saved") { { id: AfterActionReview.new(@member).save(params).id } }
+  end
+
   def briefing_actions
     authorize @workspace, :publish?
     render json: BriefingActions.new(@member).list(params)
