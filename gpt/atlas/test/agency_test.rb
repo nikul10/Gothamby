@@ -87,6 +87,38 @@ class AgencyTest < ActiveSupport::TestCase
 end
 
 class AgencyAccessTest < ActionDispatch::IntegrationTest
+  test "publishing and exporting a briefing strips notes, escapes markup and audits the exact revision" do
+    headers = login("publisher", "CID", "192.0.2.87")
+    member("publisher", "CID").within do |ws|
+      path = "/api/v1/agency/briefings"
+      cmd = -> { headers.merge("If-Match" => %("#{ws.reload.watermark}"), "Idempotency-Key" => SecureRandom.uuid) }
+      slide = { heading: "Opening", layout: "statement", content: "<script>bad()</script>", notes: "Secret notes" }
+      post path, params: { title: "Update", slides: [ slide ] }, headers: cmd.call, as: :json
+      assert_response :created
+      draft = response.parsed_body["id"]
+      post "#{path}/#{draft}/publish", params: { reviewed: true }, headers: cmd.call, as: :json
+      assert_response :created
+      id = response.parsed_body["id"]
+      get "#{path}/#{id}/download", headers: headers
+      assert_response :forbidden
+      member("administrator", "CID").within do
+        Membership.connection.execute("SELECT set_config('atlas.manage', 'yes', true)")
+        member("publisher", "CID").update!(can_export: true)
+      end
+      get "#{path}/#{draft}/download", headers: headers
+      assert_response :not_found
+      get "#{path}/#{id}/download", headers: headers
+      assert_response :success
+      assert_equal "text/html", response.media_type
+      assert_includes response.body, "&lt;script&gt;"
+      refute_includes response.body, "Secret notes"
+      assert_equal 1, Event.where(action: "export.agency_briefing", resource_id: id).count
+      get "#{path}/#{id}/download", headers: login("reader", "CID", "192.0.2.87")
+      assert_response :forbidden
+      raise ActiveRecord::Rollback
+    end
+  end
+
   test "readiness snapshots are versioned and retries create one event" do
     headers = login("analyst", "Defence", "192.0.2.86")
     member("analyst", "Defence").within do |workspace|

@@ -32,6 +32,744 @@ components:
 security:
   - session: []
 paths:
+  /agency/briefings:
+    get:
+      operationId: agencies_briefings
+      tags:
+        - agencies
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required:
+                    - id
+                    - stream_id
+                    - revision
+                    - title
+                    - created_at
+                    - state
+                    - count
+                    - actor
+                  properties:
+                    id:
+                      type: string
+                    stream_id:
+                      type: string
+                    revision:
+                      type: integer
+                    title:
+                      type: string
+                    created_at:
+                      type: string
+                    state:
+                      enum:
+                        - Draft
+                        - Published
+                    count:
+                      type: integer
+                      minimum: 1
+                      maximum: 12
+                    actor:
+                      type: string
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: agencies_save_briefing
+      tags:
+        - agencies
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - title
+                - slides
+              properties:
+                title:
+                  type: string
+                  maxLength: 100
+                slides:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - heading
+                      - content
+                      - layout
+                      - notes
+                    properties:
+                      heading:
+                        type: string
+                        maxLength: 100
+                      content:
+                        type: string
+                        maxLength: 700
+                      layout:
+                        enum:
+                          - statement
+                          - comparison
+                          - stress
+                      notes:
+                        type: string
+                        maxLength: 800
+                  minItems: 1
+                  maxItems: 12
+                previous_id:
+                  type:
+                    - string
+                    - "null"
+                plan_id:
+                  type:
+                    - string
+                    - "null"
+  /agency/briefings/{id}:
+    get:
+      operationId: agencies_show_briefing
+      tags:
+        - agencies
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                  - stream_id
+                  - revision
+                  - title
+                  - created_at
+                  - state
+                  - count
+                  - actor
+                  - slides
+                  - source
+                  - watermark
+                  - history
+                  - comments
+                properties:
+                  id:
+                    type: string
+                  stream_id:
+                    type: string
+                  revision:
+                    type: integer
+                  title:
+                    type: string
+                  created_at:
+                    type: string
+                  state:
+                    enum:
+                      - Draft
+                      - Published
+                  count:
+                    type: integer
+                    minimum: 1
+                    maximum: 12
+                  actor:
+                    type: string
+                  slides:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - heading
+                        - content
+                        - layout
+                      properties:
+                        heading:
+                          type: string
+                          maxLength: 100
+                        content:
+                          type: string
+                          maxLength: 700
+                        layout:
+                          enum:
+                            - statement
+                            - comparison
+                            - stress
+                        notes:
+                          type: string
+                          maxLength: 800
+                  source:
+                    anyOf:
+                      - type: object
+                        required:
+                          - id
+                          - at
+                          - choice
+                          - total
+                          - offline
+                          - plans
+                        properties:
+                          id:
+                            type: string
+                          at:
+                            type: string
+                          choice:
+                            enum:
+                              - A
+                              - B
+                          total:
+                            type: integer
+                          offline:
+                            type: boolean
+                          plans:
+                            type: array
+                            items:
+                              type: object
+                              required:
+                                - staff
+                                - hours
+                                - review
+                                - handover
+                                - order
+                                - minutes
+                                - finish
+                                - completed
+                                - hourly
+                                - remaining
+                                - missed
+                              properties:
+                                staff:
+                                  type: integer
+                                  minimum: 1
+                                  maximum: 24
+                                hours:
+                                  type: integer
+                                  minimum: 1
+                                  maximum: 12
+                                review:
+                                  type: integer
+                                  minimum: 1
+                                  maximum: 120
+                                handover:
+                                  type: integer
+                                  minimum: 1
+                                  maximum: 120
+                                order:
+                                  enum:
+                                    - priority
+                                    - deadline
+                                    - oldest
+                                minutes:
+                                  type: integer
+                                finish:
+                                  type: integer
+                                completed:
+                                  type: integer
+                                hourly:
+                                  type: array
+                                  items:
+                                    type: integer
+                                remaining:
+                                  type: integer
+                                missed:
+                                  type: integer
+                                minimum_staff:
+                                  type:
+                                    - integer
+                                    - "null"
+                                  minimum: 0
+                                  maximum: 24
+                                stress:
+                                  type: object
+                                  required:
+                                    - completed
+                                    - missed
+                                    - finish
+                                  properties:
+                                    completed:
+                                      type: integer
+                                    missed:
+                                      type: integer
+                                    finish:
+                                      type: integer
+                            minItems: 2
+                            maxItems: 2
+                      - type: "null"
+                  watermark:
+                    type: integer
+                  history:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - id
+                        - stream_id
+                        - revision
+                        - title
+                        - created_at
+                        - state
+                        - count
+                        - actor
+                      properties:
+                        id:
+                          type: string
+                        stream_id:
+                          type: string
+                        revision:
+                          type: integer
+                        title:
+                          type: string
+                        created_at:
+                          type: string
+                        state:
+                          enum:
+                            - Draft
+                            - Published
+                        count:
+                          type: integer
+                          minimum: 1
+                          maximum: 12
+                        actor:
+                          type: string
+                  comments:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - id
+                        - created_at
+                        - briefing
+                        - position
+                        - actor
+                        - note
+                      properties:
+                        id:
+                          type: string
+                        created_at:
+                          type: string
+                        briefing:
+                          type: string
+                        position:
+                          type: integer
+                          minimum: 1
+                          maximum: 12
+                        actor:
+                          type: string
+                        note:
+                          type: string
+        default:
+          $ref: "#/components/responses/Problem"
+  /agency/briefings/{id}/publish:
+    post:
+      operationId: agencies_publish_briefing
+      tags:
+        - agencies
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - reviewed
+              properties:
+                reviewed:
+                  const: true
+  /agency/briefings/{id}/comments:
+    post:
+      operationId: agencies_comment_briefing
+      tags:
+        - agencies
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - position
+                - note
+              properties:
+                position:
+                  type: integer
+                  minimum: 1
+                  maximum: 12
+                note:
+                  type: string
+                  maxLength: 500
+  /agency/briefings/{id}/stage:
+    get:
+      operationId: agencies_briefing_stage
+      tags:
+        - agencies
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - position
+                  - watermark
+                properties:
+                  position:
+                    type:
+                      - integer
+                      - "null"
+                    minimum: 1
+                    maximum: 12
+                  watermark:
+                    type: integer
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: agencies_broadcast_briefing
+      tags:
+        - agencies
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - position
+              properties:
+                position:
+                  type:
+                    - integer
+                    - "null"
+                  minimum: 1
+                  maximum: 12
+  /agency/briefings/{id}/download:
+    get:
+      operationId: agencies_download_briefing
+      tags:
+        - agencies
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            text/html:
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: "#/components/responses/Problem"
   /agency/readiness:
     post:
       operationId: agencies_readiness

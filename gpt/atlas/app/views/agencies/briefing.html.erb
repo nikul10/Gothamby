@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title><%= deck[:title] %> · ATLAS training</title>
+<style>
+body{font:1.1rem/1.6 system-ui;color:#13243b;margin:auto;max-width:52rem;padding:4vw;overflow-wrap:anywhere}
+header,section{border-top:3px solid #175685;padding:1rem 0}small{color:#175685}p{white-space:pre-wrap}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:.5rem;border-bottom:1px solid #c3cdd6}
+@media print{section{break-inside:avoid}section+section{break-before:page}}
+</style>
+</head>
+<body>
+<header><small>ATLAS / FICTIONAL TRAINING · Published revision <%= deck[:revision] %></small>
+<h1><%= deck[:title] %></h1>
+<% if (source = deck[:source]) %>
+<p>Saved decision <%= source[:id] %> · <%= source[:at] %> · Plan <%= source[:choice] %> · <%= source[:total] %> items · <%= source[:offline] ? "Roster unavailable" : "Simulated roster" %></p>
+<% end %></header>
+<main>
+<% deck[:slides].each_with_index do |slide, index| %>
+<section><small>Slide <%= index + 1 %> of <%= deck[:count] %></small>
+<h2><%= slide["heading"] %></h2><p><%= slide["content"] %></p>
+<% if slide["layout"] != "statement" %>
+<% stress = slide["layout"] == "stress" %>
+<table><caption><%= stress ? "25% longer per item, rounded up" : "Normal pace" %></caption>
+<thead><tr><th scope="col">Plan</th><th scope="col">In shift</th><th scope="col">Carryover</th><th scope="col">At risk</th><th scope="col">Clear in</th></tr></thead>
+<tbody>
+<% source[:plans].each_with_index do |plan, i| %>
+<% result = stress ? plan.fetch("stress") : plan %>
+<tr><th scope="row"><%= i == 0 ? "A" : "B" %> · <%= plan["staff"] %> × <%= plan["hours"] %>h</th>
+<td><%= result["completed"] %></td><td><%= source[:total] - result["completed"] %></td>
+<td><%= result["missed"] %></td><td><%= result["finish"] %> min</td></tr>
+<% end %>
+</tbody></table>
+<% end %>
+</section>
+<% end %>
+</main></body></html>

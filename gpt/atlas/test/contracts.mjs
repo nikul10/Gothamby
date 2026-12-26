@@ -114,7 +114,47 @@ const snapshot = fields("at watermark roster counts plans", {
   ),
 });
 const choice = { enum: ["A", "B"] };
+const slide = fields("heading content layout", {
+  layout: { enum: ["statement", "comparison", "stress"] },
+  heading: { ...str, maxLength: 100 },
+  content: { ...str, maxLength: 700 },
+  notes: { ...str, maxLength: 800 },
+});
+const position = range(12);
+const stage = { ...position, type: ["integer", "null"] };
+const meta = "id stream_id revision title created_at state count actor";
+const revision = {
+  revision: int,
+  count: position,
+  state: { enum: ["Draft", "Published"] },
+};
+const deck = fields(meta, revision);
+const decision = fields("id at choice total offline plans", {
+  choice,
+  total: int,
+  offline: bool,
+  plans: snapshot.properties.plans,
+});
 const schema = {
+  "agencies#briefings": [null, array(deck)],
+  "agencies#show_briefing": [
+    null,
+    fields(meta + " slides source watermark history comments", {
+      ...revision,
+      slides: array(slide),
+      source: { anyOf: [decision, { type: "null" }] },
+      watermark: int,
+      history: array(deck),
+      comments: array(
+        fields("id created_at briefing position actor note", { position }),
+      ),
+    }),
+  ],
+  "agencies#briefing_stage": [
+    null,
+    fields("position watermark", { position: stage, watermark: int }),
+  ],
+  "agencies#download_briefing": [null, "text/html"],
   "agencies#readiness": [
     fields("plans", {
       plans: pair(fields(settings, config)),
@@ -607,6 +647,24 @@ const schema = {
   ],
 };
 const writes = {
+  "agencies#save_briefing": fields("title slides", {
+    title: { ...str, maxLength: 100 },
+    previous_id: { type: ["string", "null"] },
+    plan_id: { type: ["string", "null"] },
+    slides: {
+      ...array({ ...slide, required: [...slide.required, "notes"] }),
+      minItems: 1,
+      maxItems: 12,
+    },
+  }),
+  "agencies#publish_briefing": fields("reviewed", {
+    reviewed: { const: true },
+  }),
+  "agencies#comment_briefing": fields("position note", {
+    position,
+    note: { ...str, maxLength: 500 },
+  }),
+  "agencies#broadcast_briefing": fields("position", { position: stage }),
   "agencies#save_plan": fields("token reviewed note choice", {
     note: { ...str, minLength: 1, maxLength: 800 },
     reviewed: { const: true },

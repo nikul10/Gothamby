@@ -1,4 +1,48 @@
 class AgenciesController < WorkspaceController
+  def briefings
+    authorize @workspace, :read?
+    render json: AgencyBriefings.new(@member).list
+  end
+
+  def show_briefing
+    authorize @workspace, :read?
+    render json: AgencyBriefings.new(@member).detail(params[:id])
+  end
+
+  def save_briefing
+    authorize @workspace, :publish?
+    write("agency.briefing_saved") { { id: AgencyBriefings.new(@member).draft(params).id } }
+  end
+
+  def publish_briefing
+    authorize @workspace, :publish?
+    write("agency.briefing_published") { { id: AgencyBriefings.new(@member).publish(params[:id], params).id } }
+  end
+
+  def comment_briefing
+    authorize @workspace, :publish?
+    write("agency.briefing_commented") { { id: AgencyBriefings.new(@member).comment(params[:id], params).id } }
+  end
+
+  def briefing_stage
+    authorize @workspace, :read?
+    render json: AgencyBriefings.new(@member).stage(params[:id])
+  end
+
+  def broadcast_briefing
+    authorize @workspace, :publish?
+    write("agency.briefing_shared") { { id: AgencyBriefings.new(@member).broadcast(params[:id], params).id } }
+  end
+
+  def download_briefing
+    authorize @workspace, :export?
+    @workspace.lock!
+    row, deck = AgencyBriefings.new(@member).export(params[:id])
+    html = render_to_string(template: "agencies/briefing", formats: [ :html ], layout: false, locals: { deck: deck })
+    record_release!("agency_briefing", row)
+    send_data html, filename: "atlas-training-briefing.html", type: "text/html", disposition: "attachment"
+  end
+
   def readiness
     authorize @workspace, :read?
     render json: AgencyReadiness.new(@member).compare(params)
