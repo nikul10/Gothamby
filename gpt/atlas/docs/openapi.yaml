@@ -32,6 +32,564 @@ components:
 security:
   - session: []
 paths:
+  /agency/handovers:
+    get:
+      operationId: agencies_handovers
+      tags:
+        - agencies
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: group
+          in: query
+          required: false
+          description: all, incoming, sent or returned
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          description: Page starting at 1
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - page
+                  - counts
+                  - items
+                properties:
+                  page:
+                    type: integer
+                  counts:
+                    type: object
+                    required:
+                      - all
+                      - incoming
+                      - sent
+                      - returned
+                    properties:
+                      all:
+                        type: integer
+                      incoming:
+                        type: integer
+                      sent:
+                        type: integer
+                      returned:
+                        type: integer
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - id
+                        - stream_id
+                        - title
+                        - revision
+                        - created_at
+                        - sender
+                        - recipient
+                        - actor
+                        - state
+                        - count
+                      properties:
+                        id:
+                          type: string
+                        stream_id:
+                          type: string
+                        title:
+                          type: string
+                        revision:
+                          type: integer
+                        created_at:
+                          type: string
+                        sender:
+                          type: string
+                        recipient:
+                          type: string
+                        actor:
+                          type: string
+                        state:
+                          type: string
+                        count:
+                          type: integer
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: agencies_send_handover
+      tags:
+        - agencies
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - recipient
+                - title
+                - note
+                - items
+                - reviewed
+              properties:
+                recipient:
+                  type: string
+                title:
+                  type: string
+                  maxLength: 100
+                note:
+                  type: string
+                  maxLength: 1200
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - id
+                      - stream_id
+                      - rules
+                      - decision_id
+                      - owner
+                    properties:
+                      id:
+                        type: string
+                      stream_id:
+                        type: string
+                      rules:
+                        type: array
+                        items:
+                          type: string
+                      decision_id:
+                        type:
+                          - string
+                          - "null"
+                      owner:
+                        type:
+                          - string
+                          - "null"
+                  minItems: 1
+                  maxItems: 12
+                reviewed:
+                  const: true
+                previous_id:
+                  type: string
+  /agency/handovers/{id}:
+    get:
+      operationId: agencies_handover
+      tags:
+        - agencies
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - watermark
+                  - head
+                  - handover
+                  - note
+                  - response
+                  - items
+                  - history
+                properties:
+                  watermark:
+                    type: integer
+                  head:
+                    type: string
+                  handover:
+                    type: object
+                    required:
+                      - id
+                      - stream_id
+                      - title
+                      - revision
+                      - created_at
+                      - sender
+                      - recipient
+                      - actor
+                      - state
+                      - count
+                    properties:
+                      id:
+                        type: string
+                      stream_id:
+                        type: string
+                      title:
+                        type: string
+                      revision:
+                        type: integer
+                      created_at:
+                        type: string
+                      sender:
+                        type: string
+                      recipient:
+                        type: string
+                      actor:
+                        type: string
+                      state:
+                        type: string
+                      count:
+                        type: integer
+                  note:
+                    type: string
+                  response:
+                    type:
+                      - string
+                      - "null"
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - sent
+                        - current
+                        - change
+                      properties:
+                        sent:
+                          type: object
+                          required:
+                            - id
+                            - stream_id
+                            - title
+                            - revision
+                            - created_at
+                            - rules
+                            - due
+                            - rank
+                            - detail
+                            - task
+                            - state
+                            - owner
+                            - note
+                            - escalation
+                            - decision_id
+                          properties:
+                            id:
+                              type: string
+                            stream_id:
+                              type: string
+                            title:
+                              type: string
+                            revision:
+                              type: integer
+                            created_at:
+                              type: string
+                            rules:
+                              type: array
+                              items:
+                                type: string
+                            due:
+                              type:
+                                - string
+                                - "null"
+                            rank:
+                              type: integer
+                            detail:
+                              type: string
+                            task:
+                              type:
+                                - string
+                                - "null"
+                            state:
+                              type: string
+                            owner:
+                              type:
+                                - string
+                                - "null"
+                            note:
+                              type: string
+                            escalation:
+                              type:
+                                - string
+                                - "null"
+                            decision_id:
+                              type:
+                                - string
+                                - "null"
+                        current:
+                          anyOf:
+                            - type: object
+                              required:
+                                - id
+                                - stream_id
+                                - title
+                                - revision
+                                - created_at
+                                - rules
+                                - due
+                                - rank
+                                - detail
+                                - task
+                                - state
+                                - owner
+                                - note
+                                - escalation
+                                - decision_id
+                              properties:
+                                id:
+                                  type: string
+                                stream_id:
+                                  type: string
+                                title:
+                                  type: string
+                                revision:
+                                  type: integer
+                                created_at:
+                                  type: string
+                                rules:
+                                  type: array
+                                  items:
+                                    type: string
+                                due:
+                                  type:
+                                    - string
+                                    - "null"
+                                rank:
+                                  type: integer
+                                detail:
+                                  type: string
+                                task:
+                                  type:
+                                    - string
+                                    - "null"
+                                state:
+                                  type: string
+                                owner:
+                                  type:
+                                    - string
+                                    - "null"
+                                note:
+                                  type: string
+                                escalation:
+                                  type:
+                                    - string
+                                    - "null"
+                                decision_id:
+                                  type:
+                                    - string
+                                    - "null"
+                            - type: "null"
+                        change:
+                          type:
+                            - string
+                            - "null"
+                  history:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - id
+                        - stream_id
+                        - title
+                        - revision
+                        - created_at
+                        - sender
+                        - recipient
+                        - actor
+                        - state
+                        - count
+                      properties:
+                        id:
+                          type: string
+                        stream_id:
+                          type: string
+                        title:
+                          type: string
+                        revision:
+                          type: integer
+                        created_at:
+                          type: string
+                        sender:
+                          type: string
+                        recipient:
+                          type: string
+                        actor:
+                          type: string
+                        state:
+                          type: string
+                        count:
+                          type: integer
+        default:
+          $ref: "#/components/responses/Problem"
+  /agency/handovers/{id}/respond:
+    post:
+      operationId: agencies_respond_handover
+      tags:
+        - agencies
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - operation
+                - response
+              properties:
+                operation:
+                  enum:
+                    - Return
+                    - Withdraw
+                    - Acknowledge
+                response:
+                  type: string
+                  maxLength: 500
+                reviewed:
+                  type: boolean
   /agency/alerts:
     get:
       operationId: agencies_alerts

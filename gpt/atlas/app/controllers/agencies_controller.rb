@@ -1,4 +1,24 @@
 class AgenciesController < WorkspaceController
+  def handovers
+    authorize @workspace, :read?
+    render json: AgencyHandovers.new(@member).list(params)
+  end
+
+  def handover
+    authorize @workspace, :read?
+    render json: AgencyHandovers.new(@member).detail(params[:id])
+  end
+
+  def send_handover
+    authorize @workspace, :publish?
+    write("agency.handover_sent") { { id: AgencyHandovers.new(@member).submit(params).id } }
+  end
+
+  def respond_handover
+    authorize @workspace, :publish?
+    write("agency.handover_responded") { { id: AgencyHandovers.new(@member).respond(params[:id], params).id } }
+  end
+
   def alerts
     authorize @workspace, :read?
     render json: AgencyAlerts.new(@member).inbox(params)

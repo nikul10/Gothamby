@@ -100,6 +100,34 @@ class AgencyAccessTest < ActionDispatch::IntegrationTest
     { "X-CSRF-Token" => account["csrf"], "X-Workspace" => account["workspace"] }
   end
 
+  test "handovers accept current alert references and replay a single send command" do
+    headers = login("analyst", "Police")
+    author = member("analyst", "Police")
+    author.within do |workspace|
+      item = AgencyRegister.new(author).create(title: "Briefing example", category: "Lost property", priority: "Routine", note: "Training")
+      path = "/api/v1/agency/handovers"
+      get "/api/v1/agency/alerts", params: { q: item.title }, headers: headers
+      entry = response.parsed_body["items"].find { |e| e["id"] == item.id }
+      input = { recipient: member("publisher", "Police").id, title: "Late shift", note: "Desk needed", reviewed: true, items: [ entry ] }
+      command = headers.merge("If-Match" => %("#{workspace.watermark}"), "Idempotency-Key" => SecureRandom.uuid)
+      post path, params: input, headers: command, as: :json
+      assert_response :created
+      id = response.parsed_body.fetch("id")
+      post path, params: input, headers: command, as: :json
+      assert response.parsed_body["replay"]
+      assert_equal 1, Event.where(action: "agency.handover_sent", resource_id: id).count
+      get path, params: { group: "sent" }, headers: headers
+      assert_equal id, response.parsed_body["items"].first["id"]
+      get "#{path}/#{id}", headers: headers
+      assert_equal item.id, response.parsed_body.dig("items", 0, "sent", "id")
+      version = response.parsed_body["watermark"]
+      command = headers.merge("If-Match" => %("#{version}"), "Idempotency-Key" => SecureRandom.uuid)
+      post "#{path}/#{id}/respond", params: { operation: "Withdraw", response: "Updating" }, headers: command, as: :json
+      assert_response :created
+      raise ActiveRecord::Rollback
+    end
+  end
+
   test "alert commands require permission and support audit, retry and conflict detection" do
     author = member("analyst", "Police")
     headers = login("analyst", "Police")

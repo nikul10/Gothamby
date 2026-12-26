@@ -51,6 +51,7 @@ const insightViews = {
     View: lazy(() => import("./insights/Workshop")),
   },
 };
+const Handovers = lazy(() => import("./handovers/Handovers"));
 const Inbox = lazy(() => import("./alerts/Inbox"));
 const Review = lazy(() => import("./review/Review"));
 const Copilot = lazy(() => import("./copilot/Copilot"));
@@ -909,9 +910,16 @@ export function Agency({
   const p = profiles[portal];
   const [term, search] = useState("");
   const [view, setView] = useState<
-    "register" | "brief" | "insights" | "copilot" | "review" | "alerts"
+    | "register"
+    | "brief"
+    | "insights"
+    | "copilot"
+    | "review"
+    | "alerts"
+    | "handovers"
   >("register");
   const [stream, focus] = useState("");
+  const handovers = view === "handovers";
   const alerts = view === "alerts";
   const reviewing = view === "review";
   function review(id: string) {
@@ -1066,17 +1074,19 @@ export function Agency({
             <div>
               <small className="mono">{portal} / Training workspace</small>
               <h1>
-                {alerts
-                  ? "Alerts"
-                  : reviewing
-                    ? "Record review"
-                    : copilot
-                      ? "ATLAS AI Copilot"
-                      : brief
-                        ? "Shift brief"
-                        : insights
-                          ? insightName
-                          : p.heading}
+                {handovers
+                  ? "Shift handovers"
+                  : alerts
+                    ? "Alerts"
+                    : reviewing
+                      ? "Record review"
+                      : copilot
+                        ? "ATLAS AI Copilot"
+                        : brief
+                          ? "Shift brief"
+                          : insights
+                            ? insightName
+                            : p.heading}
               </h1>
             </div>
             <div className="row right wrap">
@@ -1168,7 +1178,7 @@ export function Agency({
             <p>Opening workspace…</p>
           ) : (
             <>
-              {book.partial && !copilot && !alerts && (
+              {book.partial && !copilot && !alerts && !handovers && (
                 <p role="alert">
                   Showing up to 500 records, active follow-ups first. Register
                   and queue counts cover these records only.
@@ -1176,7 +1186,38 @@ export function Agency({
                   {portal === "Defence" && " Simulation unavailable."}
                 </p>
               )}
-              {alerts ? (
+              {(alerts || brief || handovers) && (
+                <div className="row wrap agency-handover-nav">
+                  <button
+                    onClick={() => {
+                      setView(handovers ? "register" : "handovers");
+                      pick("");
+                      announce("");
+                    }}
+                  >
+                    <ClipboardList size={16} />
+                    {handovers ? "Back to register" : "Handovers"}
+                  </button>
+                  {!handovers && (
+                    <small>
+                      Prepare a shift brief or review incoming handovers
+                    </small>
+                  )}
+                </div>
+              )}
+              {handovers ? (
+                <Suspense fallback={<p>Loading handovers…</p>}>
+                  <Handovers
+                    book={book}
+                    portal={portal}
+                    canEdit={canEdit}
+                    canExport={account.can_export}
+                    review={review}
+                    pick={choose}
+                    refresh={() => void query.refetch()}
+                  />
+                </Suspense>
+              ) : alerts ? (
                 <Suspense fallback={<p>Opening alerts…</p>}>
                   <Inbox
                     book={book}

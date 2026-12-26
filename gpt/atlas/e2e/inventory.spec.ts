@@ -1002,3 +1002,126 @@ test("Agency membership opens distinct workspaces and records a Police handover"
   await expect(page.locator(".ins-lane")).toHaveCount(3);
   await switchTo("Logistics · Showcase", "Command center");
 });
+
+test("Agency shift exchange checks changed alerts before two-person acknowledgement", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(90000);
+  const receivingContext = await browser.newContext();
+  const receiver = await receivingContext.newPage();
+  const press = (p: Page, name: string) =>
+    p.getByRole("button", { name, exact: true });
+  const title = "Shift verification " + Date.now();
+  const signIn = async (p: Page, role: string) => {
+    await p.goto("/");
+    await press(p, "Police").click();
+    await p.getByLabel("Email address").fill(role + "@example.invalid");
+    await p
+      .getByLabel("Password")
+      .fill(JSON.parse(readFileSync("tmp/demo-test.json", "utf8"))[role]);
+    await press(p, "Sign in").click();
+    await expect(
+      p.getByRole("heading", { name: "Incident desk", exact: true }),
+    ).toBeVisible();
+  };
+  const locate = async (p: Page) => {
+    await press(p, "Alerts").click();
+    await p.getByLabel("Find alert title").fill(title);
+    await press(p, "Find alerts").click();
+    await expect(p.locator(".al-main h3")).toHaveText(title);
+  };
+  try {
+    await signIn(page, "analyst");
+    await press(page, "New incident").click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Title").fill(title);
+    await dialog.getByLabel("Record note").fill("Shift exchange exercise");
+    await press(page, "Save record").click();
+    await expect(
+      dialog.getByText("Shift exchange exercise", { exact: true }),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+    await locate(page);
+    await page.getByLabel("Review note").fill("Verify before shift change");
+    await press(page, "Escalate").click();
+    await expect(page.getByText("Publisher review required")).toBeVisible();
+    await page.getByLabel("Assign reviewer").selectOption({ index: 1 });
+    await page.getByLabel("Review note").fill("Please check the intake");
+    await press(page, "Assign review").click();
+    await expect(page.getByText(/Claimed by · Publisher/)).toBeVisible();
+    await press(page, "Handovers").click();
+    await press(page, "New handover").click();
+    await page.getByLabel("Find handover alerts").fill(title);
+    await press(page, "Search alerts").click();
+    await page
+      .locator(".ho-row button[aria-pressed]")
+      .filter({ hasText: title })
+      .click();
+    await page.getByLabel("Brief title").fill(title);
+    await page.getByLabel("Receiving colleague").selectOption({ index: 1 });
+    await page.getByLabel("Shift notes").fill("Check the review status");
+    await page.getByLabel(/I checked the notes/).check();
+    await press(page, "Send handover").click();
+    await expect(press(page, "Withdraw handover")).toBeVisible();
+    await signIn(receiver, "publisher");
+    await locate(receiver);
+    await receiver.getByLabel("Review note").fill("Desk confirmed");
+    await press(receiver, "Clear escalation").click();
+    await expect(press(receiver, "Mark reviewed")).toBeVisible();
+    await press(receiver, "Handovers").click();
+    await expect(
+      receiver.getByText(/alerts changed since submission/),
+    ).toBeVisible();
+    await expect(press(receiver, "Acknowledge")).toHaveCount(0);
+    for (const width of [360, 1440]) {
+      await receiver.setViewportSize({ width, height: 960 });
+      expect(
+        await receiver.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(width);
+    }
+    const audit = await new AxeBuilder({ page: receiver })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .analyze();
+    expect(audit.violations.map((v) => [v.id, v.nodes[0].target])).toEqual([]);
+    if (process.env.ATLAS_CAPTURE === "1")
+      await receiver.screenshot({
+        path: "tmp/handover-changes.png",
+        fullPage: true,
+      });
+    await receiver.getByLabel("Response note").fill("Include the confirmation");
+    await press(receiver, "Return for correction").click();
+    await expect(
+      receiver.getByText("Returned · v2", { exact: true }),
+    ).toBeVisible();
+    await press(page, "Alerts").click();
+    await press(page, "Handovers").click();
+    await press(page, "Correct and resend").click();
+    await page.getByLabel("Shift notes").fill("Confirmed with the desk");
+    await page.getByLabel(/I checked the notes/).check();
+    await press(page, "Send handover").click();
+    await expect(page.getByText("Pending · v3", { exact: true })).toBeVisible();
+    await press(receiver, "Alerts").click();
+    await press(receiver, "Handovers").click();
+    await expect(
+      receiver.getByText("Confirmed with the desk", { exact: true }),
+    ).toBeVisible();
+    await receiver.getByLabel("Response note").fill("Received and checked");
+    await expect(press(receiver, "Acknowledge")).toBeDisabled();
+    await receiver.getByLabel(/I checked the handover/).check();
+    await press(receiver, "Acknowledge").click();
+    await expect(
+      receiver.getByText("Acknowledged · v4", { exact: true }),
+    ).toBeVisible();
+    await receiver.getByRole("button", { name: /v1 · Pending/ }).click();
+    await expect(
+      receiver.getByText("Check the review status", { exact: true }),
+    ).toBeVisible();
+    await press(receiver, "Inspect r1").click();
+    await expect(
+      receiver.getByRole("dialog").locator(".cp-paper"),
+    ).toContainText("Shift exchange exercise");
+  } finally {
+    await receivingContext.close();
+  }
+});

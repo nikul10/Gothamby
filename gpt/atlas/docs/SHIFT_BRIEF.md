@@ -4,6 +4,8 @@ Open **Shift brief** in Police, CID or Defence. Use fictional training records o
 
 [Police](screens/shift-brief.png) · [CID](screens/shift-brief-cid.png) · [Defence](screens/shift-brief-defence.png) · [Phone view](screens/shift-brief-mobile.png)
 
+Choose [Handovers](HANDOVERS.md) to prepare a shared brief with a named recipient and version history.
+
 ## Try a handover
 
 1. In Police, open **Shift brief** and find **Community centre access request** in a fresh demo. Open the record to check the notes, or choose **Add follow-up** directly in the queue.

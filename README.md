@@ -31,6 +31,12 @@ Open **Alerts** to review outstanding desk assignments and urgent incidents in P
 
 ![Police alert inbox](gpt/atlas/docs/screens/alerts-police.png)
 
+## Shift handovers
+
+Choose **Handovers** from **Alerts** or **Shift brief**. Send a colleague up to 12 open alerts with source revisions and notes. A recipient can acknowledge the brief or return it for correction. The [Phase 4 guide](gpt/atlas/docs/HANDOVERS.md) walks through the two-person exercise.
+
+![Police shift handover](gpt/atlas/docs/screens/handover-police.png)
+
 ## Agency analysis
 
 Open [Desk timing](gpt/atlas/docs/screens/desk-timing.png) in Police to check how long reports waited for assignment. Use the [Custody ledger](gpt/atlas/docs/screens/custody-ledger.png) in CID to trace a single seal. In Defence, compare three relief equipment repair schedules in the [Bay planner](gpt/atlas/docs/screens/bay-planner.png). The [analysis guide](gpt/atlas/docs/AGENCY_ANALYSIS.md) covers the calculations, assumptions and training exercises.

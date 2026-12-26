@@ -8,6 +8,16 @@ The working directory is `/workspace/Gothamby/gpt/atlas` on local branch `work`,
 
 From `gpt/atlas`, run `bin/setup`, `bin/demo`, then `bin/dev`. Use the printed URL, normally http://127.0.0.1:3000 on the Docker host. Sign in as `analyst@example.invalid` using the analyst entry in the private file `tmp/demo-development.json`. The web and Solid Queue worker share the local database. Stop bin/dev with Ctrl+C and stop remaining services with `docker compose stop`. See the [runbook](RUNBOOK.md), [walkthrough](WALKTHROUGH.md), [decisions](DECISIONS.md) and [scenario matrix](TRACEABILITY.md).
 
+## Shift handovers and alert routing · 2026-12-26
+
+[Team alerts](ALERTS.md) now support assignment and escalation. Only a publisher can clear an escalation. [Shift handovers](HANDOVERS.md) bundle up to 12 current alert snapshots with shared notes for a named colleague in the same workspace. Submissions, responses and corrections preserve prior versions. The server checks source revisions, deadline rules and review changes before acknowledging receipt.
+
+The Cloud build passed 87 API operation checks, 96 Rails tests with 2,139 assertions, 35 Vitest tests, lint and type checking. Brakeman and both dependency audits reported no findings. The handover page loads on demand and its own JavaScript and CSS total about 5.3 kB gzip. The existing MapLibre bundle continues to trigger a Vite size warning.
+
+Automated Chromium checks covered 76 screen and width combinations across [handovers](verification/handovers.json), [alerts](verification/alerts.json), [record review](verification/record-review.json) and [Copilot](verification/copilot.json). They detected no page overflow or violations of the selected accessibility rules. The handover exercise also checked that editing a brief clears confirmation and a CID reader cannot begin a new brief. Manual accessibility and production load testing remain open.
+
+All 12 Chromium journeys passed across two runs. Eleven passed together. The two-account exercise passed separately after configuring the accessibility checker to use an independent browser context. It verified assignment, escalation clearance, [side-by-side change detection](screens/handover-changes.png), return, correction, acknowledgement and reopening the original source. The composer now uses the latest observed workspace version from the register, returned brief and alert feed. This fixes a conflict when correcting a brief before the next register poll.
+
 ## Team alerts and revision comparison · 2026-12-25
 
 The [Phase 3 inbox](ALERTS.md) evaluates agency conditions and follow-up deadlines on current training records. Shared decisions are bound to a source revision and rule set. The [Phase 2 additions](RECORD_REVIEW.md) cover two-revision comparisons, latest report baselines, graph filters and full timeline search.

@@ -1,0 +1,82 @@
+.ho-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  align-items: start;
+  gap: 16px;
+}
+.ho .rv-tabs button.agency-primary {
+  background: var(--agency);
+  color: #071426;
+}
+.ho .rv-panel header h2 {
+  min-width: 0;
+}
+.ho-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+.ho-row button:first-child,
+.ho-source,
+.ho-comparison {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  justify-items: start;
+}
+.ho-row button:first-child {
+  padding: 12px 15px;
+}
+.ho-source {
+  font-size: 15px;
+  padding: 8px 0;
+  white-space: normal;
+  width: 100%;
+}
+.ho-comparison {
+  border: 1px solid var(--line);
+  background: #0c1523;
+  border-radius: 8px;
+  padding: 14px;
+  justify-items: stretch;
+}
+.ho-form label:not(.row) {
+  display: grid;
+  gap: 7px;
+  font-size: 14px;
+}
+.ho-form select,
+.ho-form input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+}
+.ho .rv-block textarea {
+  margin-top: 0;
+}
+.ho .al-note,
+.ho .ho-warning {
+  white-space: pre-wrap;
+}
+.ho .ho-warning {
+  background: #3c3024;
+  color: #ffdaad;
+  padding: 10px;
+  border-left: 3px solid #f7c486;
+}
+@media (max-width: 850px) {
+  .ho-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .ho .right {
+    margin-left: 0;
+  }
+  .ho .ho-form label.row {
+    align-items: flex-start;
+  }
+  .ho-row button:first-child {
+    padding: 10px;
+  }
+}

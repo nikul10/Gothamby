@@ -24,18 +24,17 @@ class AgencyAlerts
     invalid unless q.is_a?(String) && q.length <= 100 && !q.include?("\u0000")
     rows = candidates
     rows = rows.where("title ILIKE ?", "%#{ApplicationRecord.sanitize_sql_like(q.strip)}%") if q.present?
-    list = rows.select(:id, :stream_id, :title, :revision, :created_at, :body).filter_map { |record| describe(record) }
+    list = describe_rows(rows)
     list.select! { |item| item[:rules].include?(rule) } unless rule == "all"
-    latest = @actions.heads.where("body->>'source' IN (?)", rows.select("id::text")).index_by { |a| a.body["source"] }
-    active = AgencyFollowUp.candidates(@member).pluck(:id).to_set
-    list.each do |item|
-      status(item, latest[item[:id]], active)
-    end
     counts = GROUPS.index_with { |key| list.count { |item| matches?(item, key) } }
     list.select! { |item| matches?(item, group) }
     list.sort_by! { |item| [ item[:state] == "Reviewed" ? 1 : 0, item[:escalation] ? 0 : 1, item[:rank], item[:due] || item[:created_at].iso8601(3), item[:id] ] }
     number = [ page.to_i, [ (list.length + PAGE - 1) / PAGE, 1 ].max ].min
     { now: @now, watermark: @workspace.watermark, page: number, counts: counts, items: list.slice((number - 1) * PAGE, PAGE) }
+  end
+
+  def snapshots(streams)
+    describe_rows(@records.where(stream_id: streams)).index_by { |row| row[:stream_id] }
   end
 
   def history(stream)
@@ -99,6 +98,15 @@ class AgencyAlerts
   end
 
   private
+
+  def describe_rows(rows)
+    list = rows.select(:id, :stream_id, :title, :revision, :created_at, :body).filter_map { |record| describe(record) }
+    latest = @actions.heads.where("body->>'source' IN (?)", rows.select("id::text")).index_by { |a| a.body["source"] }
+    active = AgencyFollowUp.candidates(@member).pluck(:id).to_set
+    list.each do |item|
+      status(item, latest[item[:id]], active)
+    end
+  end
 
   def authorize_owner!(item)
     raise Pundit::NotAuthorizedError unless item[:owner] == @member.id || @member.role == "publisher"

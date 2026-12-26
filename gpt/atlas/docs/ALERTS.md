@@ -33,6 +33,8 @@ Decisions affect only the shared inbox. Claiming or reviewing an alert leaves in
 - Select **Escalate** with a note to move a current open entry to the top of the queue and into **Escalated**. Assigning or releasing a review preserves the reason. A publisher must use **Clear escalation** with a note before the claimant can mark it reviewed.
 - Escalations apply to the current alert snapshot. If the record or matching rules change, the new entry starts unclaimed and earlier actions remain in history. An escalation is visible in this shared workspace. It sends no external notification.
 
+Select [Handovers](HANDOVERS.md) to send open alerts across records to the next shift and track receipt.
+
 ## Implementation and verification
 
 The Rails service evaluates current records under workspace access controls and stores decisions as separate immutable revisions. It validates the current source, current rules and member authority on each write. The workspace version rejects stale updates. A replay of the same command returns the original receipt. The matching set is ranked in server memory before pagination. The pagination test uses 550 matching records. It checks that an urgent entry outside the 500-row register display appears first and verifies the final page. Production-scale performance remains unmeasured.

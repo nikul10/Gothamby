@@ -47,7 +47,53 @@ const sources = {
 const steps = { type: "array", items: str, minItems: 1, maxItems: 3 };
 const count = { type: ["integer", "string"] };
 const proposal = fields("type key data_type");
+const agencyAlert = fields(
+  "id stream_id title revision created_at rules due rank detail task state owner note escalation decision_id",
+  {
+    revision: int,
+    rank: int,
+    rules: array(str),
+    due: { type: ["string", "null"] },
+    task: { type: ["string", "null"] },
+    escalation: { type: ["string", "null"] },
+    decision_id: { type: ["string", "null"] },
+    owner: { type: ["string", "null"] },
+  },
+);
+const handover = fields(
+  "id stream_id title revision created_at sender recipient actor state count",
+  { revision: int, count: int },
+);
 const schema = {
+  "agencies#handovers": [
+    null,
+    fields("page counts items", {
+      page: int,
+      counts: fields("all incoming sent returned", {
+        all: int,
+        incoming: int,
+        sent: int,
+        returned: int,
+      }),
+      items: array(handover),
+    }),
+  ],
+  "agencies#handover": [
+    null,
+    fields("watermark head handover note response items history", {
+      watermark: int,
+      handover,
+      response: { type: ["string", "null"] },
+      items: array(
+        fields("sent current change", {
+          sent: agencyAlert,
+          current: { anyOf: [agencyAlert, { type: "null" }] },
+          change: { type: ["string", "null"] },
+        }),
+      ),
+      history: array(handover),
+    }),
+  ],
   "sessions#create": [
     fields("email password", {
       portal,
@@ -118,21 +164,7 @@ const schema = {
         reviewed: int,
         all: int,
       }),
-      items: array(
-        fields(
-          "id stream_id title revision created_at rules due rank detail task state owner note escalation decision_id",
-          {
-            revision: int,
-            rank: int,
-            rules: array(str),
-            due: { type: ["string", "null"] },
-            task: { type: ["string", "null"] },
-            escalation: { type: ["string", "null"] },
-            decision_id: { type: ["string", "null"] },
-            owner: { type: ["string", "null"] },
-          },
-        ),
-      ),
+      items: array(agencyAlert),
     }),
   ],
   "agencies#alert_history": [
@@ -489,6 +521,28 @@ const schema = {
   ],
 };
 const writes = {
+  "agencies#send_handover": fields("recipient title note items reviewed", {
+    title: { type: "string", maxLength: 100 },
+    note: { type: "string", maxLength: 1200 },
+    reviewed: { const: true },
+    previous_id: str,
+    items: {
+      ...array(
+        fields("id stream_id rules decision_id owner", {
+          rules: array(str),
+          decision_id: { type: ["string", "null"] },
+          owner: { type: ["string", "null"] },
+        }),
+      ),
+      minItems: 1,
+      maxItems: 12,
+    },
+  }),
+  "agencies#respond_handover": fields("operation response", {
+    operation: { enum: ["Return", "Withdraw", "Acknowledge"] },
+    reviewed: bool,
+    response: { type: "string", maxLength: 500 },
+  }),
   "agencies#update_alert": fields("operation rules note", {
     operation: {
       enum: [
@@ -624,6 +678,10 @@ for (const [, verb, route, action] of source.matchAll(
   if (action === "records#audit")
     for (const k of ["before", "actor", "from", "to", "action_name"])
       add(k, "query", false);
+  if (action === "agencies#handovers") {
+    add("group", "query", false, "all, incoming, sent or returned");
+    add("page", "query", false, "Page starting at 1");
+  }
   if (action === "agencies#alerts") {
     add(
       "group",
