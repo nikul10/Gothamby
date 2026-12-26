@@ -53,6 +53,8 @@ Choose **Alerts → Briefing studio** in Police, CID or Defence. Create a slide 
 
 Choose **Alerts → Briefing studio → Latest publications** and select **Create action** on a slide. Track deadlines and corrections in **Alerts → Action tracker**. The [Phase 7 guide](gpt/atlas/docs/ACTIONS.md) explains assignment, submission and independent verification.
 
+![Published slide and action verification](gpt/atlas/docs/screens/action-review.png)
+
 ## Agency analysis
 
 Open [Desk timing](gpt/atlas/docs/screens/desk-timing.png) in Police to check how long reports waited for assignment. Use the [Custody ledger](gpt/atlas/docs/screens/custody-ledger.png) in CID to trace a single seal. In Defence, compare three relief equipment repair schedules in the [Bay planner](gpt/atlas/docs/screens/bay-planner.png). The [analysis guide](gpt/atlas/docs/AGENCY_ANALYSIS.md) covers the calculations, assumptions and training exercises.
