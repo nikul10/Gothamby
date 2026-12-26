@@ -14,6 +14,38 @@ class AgencyBriefingsTest < ActiveSupport::TestCase
     end
   end
 
+  test "library separates public versions from drafts and never matches notes" do
+    exercise do
+      initial = @desk.draft(@input.merge(slides: [ @slide.merge(content: "Audit 40%_done") ]))
+      @publisher.within do
+        editor = AgencyBriefings.new(@publisher)
+        public_row = editor.publish(initial.id, reviewed: true)
+        editor.draft(@input.merge(title: "New confidential wording", previous_id: public_row.id))
+        assert_equal 0, editor.library(q: "40%_done")[:total]
+        assert_equal 2, editor.library(q: "AUDIT 40%_done", group: "history")[:total]
+        assert_equal 1, editor.library(q: "confidential wording", group: "drafts")[:total]
+        assert_equal 0, editor.library(q: "Presenter only", group: "history")[:total]
+        assert_equal 0, editor.library(q: "40%done", group: "published")[:total]
+        @reader.within do
+          library = AgencyBriefings.new(@reader)
+          assert_equal [ public_row.id ], library.library(q: "40%_done")[:items].pluck(:id)
+          assert_equal 0, library.library(q: "confidential wording", group: "history")[:total]
+          assert_equal 0, library.library(group: "drafts")[:total]
+        end
+      end
+    end
+  end
+
+  test "library covers records beyond the old 50 item cutoff" do
+    exercise do
+      53.times { |i| @desk.draft(@input.merge(title: "Paging exercise #{i}")) }
+      page = @desk.library(q: "Paging exercise", page: "99")
+      assert_equal [ 53, 5, 5 ], [ page[:total], page[:page], page[:items].length ]
+      assert_raises(WarehouseImport::Invalid) { @desk.library(page: "0") }
+      assert_raises(WarehouseImport::Invalid) { @desk.library(group: "other") }
+    end
+  end
+
   test "revision comments do not move and a stale save cannot replace newer work" do
     exercise do
       v1 = @desk.draft(@input)

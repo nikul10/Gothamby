@@ -71,3 +71,34 @@ export function move(slides: Slide[], from: number, to: number) {
   result.splice(to, 0, ...result.splice(from, 1));
   return result;
 }
+
+export function revisions(deck: Detail) {
+  return deck.history.some((row) => row.id === deck.id)
+    ? deck.history
+    : [...deck.history, deck];
+}
+type Comparable = Pick<Detail, "slides" | "title" | "source" | "state">;
+export function changes(before: Comparable, after: Comparable) {
+  const differences: { label: string; before: string; after: string }[] = [];
+  function check(label: string, a?: string, b?: string) {
+    if ((a ?? "") !== (b ?? ""))
+      differences.push({ label, before: a || "—", after: b || "—" });
+  }
+  check("Briefing title", before.title, after.title);
+  check("Status", before.state, after.state);
+  check("Saved decision", before.source?.id, after.source?.id);
+  for (
+    let i = 0;
+    i < Math.max(before.slides.length, after.slides.length);
+    i++
+  ) {
+    const a = before.slides[i],
+      b = after.slides[i];
+    const prefix = "Slide " + (i + 1) + " · ";
+    check(prefix + "Heading", a?.heading, b?.heading);
+    check(prefix + "Layout", a && layouts[a.layout], b && layouts[b.layout]);
+    check(prefix + "Audience text", a?.content, b?.content);
+    check(prefix + "Speaker notes", a?.notes, b?.notes);
+  }
+  return differences;
+}

@@ -21,6 +21,34 @@ class AgencyBriefings
     @visible.heads.order(created_at: :desc, id: :asc).limit(50).map { |row| summary(row) }
   end
 
+  def library(input)
+    page = input.fetch(:page, "1")
+    group = input.fetch(:group, "current")
+    query = input.fetch(:q, "")
+    invalid unless page.is_a?(String) && page.match?(/\A[1-9]\d{0,5}\z/)
+    invalid unless query.is_a?(String) && query.length <= 100 && !query.include?("\u0000")
+    rows = case group
+    when "current" then @visible.heads
+    when "published" then @published.heads
+    when "drafts" then @visible.heads.where("body->>'state' = 'Draft'")
+    when "history" then @visible
+    else invalid
+    end
+    if query.present?
+      # Match public slide fields only. A note must never affect result counts.
+      rows = rows.where(<<~SQL, term: "%#{ApplicationRecord.sanitize_sql_like(query.strip)}%")
+        title ILIKE :term OR EXISTS (
+          SELECT FROM jsonb_array_elements(body->'slides') slide
+          WHERE slide->>'heading' ILIKE :term OR slide->>'content' ILIKE :term
+        )
+      SQL
+    end
+    total = rows.count
+    number = page.to_i.clamp(1, [ total.ceildiv(12), 1 ].max)
+    items = rows.order(created_at: :desc, id: :asc).offset((number - 1) * 12).limit(12)
+    { total: total, page: number, items: items.map { |row| summary(row) } }
+  end
+
   def detail(id)
     row = @visible.find(id)
     versions = @visible.where(stream_id: row.stream_id).order(revision: :desc).limit(30)

@@ -136,6 +136,10 @@ const decision = fields("id at choice total offline plans", {
   plans: snapshot.properties.plans,
 });
 const schema = {
+  "agencies#briefing_library": [
+    null,
+    fields("total page items", { total: int, page: int, items: array(deck) }),
+  ],
   "agencies#briefings": [null, array(deck)],
   "agencies#show_briefing": [
     null,
@@ -828,6 +832,11 @@ for (const [, verb, route, action] of source.matchAll(
   if (action === "records#audit")
     for (const k of ["before", "actor", "from", "to", "action_name"])
       add(k, "query", false);
+  if (action === "agencies#briefing_library") {
+    add("q", "query", false, "Literal title, slide heading or audience text");
+    add("group", "query", false, "current, published, drafts or history");
+    add("page", "query", false, "Page starting at 1");
+  }
   if (action === "agencies#handovers") {
     add(
       "group",

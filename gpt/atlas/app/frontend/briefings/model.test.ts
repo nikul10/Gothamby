@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { move, newSlide, sourceFor } from "./model";
+import { move, newSlide, sourceFor, changes } from "./model";
 it("moves a slide with its notes and leaves the original version alone", () => {
   const before = [
     { ...newSlide(), notes: "Only here" },
@@ -35,4 +35,22 @@ it("keeps the decision note and author out of the preview source", () => {
     total: 3,
     plans: [],
   });
+});
+it("compares each visible field by position and handles added slides", () => {
+  const a = {
+    title: "Shift",
+    state: "Draft" as const,
+    slides: [newSlide()],
+    source: null,
+  };
+  const b = {
+    ...a,
+    slides: [{ ...a.slides[0], content: "Update" }, newSlide("comparison")],
+  };
+  expect(changes(a, b).map((d) => d.label)).toEqual([
+    "Slide 1 · Audience text",
+    "Slide 2 · Heading",
+    "Slide 2 · Layout",
+  ]);
+  expect(changes(a, a)).toEqual([]);
 });

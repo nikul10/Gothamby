@@ -13,8 +13,9 @@ import type { Saved } from "../readiness/model";
 import type { Book } from "../agency";
 import { api, briefingDownload } from "../api";
 import { ownerName } from "../followUp";
-import { utc } from "../insights/shared";
-import { path, type Detail, type Summary } from "./model";
+import Changes from "./Changes";
+import { utc, Pages, pageSize } from "../insights/shared";
+import { path, revisions, type Detail, type Summary } from "./model";
 import { SlideView, Controls } from "./SlideView";
 import Editor from "./Editor";
 import Present from "./Present";
@@ -103,7 +104,7 @@ function Review({
             value={id}
             onChange={(e) => select(e.target.value)}
           >
-            {deck.history.map((r) => (
+            {revisions(deck).map((r) => (
               <option key={r.id} value={r.id}>
                 v{r.revision} · {r.state}
               </option>
@@ -111,6 +112,7 @@ function Review({
           </select>
         </header>
         <div className="rv-block">
+          <Changes deck={deck} member={book.member} />
           <SlideView
             slide={slide}
             source={deck.source}
@@ -256,12 +258,22 @@ export default function Studio(props: Props) {
   const [editor, open] = useState<
     { base?: Detail; initial?: Saved } | undefined
   >(() => (props.initial && canEdit ? { initial: props.initial } : undefined));
+  const [term, type] = useState("");
+  const [q, search] = useState("");
+  const [group, filter] = useState("current");
+  const [page, go] = useState(1);
+  const url =
+    path + "/library?" + new URLSearchParams({ q, group, page: String(page) });
   const list = useQuery({
-    queryKey: ["agency-briefings", book.member, book.watermark],
-    queryFn: () => api<Summary[]>(path),
+    queryKey: ["agency-library", book.member, book.watermark, url],
+    queryFn: () => api<{ total: number; page: number; items: Summary[] }>(url),
     retry: false,
   });
-  const active = id || list.data?.[0]?.id;
+  const active = id || list.data?.items[0]?.id;
+  function reset() {
+    select("");
+    go(1);
+  }
   function refresh() {
     void list.refetch();
     props.refresh();
@@ -297,18 +309,51 @@ export default function Studio(props: Props) {
                 </button>
               )}
             </header>
+            <form
+              className="rv-block bs-search"
+              onSubmit={(e) => {
+                e.preventDefault();
+                search(term.trim());
+                reset();
+              }}
+            >
+              <select
+                aria-label="Library view"
+                value={group}
+                onChange={(e) => {
+                  filter(e.target.value);
+                  reset();
+                }}
+              >
+                <option value="current">Current versions</option>
+                <option value="published">Latest publications</option>
+                {canEdit && <option value="drafts">Current drafts</option>}
+                <option value="history">All revisions</option>
+              </select>
+              <div>
+                <input
+                  type="search"
+                  aria-label="Search briefings"
+                  value={term}
+                  maxLength={100}
+                  placeholder="Title or slide text"
+                  onChange={(e) => type(e.target.value)}
+                />
+                <button>Search</button>
+              </div>
+            </form>
             <div className="rv-block bs-library">
               {list.isError ? (
                 <p role="alert">{list.error.message}</p>
               ) : list.isPending ? (
                 <p>Opening library…</p>
-              ) : list.data.length ? (
+              ) : list.data.items.length ? (
                 <>
                   <small>
-                    Latest 50 ·{" "}
+                    {list.data.total} results ·{" "}
                     {canEdit ? "Drafts and publications" : "Published"}
                   </small>
-                  {list.data.map((item) => (
+                  {list.data.items.map((item) => (
                     <button
                       key={item.id}
                       aria-pressed={item.id === active}
@@ -324,12 +369,24 @@ export default function Studio(props: Props) {
                 </>
               ) : (
                 <small>
-                  {canEdit
-                    ? "No briefings yet."
-                    : "No published briefings yet."}
+                  {q || group !== "current"
+                    ? "No matching briefings."
+                    : canEdit
+                      ? "No briefings yet."
+                      : "No published briefings yet."}
                 </small>
               )}
             </div>
+            {list.data && (
+              <Pages
+                count={list.data.total}
+                offset={(list.data.page - 1) * pageSize}
+                set={(offset) => {
+                  select("");
+                  go(1 + offset / pageSize);
+                }}
+              />
+            )}
           </section>
           {active ? (
             <Review

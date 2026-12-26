@@ -31,7 +31,9 @@ Choose **Present** on a published version. A publisher selects **Share this slid
 
 **Download HTML** creates a standalone, printable document with headings and tables. The server checks the workspace and export grant, records the released revision and omits speaker notes, comments and decision rationale. The exported file is a local copy. Revoking workspace access prevents new downloads and cannot recall existing copies.
 
-The library lists the latest 50 briefings, up to 30 visible versions per briefing and the latest 50 comments per revision. Alerts, source files and live operational feeds are outside the slide data. The chart source is always a frozen training decision.
+The library shows 12 results per page. **Current versions** shows the newest version you may read per briefing. **Latest publications** keeps released slides visible even if a newer draft exists. **All revisions** includes earlier versions. Editors can also filter to current drafts. Search matches literal text in the briefing title, slide headings and audience text. Speaker notes and feedback are excluded.
+
+**Compare revisions** shows changes to the title, publication status, pinned decision and each slide position. A reorder appears as changes at the affected positions. Editors can also review changed speaker notes. The revision selector lists the latest 30 accessible versions and the selected revision. Use the library history to open older versions. The latest 50 comments are available per revision. Alerts, source files and live operational feeds are outside the slide data. The chart source is always a frozen training decision.
 
 ## Verification
 

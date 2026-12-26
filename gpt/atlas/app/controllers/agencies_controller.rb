@@ -4,6 +4,11 @@ class AgenciesController < WorkspaceController
     render json: AgencyBriefings.new(@member).list
   end
 
+  def briefing_library
+    authorize @workspace, :read?
+    render json: AgencyBriefings.new(@member).library(params)
+  end
+
   def show_briefing
     authorize @workspace, :read?
     render json: AgencyBriefings.new(@member).detail(params[:id])

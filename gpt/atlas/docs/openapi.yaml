@@ -198,6 +198,94 @@ paths:
                   type:
                     - string
                     - "null"
+  /agency/briefings/library:
+    get:
+      operationId: agencies_briefing_library
+      tags:
+        - agencies
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: q
+          in: query
+          required: false
+          description: Literal title, slide heading or audience text
+          schema:
+            type: string
+        - name: group
+          in: query
+          required: false
+          description: current, published, drafts or history
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          description: Page starting at 1
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - total
+                  - page
+                  - items
+                properties:
+                  total:
+                    type: integer
+                  page:
+                    type: integer
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - id
+                        - stream_id
+                        - revision
+                        - title
+                        - created_at
+                        - state
+                        - count
+                        - actor
+                      properties:
+                        id:
+                          type: string
+                        stream_id:
+                          type: string
+                        revision:
+                          type: integer
+                        title:
+                          type: string
+                        created_at:
+                          type: string
+                        state:
+                          enum:
+                            - Draft
+                            - Published
+                        count:
+                          type: integer
+                          minimum: 1
+                          maximum: 12
+                        actor:
+                          type: string
+        default:
+          $ref: "#/components/responses/Problem"
   /agency/briefings/{id}:
     get:
       operationId: agencies_show_briefing

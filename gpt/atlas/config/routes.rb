@@ -4,6 +4,7 @@ Rails.application.routes.draw do
   scope "/api/v1" do
     get "/agency/briefings" => "agencies#briefings"
     post "/agency/briefings" => "agencies#save_briefing"
+    get "/agency/briefings/library" => "agencies#briefing_library"
     get "/agency/briefings/:id" => "agencies#show_briefing"
     post "/agency/briefings/:id/publish" => "agencies#publish_briefing"
     post "/agency/briefings/:id/comments" => "agencies#comment_briefing"
