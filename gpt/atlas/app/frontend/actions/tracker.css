@@ -12,7 +12,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .ba-stats {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 10px;
 }
 .ba-stats button,
@@ -100,9 +100,26 @@
   min-width: 0;
   margin: 0;
 }
+.ba-stats [data-group="blocked"] strong {
+  color: #ffc787;
+}
+.ba-status[data-state="Blocked"] {
+  background: #392431;
+  color: #ffbaca;
+  border-color: #773a55;
+}
+.ba-search select {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 1210px) {
+  .ba-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
 @media (max-width: 1000px) {
   .ba-stats {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .ba-main {
     grid-template-columns: minmax(265px, 1fr) minmax(0, 1.5fr);
@@ -129,7 +146,7 @@
     font-size: 22px;
   }
 }
-@media (max-width: 440px) {
+@media (max-width: 590px) {
   .ba-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

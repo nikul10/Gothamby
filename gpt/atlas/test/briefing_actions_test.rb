@@ -16,6 +16,55 @@ class BriefingActionsTest < ActiveSupport::TestCase
     end
   end
 
+  test "only the owner may block or resume work and deadlines do not pause" do
+    exercise do
+      item = @actions.create(@input)
+      @analyst.within do
+        mine = BriefingActions.new(@analyst)
+        assert_raises(Pundit::NotAuthorizedError) { mine.change(item.id, operation: "Block", note: "Early") }
+        accepted = mine.change(item.id, operation: "Accept", note: "Ready")
+        blocked = mine.change(accepted.id, operation: "Block", note: "Awaiting form 40%_X")
+        assert_raises(Pundit::NotAuthorizedError) { mine.change(blocked.id, operation: "Submit", note: "Skip") }
+        assert_raises(Pundit::NotAuthorizedError) { @actions.change(blocked.id, operation: "Resume", note: "Not owner") }
+        assert_raises(WarehouseImport::Invalid) { mine.change(blocked.id, operation: "Resume", note: "  ") }
+        travel 5.hours do
+          later = BriefingActions.new(@analyst)
+          list = later.list(q: "form 40%_X", group: "blocked", owner: @analyst.id, order: "oldest")
+          assert_equal 1, list[:counts]["overdue"]
+          assert_equal [ blocked.id ], list[:items].pluck(:id)
+          assert_empty later.list(owner: @publisher.id, q: "form 40%_X")[:items]
+          resumed = later.change(blocked.id, operation: "Resume", note: "Form received")
+          assert_equal item.body["due"], resumed.body["due"]
+          assert_equal "Accepted", resumed.body["state"]
+          assert_empty later.list(q: "form 40%_X")[:items]
+        end
+      end
+    end
+  end
+
+  test "resuming returned work preserves correction state and queue filters" do
+    exercise do
+      invalid = WarehouseImport::Invalid
+      assert_raises(invalid) { @actions.list(order: "anything") }
+      assert_raises(invalid) { @actions.list(owner: []) }
+      item = @actions.create(@input)
+      @analyst.within do
+        mine = BriefingActions.new(@analyst)
+        active = mine.change(item.id, operation: "Accept", note: "Ready")
+        sent = mine.change(active.id, operation: "Submit", note: "Done")
+        @publisher.within do
+          back = @actions.change(sent.id, operation: "Return", note: "Correction")
+          @analyst.within do
+            blocked = mine.change(back.id, operation: "Block", note: "Waiting")
+            resumed = mine.change(blocked.id, operation: "Resume", note: "Resolved")
+            assert_equal "Returned", resumed.body["state"]
+            assert_includes mine.list(q: "40%_done", group: "returned")[:items].pluck(:id), resumed.id
+          end
+        end
+      end
+    end
+  end
+
   test "independent review, corrections and late verification preserve predecessors" do
     exercise do
       action = @actions.create(@input)

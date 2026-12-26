@@ -53,13 +53,25 @@ paths:
         - name: group
           in: query
           required: false
-          description: open, mine, review, soon, overdue or closed
+          description: open, mine, blocked, returned, review, soon, overdue or closed
+          schema:
+            type: string
+        - name: owner
+          in: query
+          required: false
+          description: Current owner membership ID
+          schema:
+            type: string
+        - name: order
+          in: query
+          required: false
+          description: default, newest or oldest
           schema:
             type: string
         - name: q
           in: query
           required: false
-          description: Literal action, instruction, slide or briefing text
+          description: Literal action, instruction, latest note, slide or briefing text
           schema:
             type: string
         - name: page
@@ -89,6 +101,8 @@ paths:
                     required:
                       - open
                       - mine
+                      - blocked
+                      - returned
                       - review
                       - overdue
                       - soon
@@ -97,6 +111,10 @@ paths:
                       open:
                         type: integer
                       mine:
+                        type: integer
+                      blocked:
+                        type: integer
+                      returned:
                         type: integer
                       review:
                         type: integer
@@ -151,6 +169,7 @@ paths:
                           enum:
                             - Assigned
                             - Accepted
+                            - Blocked
                             - Submitted
                             - Returned
                             - Verified
@@ -348,6 +367,7 @@ paths:
                         enum:
                           - Assigned
                           - Accepted
+                          - Blocked
                           - Submitted
                           - Returned
                           - Verified
@@ -363,6 +383,8 @@ paths:
                     items:
                       enum:
                         - Accept
+                        - Block
+                        - Resume
                         - Submit
                         - Return
                         - Verify
@@ -390,6 +412,7 @@ paths:
                           enum:
                             - Assigned
                             - Accepted
+                            - Blocked
                             - Submitted
                             - Returned
                             - Verified
@@ -493,6 +516,8 @@ paths:
                 operation:
                   enum:
                     - Accept
+                    - Block
+                    - Resume
                     - Submit
                     - Return
                     - Verify

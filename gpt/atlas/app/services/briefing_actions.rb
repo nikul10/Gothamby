@@ -5,7 +5,7 @@ class BriefingActions
   PAGE = 12
   WINDOWS = [ 1, 4, 8, 24, 48, 72, 168 ].freeze
   CLOSED = %w[Verified Cancelled].freeze
-  STATES = { "Accept" => "Accepted", "Submit" => "Submitted", "Return" => "Returned",
+  STATES = { "Block" => "Blocked", "Resume" => "Accepted", "Accept" => "Accepted", "Submit" => "Submitted", "Return" => "Returned",
     "Verify" => "Verified", "Reassign" => "Assigned", "Cancel" => "Cancelled" }.freeze
 
   def initialize(member)
@@ -25,17 +25,24 @@ class BriefingActions
     q = input.fetch(:q, "")
     invalid unless page.is_a?(String) && page.match?(/\A[1-9]\d{0,5}\z/)
     invalid unless q.is_a?(String) && q.length <= 100 && !q.include?("\u0000")
+    owner = input.fetch(:owner, "")
+    order = input.fetch(:order, "default")
+    invalid unless owner.is_a?(String) && (owner.empty? || AgencyHandovers::UUID.match?(owner))
+    invalid unless %w[default newest oldest].include?(order)
     latest = @actions.select("DISTINCT ON (stream_id) artifacts.*").order(:stream_id, revision: :desc)
     rows = Artifact.from(latest, :artifacts)
+    rows = rows.where("body->>'owner' = ?", owner) unless owner.empty?
     if q.present?
-      rows = rows.where("concat_ws(chr(10),title,body->>'deck',body->>'heading',body->>'instructions') ILIKE ?",
+      rows = rows.where("concat_ws(chr(10),title,body->>'deck',body->>'heading',body->>'instructions',body->>'note') ILIKE ?",
         "%#{ApplicationRecord.sanitize_sql_like(q.strip)}%")
     end
     # Read only the routing fields for the full filtered queue. A second,
     # bounded lookup loads the bodies of the twelve matching revisions.
     queue = rows.order(Arel.sql("body->>'due' ASC"), id: :asc)
-    queue = rows.order(created_at: :desc, id: :asc) if group == "closed"
-    counts = %w[open mine review overdue soon closed].index_with(0)
+    order = "newest" if group == "closed" && order == "default"
+    queue = rows.order(created_at: :desc, id: :asc) if order == "newest"
+    queue = rows.order(created_at: :asc, id: :asc) if order == "oldest"
+    counts = %w[open mine blocked returned review overdue soon closed].index_with(0)
     invalid unless counts.key?(group)
     ids = []
     now = @now.iso8601(3)
@@ -44,6 +51,8 @@ class BriefingActions
       tags = CLOSED.include?(state) ? [ "closed" ] : [ "open" ]
       if tags.first == "open"
         tags << "mine" if owner == @member.id
+        tags << "blocked" if state == "Blocked"
+        tags << "returned" if state == "Returned"
         tags << "review" if state == "Submitted"
         tags << "overdue" if due < now
         tags << "soon" if due.between?(now, soon)
@@ -92,6 +101,10 @@ class BriefingActions
     invalid if operation == "Verify" && input[:reviewed] != true
     body = current.body.merge("actor" => @member.id, "operation" => operation, "state" => STATES.fetch(operation),
       "note" => text(input[:note], 800))
+    # Resuming a returned item must preserve the request for correction.
+    body["resume_state"] = current.body["state"] if operation == "Block"
+    body["state"] = body.fetch("resume_state") if operation == "Resume"
+    body.delete("resume_state") unless operation == "Block"
     body.merge!(assignment(input)) if operation == "Reassign"
     Artifact.append!(@member, KIND, current.title, body, previous: current)
   end
@@ -104,7 +117,8 @@ class BriefingActions
     mine = row.body["owner"] == @member.id
     result = []
     result << "Accept" if mine && status == "Assigned"
-    result << "Submit" if mine && %w[Accepted Returned].include?(status)
+    result << "Resume" if mine && status == "Blocked"
+    result.push("Submit", "Block") if mine && %w[Accepted Returned].include?(status)
     if @member.role == "publisher"
       result.push("Verify", "Return") if !mine && status == "Submitted"
       result.push("Reassign", "Cancel")

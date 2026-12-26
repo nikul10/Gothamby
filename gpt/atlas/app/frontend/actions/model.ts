@@ -2,6 +2,8 @@ export const path = "agency/actions";
 export const groups = {
   open: "Open",
   mine: "My actions",
+  blocked: "Blocked",
+  returned: "Returned",
   review: "Submitted",
   overdue: "Overdue",
   soon: "Due in 24h",
@@ -33,6 +35,8 @@ export type Queue = {
 };
 export const prompts = {
   Accept: "Confirm responsibility",
+  Block: "What is blocking progress?",
+  Resume: "How was the blocker resolved?",
   Submit: "Describe the work completed and how to check it",
   Return: "Explain what needs correction",
   Verify: "Record what you verified",

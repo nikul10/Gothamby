@@ -66,7 +66,7 @@ function Source({
 }
 function State({ item }: { item: Item }) {
   return (
-    <span className="ba-status" data-late={item.late}>
+    <span className="ba-status" data-state={item.state} data-late={item.late}>
       {item.state}
       {item.late && (closed(item) ? " · Late" : " · Overdue")}
     </span>
@@ -138,6 +138,12 @@ function Inspector({
           {show && (
             <Source source={item} portal={portal} member={book.member} />
           )}
+          {item.state === "Blocked" && (
+            <p className="ba-warning">
+              Work is blocked. The deadline is still running. The owner must
+              record a resolution before submitting.
+            </p>
+          )}
           {!closed(item) && !data.owners.includes(item.owner) && (
             <p className="ba-warning">
               Check owner and reviewer eligibility before continuing.
@@ -190,12 +196,16 @@ export default function Tracker(props: Props) {
   const [seed, prepare] = useState(initial);
   const [id, select] = useState("");
   const [group, filter] = useState<Group>("open");
+  const [owner, assign] = useState("");
+  const [order, sort] = useState("default");
   const [term, edit] = useState("");
   const [q, search] = useState("");
   const [page, go] = useState(1);
   const [message, announce] = useState("");
   const url =
-    path + "?" + new URLSearchParams({ group, q, page: String(page) });
+    path +
+    "?" +
+    new URLSearchParams({ group, owner, order, q, page: String(page) });
   const list = useQuery({
     queryKey: ["action-queue", book.member, url],
     queryFn: () => api<Queue>(url),
@@ -213,6 +223,7 @@ export default function Tracker(props: Props) {
     prepare(undefined);
     select(next);
     filter(view);
+    assign("");
     announce(status);
     edit("");
     search("");
@@ -270,13 +281,42 @@ export default function Tracker(props: Props) {
               reset();
             }}
           >
+            <select
+              aria-label="Filter by owner"
+              value={owner}
+              onChange={(e) => {
+                assign(e.target.value);
+                reset();
+              }}
+            >
+              <option value="">All owners</option>
+              {book.owners.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {ownerName(m.id, book)}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Sort actions"
+              value={order}
+              onChange={(e) => {
+                sort(e.target.value);
+                reset();
+              }}
+            >
+              <option value="default">
+                {group === "closed" ? "Latest closure" : "Earliest due"}
+              </option>
+              <option value="newest">Newest update</option>
+              <option value="oldest">Oldest update</option>
+            </select>
             <input
               type="search"
               aria-label="Search actions"
               value={term}
               onChange={(e) => edit(e.target.value)}
               maxLength={100}
-              placeholder="Search actions, instructions or slides"
+              placeholder="Title, instructions, latest note or slide"
             />
             <button>
               <Search size={15} />

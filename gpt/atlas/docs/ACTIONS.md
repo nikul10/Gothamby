@@ -28,11 +28,16 @@ An owner needs a separate active publisher in the workspace who can verify the w
 
 Only the latest published revision accepts new work. A later publication triggers a warning on earlier actions. **View original slide** still opens the exact revision used at assignment time. A newer draft has no effect on that published source.
 
+## Record and resolve a blocker
+
+An owner can choose **Block** after accepting work or receiving a correction request. Give the reason for the pause. Submission stays unavailable until the owner uses **Resume** and records the resolution. The action returns to Accepted or Returned as appropriate. The deadline continues to run. A publisher may still cancel or reassign the action. Reassigning requires fresh acceptance.
+
 ## Find outstanding work
 
-Search titles, original instructions, briefing titles and slide headings. The totals cover all matches, including subsequent pages. The queue shows 12 results per page.
+Search titles, original instructions, the latest note, briefing titles and slide headings. Narrow the queue to a current owner or sort by the oldest or newest update. The totals cover all matches, including subsequent pages. The queue shows 12 results per page.
 
-- **Open** includes assigned, accepted, submitted and returned work.
+- **Open** includes assigned, accepted, blocked, submitted and returned work.
+- **Blocked** and **Returned** separate paused work from items awaiting correction.
 - **My actions** shows open work owned by the signed-in member.
 - **Submitted** shows work awaiting a publisher's decision.
 - **Overdue** and **Due in 24h** show open items based on server time.

@@ -139,6 +139,7 @@ const actionState = {
   enum: [
     "Assigned",
     "Accepted",
+    "Blocked",
     "Submitted",
     "Returned",
     "Verified",
@@ -150,7 +151,16 @@ const actionItem = fields(
   { revision: int, position, version: int, state: actionState, late: bool },
 );
 const operation = {
-  enum: ["Accept", "Submit", "Return", "Verify", "Reassign", "Cancel"],
+  enum: [
+    "Accept",
+    "Block",
+    "Resume",
+    "Submit",
+    "Return",
+    "Verify",
+    "Reassign",
+    "Cancel",
+  ],
 };
 const windowHours = { enum: [1, 4, 8, 24, 48, 72, 168] };
 const actionNote = { ...str, minLength: 1, maxLength: 800 };
@@ -162,9 +172,11 @@ const schema = {
       watermark: int,
       owners: array(str),
       items: array(actionItem),
-      counts: fields("open mine review overdue soon closed", {
+      counts: fields("open mine blocked returned review overdue soon closed", {
         open: int,
         mine: int,
+        blocked: int,
+        returned: int,
         review: int,
         overdue: int,
         soon: int,
@@ -898,12 +910,19 @@ for (const [, verb, route, action] of source.matchAll(
     for (const k of ["before", "actor", "from", "to", "action_name"])
       add(k, "query", false);
   if (action === "agencies#briefing_actions") {
-    add("group", "query", false, "open, mine, review, soon, overdue or closed");
+    add(
+      "group",
+      "query",
+      false,
+      "open, mine, blocked, returned, review, soon, overdue or closed",
+    );
+    add("owner", "query", false, "Current owner membership ID");
+    add("order", "query", false, "default, newest or oldest");
     add(
       "q",
       "query",
       false,
-      "Literal action, instruction, slide or briefing text",
+      "Literal action, instruction, latest note, slide or briefing text",
     );
     add("page", "query", false, "Page starting at 1");
   }
