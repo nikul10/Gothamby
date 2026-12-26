@@ -9,6 +9,7 @@ import {
   MessageSquare,
   History,
 } from "lucide-react";
+import type { Assignment } from "../actions/model";
 import type { Saved } from "../readiness/model";
 import type { Book } from "../agency";
 import { api, briefingDownload } from "../api";
@@ -23,6 +24,7 @@ import "../review/review.css";
 import "./studio.css";
 
 type Props = {
+  assign: (item: Assignment) => void;
   initial?: Saved;
   book: Book;
   portal: string;
@@ -39,6 +41,7 @@ function Review({
   portal,
   canEdit,
   publisher,
+  assign,
   canExport,
   select,
   edit,
@@ -145,6 +148,25 @@ function Review({
                 {latest ? "Edit briefing" : "Copy to new briefing"}
               </button>
             )}
+            {published &&
+              canEdit &&
+              deck.history.find((r) => r.state === "Published")?.id ===
+                deck.id && (
+                <button
+                  className="agency-primary"
+                  onClick={() =>
+                    assign({
+                      briefing: id,
+                      position: index + 1,
+                      heading: slide.heading,
+                      version: deck.revision,
+                      deck: deck.title,
+                    })
+                  }
+                >
+                  Create action
+                </button>
+              )}
             {published && canExport && (
               <button
                 onClick={() =>

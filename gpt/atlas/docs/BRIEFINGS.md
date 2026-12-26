@@ -35,6 +35,10 @@ The library shows 12 results per page. **Current versions** shows the newest ver
 
 **Compare revisions** shows changes to the title, publication status, pinned decision and each slide position. A reorder appears as changes at the affected positions. Editors can also review changed speaker notes. The revision selector lists the latest 30 accessible versions and the selected revision. Use the library history to open older versions. The latest 50 comments are available per revision. Alerts, source files and live operational feeds are outside the slide data. The chart source is always a frozen training decision.
 
+## Turn a slide into an action
+
+On a current publication, choose **Create action**. The [Action tracker](ACTIONS.md) pins the slide, owner and deadline. Work reports and review comments stay in the tracker.
+
 ## Verification
 
 - Run `bin/check` for service, permission, contract and frontend checks. Run `bin/e2e` for the analyst, publisher and reader workflow.

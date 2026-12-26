@@ -34,6 +34,7 @@ import {
 } from "lucide-react";
 import { api, type Account, type Portal } from "./api";
 import { Modal } from "./panels";
+import type { Assignment } from "./actions/model";
 import type { Saved as ReadinessDecision } from "./readiness/model";
 import { servicePlan } from "./servicePlan";
 
@@ -53,6 +54,7 @@ const insightViews = {
     View: lazy(() => import("./insights/Workshop")),
   },
 };
+const Tracker = lazy(() => import("./actions/Tracker"));
 const Studio = lazy(() => import("./briefings/Studio"));
 const Planner = lazy(() => import("./readiness/Planner"));
 const Handovers = lazy(() => import("./handovers/Handovers"));
@@ -923,9 +925,12 @@ export function Agency({
     | "handovers"
     | "planner"
     | "studio"
+    | "actions"
   >("register");
   const [stream, focus] = useState("");
   const [seedDecision, seedBriefing] = useState<ReadinessDecision>();
+  const [assignment, prepare] = useState<Assignment>();
+  const tracking = view === "actions";
   const studio = view === "studio";
   const planning = view === "planner";
   const [briefId, targetBrief] = useState("");
@@ -1084,23 +1089,25 @@ export function Agency({
             <div>
               <small className="mono">{portal} / Training workspace</small>
               <h1>
-                {studio
-                  ? "Briefing studio"
-                  : planning
-                    ? "Readiness planner"
-                    : handovers
-                      ? "Shift handovers"
-                      : alerts
-                        ? "Alerts"
-                        : reviewing
-                          ? "Record review"
-                          : copilot
-                            ? "ATLAS AI Copilot"
-                            : brief
-                              ? "Shift brief"
-                              : insights
-                                ? insightName
-                                : p.heading}
+                {tracking
+                  ? "Action tracker"
+                  : studio
+                    ? "Briefing studio"
+                    : planning
+                      ? "Readiness planner"
+                      : handovers
+                        ? "Shift handovers"
+                        : alerts
+                          ? "Alerts"
+                          : reviewing
+                            ? "Record review"
+                            : copilot
+                              ? "ATLAS AI Copilot"
+                              : brief
+                                ? "Shift brief"
+                                : insights
+                                  ? insightName
+                                  : p.heading}
               </h1>
             </div>
             <div className="row right wrap">
@@ -1196,6 +1203,7 @@ export function Agency({
                 !copilot &&
                 !alerts &&
                 !handovers &&
+                !tracking &&
                 !studio &&
                 !planning && (
                   <p role="alert">
@@ -1205,7 +1213,12 @@ export function Agency({
                     {portal === "Defence" && " Simulation unavailable."}
                   </p>
                 )}
-              {(alerts || brief || handovers || planning || studio) && (
+              {(alerts ||
+                brief ||
+                handovers ||
+                planning ||
+                studio ||
+                tracking) && (
                 <div className="row wrap agency-handover-nav">
                   <button
                     onClick={() => {
@@ -1239,11 +1252,43 @@ export function Agency({
                     <Presentation size={16} />
                     {studio ? "Back to register" : "Briefing studio"}
                   </button>
+                  {canEdit && (
+                    <button
+                      onClick={() => {
+                        prepare(undefined);
+                        setView(tracking ? "register" : "actions");
+                        pick("");
+                        announce("");
+                      }}
+                    >
+                      <ClipboardCheck size={16} />
+                      {tracking ? "Back to register" : "Action tracker"}
+                    </button>
+                  )}
                 </div>
               )}
-              {studio ? (
+              {tracking && canEdit ? (
+                <Suspense fallback={<p>Opening action tracker…</p>}>
+                  <Tracker
+                    book={book}
+                    initial={assignment}
+                    publisher={account.role === "publisher"}
+                    portal={portal}
+                    refresh={() => void query.refetch()}
+                    studio={() => {
+                      seedBriefing(undefined);
+                      setView("studio");
+                    }}
+                  />
+                </Suspense>
+              ) : studio ? (
                 <Suspense fallback={<p>Opening briefing studio…</p>}>
                   <Studio
+                    assign={(item) => {
+                      prepare(item);
+                      setView("actions");
+                      window.scrollTo(0, 0);
+                    }}
                     initial={seedDecision}
                     book={book}
                     canEdit={canEdit}

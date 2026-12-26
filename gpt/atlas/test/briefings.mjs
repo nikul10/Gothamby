@@ -90,6 +90,16 @@ try {
     await dialog.getByText("Questions for the next shift").waitFor();
     await page.keyboard.press("Escape");
     await button("Cancel edit").click();
+    await page.getByLabel("Library view").selectOption("history");
+    await page.getByLabel("Search briefings").fill("training");
+    await button("Search").click();
+    await button("Action tracker").click();
+    await page.locator(".ba-stats").waitFor();
+    await page.getByRole("button", { name: /Due in 24h/ }).click();
+    await page.getByLabel("Search actions").fill("Shift");
+    await button("Find actions").click();
+    await page.getByRole("heading", { name: /Due in 24h · [0-9]+/ }).waitFor();
+    await inspect("actions-" + portal);
     await page.setViewportSize({ width: 1440, height: 960 });
   }
   await button("Sign out").click();
@@ -103,6 +113,7 @@ try {
   await button("Briefing studio").click();
   await page.getByRole("heading", { name: "Briefings", exact: true }).waitFor();
   assert.equal(await button("New briefing").count(), 0);
+  assert.equal(await button("Action tracker").count(), 0);
   await button("Sign out").click();
   console.log(
     JSON.stringify({ engine: browser.version(), results, errors }, null, 2),

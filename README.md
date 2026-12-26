@@ -45,9 +45,13 @@ In Police, CID or Defence, choose **Alerts → Readiness planner**. Compare two 
 
 ## Briefing studio
 
-Choose **Alerts → Briefing studio** in Police, CID or Defence. Create a slide deck from a saved decision, leave feedback on a specific revision and let a publisher share slides with workspace readers. The [Phase 6 guide](gpt/atlas/docs/BRIEFINGS.md) covers roles, presentation controls and HTML export.
+Choose **Alerts → Briefing studio** in Police, CID or Defence. Create a slide deck from a saved decision, search past publications and compare revisions before sharing slides with workspace readers. The [Phase 6 guide](gpt/atlas/docs/BRIEFINGS.md) covers roles, presentation controls and HTML export.
 
 ![Police briefing editor](gpt/atlas/docs/screens/studio-police.png)
+
+## Action tracker
+
+Choose **Alerts → Briefing studio → Latest publications** and select **Create action** on a slide. Track deadlines and corrections in **Alerts → Action tracker**. The [Phase 7 guide](gpt/atlas/docs/ACTIONS.md) explains assignment, submission and independent verification.
 
 ## Agency analysis
 

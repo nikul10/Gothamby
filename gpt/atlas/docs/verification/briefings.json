@@ -26,6 +26,30 @@
       "violations": []
     },
     {
+      "label": "actions-Police",
+      "width": 1440,
+      "actual": 1440,
+      "violations": []
+    },
+    {
+      "label": "actions-Police",
+      "width": 1024,
+      "actual": 1024,
+      "violations": []
+    },
+    {
+      "label": "actions-Police",
+      "width": 768,
+      "actual": 768,
+      "violations": []
+    },
+    {
+      "label": "actions-Police",
+      "width": 360,
+      "actual": 360,
+      "violations": []
+    },
+    {
       "label": "studio-CID",
       "width": 1440,
       "actual": 1440,
@@ -50,6 +74,30 @@
       "violations": []
     },
     {
+      "label": "actions-CID",
+      "width": 1440,
+      "actual": 1440,
+      "violations": []
+    },
+    {
+      "label": "actions-CID",
+      "width": 1024,
+      "actual": 1024,
+      "violations": []
+    },
+    {
+      "label": "actions-CID",
+      "width": 768,
+      "actual": 768,
+      "violations": []
+    },
+    {
+      "label": "actions-CID",
+      "width": 360,
+      "actual": 360,
+      "violations": []
+    },
+    {
       "label": "studio-Defence",
       "width": 1440,
       "actual": 1440,
@@ -69,6 +117,30 @@
     },
     {
       "label": "studio-Defence",
+      "width": 360,
+      "actual": 360,
+      "violations": []
+    },
+    {
+      "label": "actions-Defence",
+      "width": 1440,
+      "actual": 1440,
+      "violations": []
+    },
+    {
+      "label": "actions-Defence",
+      "width": 1024,
+      "actual": 1024,
+      "violations": []
+    },
+    {
+      "label": "actions-Defence",
+      "width": 768,
+      "actual": 768,
+      "violations": []
+    },
+    {
+      "label": "actions-Defence",
       "width": 360,
       "actual": 360,
       "violations": []
