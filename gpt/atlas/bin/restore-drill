@@ -41,6 +41,28 @@ BEGIN
      EXISTS (SELECT FROM events e LEFT JOIN users u ON u.id=e.actor_id WHERE u.id IS NULL) OR
      EXISTS (SELECT FROM sessions) OR EXISTS (SELECT FROM access_codes)
     THEN RAISE EXCEPTION 'Broken evidence chain or live session'; END IF;
+  -- A saved decision or handover must still resolve to its exact author
+  -- and audit event, including when that membership was later revoked.
+  IF EXISTS (
+    SELECT FROM artifacts a
+    LEFT JOIN memberships m ON m.id=(a.body->>'actor')::uuid
+      AND m.workspace_id=a.workspace_id AND m.user_id=a.author_id
+    LEFT JOIN events e ON e.resource_id=a.id AND e.workspace_id=a.workspace_id
+      AND e.tenant_id=a.tenant_id AND e.actor_id=a.author_id
+      AND e.action=CASE WHEN a.kind='agency_plan' THEN 'agency.plan_saved'
+        WHEN a.body->>'state'='Pending' THEN 'agency.handover_sent'
+        ELSE 'agency.handover_responded' END
+    WHERE a.kind IN ('agency_handover','agency_plan') AND (e.id IS NULL OR m.id IS NULL)
+  ) THEN RAISE EXCEPTION 'Missing agency author or audit event'; END IF;
+  -- Historical briefs cite the revision sent, even after a later correction.
+  IF EXISTS (
+    SELECT FROM artifacts a
+    LEFT JOIN LATERAL jsonb_array_elements(a.body->'items') item ON true
+    LEFT JOIN artifacts source ON source.id=(item->>'id')::uuid
+      AND source.workspace_id=a.workspace_id AND source.tenant_id=a.tenant_id
+      AND source.stream_id=(item->>'stream_id')::uuid AND source.revision=(item->>'revision')::bigint
+    WHERE a.kind='agency_handover' AND source.id IS NULL
+  ) THEN RAISE EXCEPTION 'Missing handover source revision'; END IF;
 END $verify$;
 -- Damage only the disposable restore. Rebuild live values from immutable
 -- records and compare each row, including late corrections.
@@ -131,8 +153,9 @@ BEGIN
   IF EXISTS(SELECT FROM entities) THEN RAISE EXCEPTION 'Revocation not applied'; END IF;
 END $check$;
 SQL
+agency_rows=$(sql "$target" -c "SELECT count(*) FROM artifacts WHERE kind IN ('agency_handover','agency_plan')")
 # Only remove the directory made by this script under the private drill prefix.
 if [[ "$work" =~ ^tmp/drill\.[a-zA-Z0-9]{8}$ ]]; then
   find "$work" -depth -delete
 fi
-printf '{"status":"verified","elapsed_seconds":%d,"lost_fixture_rows":0,"stock_reconstructed":true,"groups_reconstructed":true,"completed":"%s"}\n' "$((SECONDS-started))" "$(date -u +%FT%TZ)" | tee tmp/restore.json
+printf '{"status":"verified","elapsed_seconds":%d,"lost_fixture_rows":0,"stock_reconstructed":true,"groups_reconstructed":true,"agency_records_checked":%d,"completed":"%s"}\n' "$((SECONDS-started))" "$agency_rows" "$(date -u +%FT%TZ)" | tee tmp/restore.json

@@ -13,6 +13,8 @@ From **Alerts**, **Shift brief** or **Handovers**, choose **Readiness planner**.
 5. As an analyst or publisher, choose a preferred plan, explain why and confirm the assumptions. **Save decision** records a shared snapshot. A reader can run comparisons and inspect history.
 6. Change the inputs or queue. **Recalculate with current queue** runs both saved assumptions again and shows the saved rationale and the change in completions, carryover and deadlines at risk. Further edits flag which plan has different inputs. The original entry remains in history. Use **Refresh plans** to pick up deadlines as time passes.
 
+[View an example of a saved decision after changing Plan B](screens/readiness-replay.png)
+
 ## Counting rules
 
 Each open alert contributes one review for the current record revision, even if several reasons apply. Police includes new or urgent unresolved incidents, CID includes cases with pending exhibit receipts and Defence includes equipment in service. All three include overdue follow-ups and those due within 24 hours. The query covers the full visible workload beyond the register's 500-row limit.

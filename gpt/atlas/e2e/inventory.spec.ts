@@ -1071,6 +1071,42 @@ test("Agency shift exchange checks changed alerts before two-person acknowledgem
     await expect(
       page.getByRole("heading", { name: title, exact: true }),
     ).toBeVisible();
+    await press(page, "Readiness planner").click();
+    await page.getByLabel("Plan B Shift hours").selectOption("3");
+    await expect(page.locator(".rp-hours")).toBeVisible();
+    await page.getByLabel("Preferred plan").selectOption("B");
+    const note = "Reserve review time for " + title;
+    await page.getByLabel("Decision note").fill(note);
+    await expect(press(page, "Save decision")).toBeDisabled();
+    await page.getByLabel(/I reviewed both projections/).check();
+    await press(page, "Save decision").click();
+    const saved = page.locator(".rp-history article").filter({ hasText: note });
+    await expect(saved).toBeVisible();
+    await page.getByLabel("Plan B Shift hours").selectOption("1");
+    await expect(page.locator(".rp-hours")).toHaveCount(0);
+    await saved
+      .getByRole("button", { name: "Recalculate with current queue" })
+      .click();
+    await expect(page.getByLabel("Plan B Shift hours")).toHaveValue("3");
+    await expect(saved).toContainText(note);
+    const comparison = page.locator(".rp-baseline");
+    await expect(comparison).toContainText(note);
+    await expect(comparison).toContainText("Plan B · Original inputs");
+    await page.getByLabel("Plan B Shift hours").selectOption("2");
+    await expect(comparison).toContainText("Plan B · Inputs changed");
+    await expect(comparison).toContainText("Plan A · Original inputs");
+    await expect(saved).toContainText("3h");
+    if (process.env.ATLAS_CAPTURE === "1")
+      await page.screenshot({ path: "tmp/planner-replay.png", fullPage: true });
+    await press(page, "Hide comparison").click();
+
+    await page.getByLabel("Filter projected queue").selectOption("handover");
+    await page
+      .locator(".rp-task")
+      .filter({ hasText: title })
+      .getByRole("button", { name: "Open brief" })
+      .click();
+    await expect(press(page, "Withdraw handover")).toBeVisible();
     await signIn(receiver, "publisher");
     await locate(receiver);
     await receiver.getByLabel("Review note").fill("Desk confirmed");

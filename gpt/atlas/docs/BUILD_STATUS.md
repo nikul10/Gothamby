@@ -8,6 +8,14 @@ The working directory is `/workspace/Gothamby/gpt/atlas` on local branch `work`,
 
 From `gpt/atlas`, run `bin/setup`, `bin/demo`, then `bin/dev`. Use the printed URL, normally http://127.0.0.1:3000 on the Docker host. Sign in as `analyst@example.invalid` using the analyst entry in the private file `tmp/demo-development.json`. The web and Solid Queue worker share the local database. Stop bin/dev with Ctrl+C and stop remaining services with `docker compose stop`. See the [runbook](RUNBOOK.md), [walkthrough](WALKTHROUGH.md), [decisions](DECISIONS.md) and [scenario matrix](TRACEABILITY.md).
 
+## Phase 4 deadlines and Phase 5 readiness · 2026-12-26
+
+[Handovers](HANDOVERS.md) now support literal search, optional acknowledgement windows and filters for overdue briefs or those due within an hour. The [readiness planner](READINESS.md) estimates administrative review capacity for Police, CID and Defence. Saved decisions preserve the rationale and original estimates when the user [recalculates](screens/readiness-replay.png). The roster and outages are simulated.
+
+Cloud checks passed for 90 API operations, 101 Rails tests with 2,194 assertions, 37 Vitest tests, lint and type checking. Brakeman, bundle-audit and npm audit reported no findings. All 12 Chromium journeys passed together in 1.7 minutes. The two-account journey passed again after adding explicit checks for saved versus edited inputs. The [planner audit](verification/readiness.json) covered three workspaces at four widths from 360 to 1440 px with no overflow or automated accessibility findings. Manual assistive technology testing remains open.
+
+The [load exercise](verification/readiness-load.json) measured a median of 835.5 ms over five sequential comparisons of 5,008 synthetic tasks. This is a server measurement on one Cloud instance. The [isolated recovery drill](verification/restore.json) reconciled 17 plan and handover revisions with their authors and audit events, checked exact handover source revisions and reported zero lost fixture rows.
+
 ## Shift handovers and alert routing · 2026-12-26
 
 [Team alerts](ALERTS.md) now support assignment and escalation. Only a publisher can clear an escalation. [Shift handovers](HANDOVERS.md) bundle up to 12 current alert snapshots with shared notes for a named colleague in the same workspace. Submissions, responses and corrections preserve prior versions. The server checks source revisions, deadline rules and review changes before acknowledging receipt.
