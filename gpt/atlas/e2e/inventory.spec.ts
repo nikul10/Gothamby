@@ -1059,11 +1059,18 @@ test("Agency shift exchange checks changed alerts before two-person acknowledgem
       .filter({ hasText: title })
       .click();
     await page.getByLabel("Brief title").fill(title);
+    await page.getByLabel("Acknowledgement window").selectOption("1");
     await page.getByLabel("Receiving colleague").selectOption({ index: 1 });
     await page.getByLabel("Shift notes").fill("Check the review status");
     await page.getByLabel(/I checked the notes/).check();
     await press(page, "Send handover").click();
     await expect(press(page, "Withdraw handover")).toBeVisible();
+    await page.getByLabel("Search handovers").fill(title);
+    await press(page, "Find briefs").click();
+    await page.getByRole("button", { name: /Due in 1h · 1$/ }).click();
+    await expect(
+      page.getByRole("heading", { name: title, exact: true }),
+    ).toBeVisible();
     await signIn(receiver, "publisher");
     await locate(receiver);
     await receiver.getByLabel("Review note").fill("Desk confirmed");

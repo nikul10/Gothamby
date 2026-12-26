@@ -86,6 +86,9 @@ try {
     const ack = page.getByLabel(/I checked the notes/);
     assert(await button("Send handover").isDisabled());
     await ack.check();
+    await page.getByLabel("Acknowledgement window").selectOption("4");
+    assert(await button("Send handover").isDisabled());
+    await ack.check();
     assert(await button("Send handover").isEnabled());
     await page
       .getByLabel("Shift notes")

@@ -61,15 +61,23 @@ const agencyAlert = fields(
   },
 );
 const handover = fields(
-  "id stream_id title revision created_at sender recipient actor state count",
-  { revision: int, count: int },
+  "id stream_id title revision created_at sender recipient actor state count hours due timing",
+  {
+    revision: int,
+    count: int,
+    hours: int,
+    due: { type: ["string", "null"] },
+    timing: { type: ["string", "null"] },
+  },
 );
 const schema = {
   "agencies#handovers": [
     null,
     fields("page counts items", {
       page: int,
-      counts: fields("all incoming sent returned", {
+      counts: fields("all incoming sent returned overdue soon", {
+        overdue: int,
+        soon: int,
         all: int,
         incoming: int,
         sent: int,
@@ -526,6 +534,7 @@ const writes = {
     note: { type: "string", maxLength: 1200 },
     reviewed: { const: true },
     previous_id: str,
+    hours: { enum: [0, 1, 4, 8, 24] },
     items: {
       ...array(
         fields("id stream_id rules decision_id owner", {
@@ -679,7 +688,18 @@ for (const [, verb, route, action] of source.matchAll(
     for (const k of ["before", "actor", "from", "to", "action_name"])
       add(k, "query", false);
   if (action === "agencies#handovers") {
-    add("group", "query", false, "all, incoming, sent or returned");
+    add(
+      "group",
+      "query",
+      false,
+      "all, incoming, sent, returned, overdue or soon",
+    );
+    add(
+      "q",
+      "query",
+      false,
+      "Search title, notes, response or included record titles",
+    );
     add("page", "query", false, "Page starting at 1");
   }
   if (action === "agencies#alerts") {

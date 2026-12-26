@@ -3,6 +3,8 @@ import type { Summary } from "../review/model";
 export const filters = {
   all: "All briefs",
   incoming: "Awaiting me",
+  soon: "Due in 1h",
+  overdue: "Overdue",
   sent: "Sent by me",
   returned: "Needs correction",
 };
@@ -13,6 +15,9 @@ export type Brief = Summary & {
   actor: string;
   state: "Pending" | "Returned" | "Acknowledged" | "Withdrawn";
   count: number;
+  hours: number;
+  due: string | null;
+  timing: string | null;
 };
 export type List = {
   counts: Record<Filter, number>;

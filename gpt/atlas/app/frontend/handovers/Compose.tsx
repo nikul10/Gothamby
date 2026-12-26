@@ -63,6 +63,7 @@ export default function Compose({
     previous?.handover.title ?? titles[portal] + " · Shift handover",
   );
   const [recipient, assign] = useState(previous?.handover.recipient ?? "");
+  const [hours, setHours] = useState(previous?.handover.hours ?? 0);
   const [note, write] = useState(previous?.note ?? "");
   const [items, set] = useState<Alert[]>(
     () =>
@@ -114,6 +115,7 @@ export default function Compose({
         "agency/handovers",
         {
           title,
+          hours,
           recipient,
           note,
           items: items.map(reference),
@@ -274,6 +276,24 @@ export default function Compose({
           {!targets.length && (
             <p role="alert">Another active analyst or publisher is required.</p>
           )}
+          <label>
+            Acknowledgement window
+            <select
+              disabled={busy}
+              value={hours}
+              onChange={(e) => {
+                setHours(Number(e.target.value));
+                change();
+              }}
+            >
+              <option value={0}>No deadline</option>
+              {[1, 4, 8, 24].map((n) => (
+                <option key={n} value={n}>
+                  {n} {n === 1 ? "hour" : "hours"} from submission
+                </option>
+              ))}
+            </select>
+          </label>
           <label>
             Shift notes
             <textarea

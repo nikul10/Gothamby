@@ -182,6 +182,18 @@ function Read({
             {ownerName(h.sender, book)} → {ownerName(h.recipient, book)} ·{" "}
             {utc(h.created_at)}
           </small>
+          {h.due && (
+            <p
+              className={
+                data.head === h.id && h.timing === "Overdue" ? "ho-warning" : ""
+              }
+            >
+              {data.head !== h.id && h.state === "Pending"
+                ? "Original deadline"
+                : h.timing}{" "}
+              · {utc(h.due)}
+            </p>
+          )}
           <p className="al-note">{data.note}</p>
           {data.response && (
             <p className="al-note">
@@ -266,6 +278,8 @@ export default function Handovers({
   review,
   pick,
 }: Props) {
+  const [q, search] = useState("");
+  const [text, edit] = useState("");
   const [mode, change] = useState<Filter>("all");
   const [id, select] = useState("");
   const [page, go] = useState(1);
@@ -274,11 +288,12 @@ export default function Handovers({
   const [message, announce] = useState("");
   const path =
     "agency/handovers?" +
-    new URLSearchParams({ page: String(page), group: mode });
+    new URLSearchParams({ page: String(page), group: mode, q });
   const query = useQuery({
     queryKey: ["handover-list", book.member, book.watermark, path],
     queryFn: () => api<List>(path),
     enabled: !draft,
+    refetchInterval: 30000,
   });
   const list = query.data;
   const active = id || list?.items[0]?.id;
@@ -295,6 +310,8 @@ export default function Handovers({
   function saved(next: string) {
     compose(undefined);
     change("all");
+    search("");
+    edit("");
     go(1);
     select(next);
     announce("Handover saved to the shared workspace.");
@@ -363,6 +380,39 @@ export default function Handovers({
                   <RotateCcw size={14} />
                 </button>
               </header>
+              <form
+                className="rv-find row wrap"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  search(text.trim());
+                  go(1);
+                  select("");
+                  announce("");
+                }}
+              >
+                <input
+                  type="search"
+                  placeholder="Brief, note or record title"
+                  aria-label="Search handovers"
+                  maxLength={100}
+                  value={text}
+                  onChange={(e) => edit(e.target.value)}
+                />
+                <button>Find briefs</button>
+                {q && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      go(1);
+                      select("");
+                      search("");
+                      edit("");
+                    }}
+                  >
+                    Clear search
+                  </button>
+                )}
+              </form>
               {query.isError ? (
                 <p role="alert">Unable to load handovers. Refresh to retry.</p>
               ) : !list ? (
@@ -386,6 +436,13 @@ export default function Handovers({
                         {h.count === 1 ? "alert" : "alerts"}
                       </span>
                       <b>{h.title}</b>
+                      {h.due && (
+                        <small
+                          className={h.timing === "Overdue" ? "ho-warning" : ""}
+                        >
+                          {h.timing} · {utc(h.due)}
+                        </small>
+                      )}
                       <small>
                         {ownerName(h.sender, book)} →{" "}
                         {ownerName(h.recipient, book)}

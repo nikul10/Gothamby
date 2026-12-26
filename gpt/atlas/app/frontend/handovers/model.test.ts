@@ -12,6 +12,9 @@ const brief: Brief = {
   recipient: "two",
   actor: "one",
   count: 1,
+  hours: 0,
+  due: null,
+  timing: null,
 };
 const entry: Alert = {
   id: "x",

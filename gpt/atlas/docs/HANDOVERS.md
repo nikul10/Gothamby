@@ -15,6 +15,12 @@ Use fictional details and two separate browser sessions with active analyst and 
 5. As the publisher, open **Handovers → Awaiting me**. Choose **Inspect** on an entry to see its original revision. **Explore current record** opens the [record review](RECORD_REVIEW.md) workspace.
 6. If the details still match, enter a response, confirm the review and choose **Acknowledge**. To try the correction workflow, first clear the escalation with a note in **Alerts**. Return to the brief to compare the saved and current details.
 
+## Find briefs and track deadlines
+
+Choose an optional **Acknowledgement window** of 1, 4, 8 or 24 hours. The clock starts when the server accepts a submission. A corrected submission gets a fresh window. Existing briefs without deadlines remain valid. A late response is allowed and recorded.
+
+Search titles, notes, responses or included record titles using **Find briefs**. Counts reflect that search and only the latest version of each brief. **Due in 1h** and **Overdue** cover all pending briefs in the workspace. **Awaiting me** sorts by the nearest deadline first. Times are UTC. The list checks for changes every 30 seconds while open.
+
 ## What happens when something changes
 
 ![Recipient comparing a submitted escalation with the current alert](screens/handover-changes.png)

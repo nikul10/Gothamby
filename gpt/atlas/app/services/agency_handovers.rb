@@ -16,10 +16,21 @@ class AgencyHandovers
   def list(input)
     page = input.fetch(:page, "1")
     invalid unless page.is_a?(String) && page.match?(/\A[1-9]\d{0,4}\z/)
+    q = input.fetch(:q, "")
+    invalid unless q.is_a?(String) && q.length <= 100 && !q.include?("\u0000")
     heads = @rows.heads
+    if q.present?
+      heads = heads.where("concat_ws(chr(10), title, body->>'note', body->>'response', jsonb_path_query_array(body, '$.items[*].title')::text) ILIKE ?",
+        "%#{ApplicationRecord.sanitize_sql_like(q.strip)}%")
+    end
+    pending = heads.where("body->>'state' = 'Pending'")
+    due = pending.where("body->>'due' IS NOT NULL")
+    now = Time.current
     scopes = {
       "all" => heads,
       "incoming" => heads.where("body->>'recipient' = ? AND body->>'state' = 'Pending'", @member.id),
+      "overdue" => due.where("(body->>'due')::timestamptz < ?", now),
+      "soon" => due.where("(body->>'due')::timestamptz BETWEEN ? AND ?", now, now + 1.hour),
       "sent" => heads.where("body->>'sender' = ?", @member.id),
       "returned" => heads.where("body->>'sender' = ? AND body->>'state' = 'Returned'", @member.id)
     }
@@ -27,6 +38,7 @@ class AgencyHandovers
     scope = scopes.fetch(group) { invalid }
     counts = scopes.transform_values(&:count)
     number = page.to_i.clamp(1, [ 1, (counts[group] + PAGE - 1) / PAGE ].max)
+    scope = scope.order(Arel.sql("body->>'due' ASC NULLS LAST")) if %w[soon overdue incoming].include?(group)
     rows = scope.order(created_at: :desc, id: :asc).limit(PAGE).offset((number - 1) * PAGE)
     { page: number, counts: counts, items: rows.map { |row| summary(row) } }
   end
@@ -55,6 +67,9 @@ class AgencyHandovers
     invalid unless recipient.is_a?(String) && UUID.match?(recipient)
     target = AgencyFollowUp.candidates(@member).find_by(id: recipient)
     invalid unless target && target.user_id != @member.user_id && input[:reviewed] == true
+    hours = input.fetch(:hours, 0)
+    invalid unless hours.is_a?(Integer) && [ 0, 1, 4, 8, 24 ].include?(hours)
+    due = hours.positive? ? hours.hours.from_now.utc.iso8601(3) : nil
     title = text(input[:title], 100)
     invalid if title.match?(/[[:cntrl:]]/)
     items = input[:items]
@@ -74,7 +89,7 @@ class AgencyHandovers
       source
     end
     Artifact.append!(@member, KIND, title, {
-      state: "Pending", sender: @member.id, recipient: recipient, actor: @member.id,
+      hours: hours, due: due, state: "Pending", sender: @member.id, recipient: recipient, actor: @member.id,
       note: text(input[:note], 1200), items: snapshots, response: nil
     }, previous: previous)
   end
@@ -105,7 +120,18 @@ class AgencyHandovers
   private
 
   def summary(row)
+    due = row.body["due"]
+    pending = row.body["state"] == "Pending"
+    timing = if due
+      remaining = Time.iso8601(due) - (pending ? Time.current : row.created_at)
+      if pending
+        remaining.negative? ? "Overdue" : (remaining <= 3600 ? "Due within an hour" : "Due")
+      else
+        remaining.negative? ? "Responded late" : "Responded on time"
+      end
+    end
     row.slice(:id, :stream_id, :title, :revision, :created_at)
+      .merge(due: due, timing: timing, hours: row.body.fetch("hours", 0))
       .merge(row.body.slice("sender", "recipient", "state", "actor")).merge(count: row.body["items"].size)
   end
 

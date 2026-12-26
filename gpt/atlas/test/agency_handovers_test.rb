@@ -22,6 +22,30 @@ class AgencyHandoversTest < ActiveSupport::TestCase
     { operation: "Acknowledge", reviewed: true, response: "Checked" }
   end
 
+  test "deadline filters and searches use only the latest version and keep late receipts" do
+    exercise do
+      assert_raises(WarehouseImport::Invalid) { @service.submit(input.merge(hours: -1)) }
+      assert_raises(WarehouseImport::Invalid) { @service.submit(input.merge(hours: "8")) }
+      sent = @service.submit(input.merge(hours: 4, title: "Special 40% check"))
+      assert_equal sent.id, @service.list(q: "40%")[:items].first[:id]
+      assert_equal sent.id, @service.list(q: "EVENING DESK EXERCISE")[:items].first[:id]
+      assert_empty @service.list(group: "soon", q: "40%")[:items]
+      travel 3.hours + 10.minutes do
+        assert_equal sent.id, @service.list(group: "soon", q: "40%")[:items].first[:id]
+      end
+      travel 5.hours do
+        assert_equal sent.id, @service.list(group: "overdue", q: "40%")[:items].first[:id]
+        @recipient.within do
+          receiver = AgencyHandovers.new(@recipient)
+          ack = receiver.respond(sent.id, acknowledge)
+          assert_empty receiver.list(group: "overdue", q: "40%")[:items]
+          assert_equal "Responded late", receiver.detail(ack.id)[:handover][:timing]
+          assert_equal ack.id, receiver.list(q: "checked")[:items].first[:id]
+        end
+      end
+    end
+  end
+
   test "only the recipient may acknowledge a frozen set of reviewed references" do
     exercise do
       data = input

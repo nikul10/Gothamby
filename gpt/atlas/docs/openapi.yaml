@@ -53,7 +53,13 @@ paths:
         - name: group
           in: query
           required: false
-          description: all, incoming, sent or returned
+          description: all, incoming, sent, returned, overdue or soon
+          schema:
+            type: string
+        - name: q
+          in: query
+          required: false
+          description: Search title, notes, response or included record titles
           schema:
             type: string
         - name: page
@@ -83,6 +89,8 @@ paths:
                       - incoming
                       - sent
                       - returned
+                      - overdue
+                      - soon
                     properties:
                       all:
                         type: integer
@@ -91,6 +99,10 @@ paths:
                       sent:
                         type: integer
                       returned:
+                        type: integer
+                      overdue:
+                        type: integer
+                      soon:
                         type: integer
                   items:
                     type: array
@@ -107,6 +119,9 @@ paths:
                         - actor
                         - state
                         - count
+                        - hours
+                        - due
+                        - timing
                       properties:
                         id:
                           type: string
@@ -128,6 +143,16 @@ paths:
                           type: string
                         count:
                           type: integer
+                        hours:
+                          type: integer
+                        due:
+                          type:
+                            - string
+                            - "null"
+                        timing:
+                          type:
+                            - string
+                            - "null"
         default:
           $ref: "#/components/responses/Problem"
     post:
@@ -244,6 +269,13 @@ paths:
                   const: true
                 previous_id:
                   type: string
+                hours:
+                  enum:
+                    - 0
+                    - 1
+                    - 4
+                    - 8
+                    - 24
   /agency/handovers/{id}:
     get:
       operationId: agencies_handover
@@ -301,6 +333,9 @@ paths:
                       - actor
                       - state
                       - count
+                      - hours
+                      - due
+                      - timing
                     properties:
                       id:
                         type: string
@@ -322,6 +357,16 @@ paths:
                         type: string
                       count:
                         type: integer
+                      hours:
+                        type: integer
+                      due:
+                        type:
+                          - string
+                          - "null"
+                      timing:
+                        type:
+                          - string
+                          - "null"
                   note:
                     type: string
                   response:
@@ -480,6 +525,9 @@ paths:
                         - actor
                         - state
                         - count
+                        - hours
+                        - due
+                        - timing
                       properties:
                         id:
                           type: string
@@ -501,6 +549,16 @@ paths:
                           type: string
                         count:
                           type: integer
+                        hours:
+                          type: integer
+                        due:
+                          type:
+                            - string
+                            - "null"
+                        timing:
+                          type:
+                            - string
+                            - "null"
         default:
           $ref: "#/components/responses/Problem"
   /agency/handovers/{id}/respond:
