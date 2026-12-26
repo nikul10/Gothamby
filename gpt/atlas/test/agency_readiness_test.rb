@@ -35,6 +35,27 @@ class AgencyReadinessTest < ActiveSupport::TestCase
     end
   end
 
+  test "minimum staffing accounts for stranded minutes, impossible shifts and stress rounding" do
+    exercise do
+      task = { kind: "review", created_at: Time.current, rank: 2 }
+      jobs = 3.times.map { |n| task.merge(id: n) }
+      @service.define_singleton_method(:workload) { jobs }
+      a, b = @service.compare(plans: [ plan.merge(review: 40), plan ])[:snapshot][:plans]
+      assert_equal 3, a[:minimum_staff]
+      assert_equal 2, b[:minimum_staff]
+      assert_equal({ completed: 1, missed: 0, finish: 114 }, b[:stress])
+      jobs[0][:due] = 35.minutes.from_now
+      c, d = @service.compare(plans: [ plan, plan.merge(review: 61) ])[:snapshot][:plans]
+      assert_equal 0, c[:missed]
+      assert_equal 1, c[:stress][:missed]
+      assert_nil d[:minimum_staff]
+      jobs.replace(25.times.map { |n| task.merge(id: n) })
+      assert_nil @service.compare(plans: [ plan.merge(review: 60), plan ])[:snapshot][:plans][0][:minimum_staff]
+      jobs.clear
+      assert_equal 0, @service.compare(@input)[:snapshot][:plans].first[:minimum_staff]
+    end
+  end
+
   test "pending receipts are separate from open alerts and snapshots retain no task list" do
     exercise do
       r = AgencyRegister.new(@author).create(title: "Training exercise", category: "Lost property", priority: "Urgent", note: "Training")

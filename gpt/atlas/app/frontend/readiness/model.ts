@@ -17,6 +17,8 @@ export type Projection = Plan & {
   remaining: number;
   missed: number;
   hourly: number[];
+  minimum_staff?: number | null;
+  stress?: { completed: number; missed: number; finish: number };
 };
 export type Snapshot = {
   at: string;

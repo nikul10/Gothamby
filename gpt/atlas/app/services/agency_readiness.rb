@@ -107,23 +107,51 @@ class AgencyReadiness
     end
   end
 
-  # Each reviewer starts at minute zero and takes one item at a time.
-  # Continue past the shift boundary to show the implied backlog.
+  # Reuse the same order for capacity and stress projections. Rounding is
+  # per item, so even a one-minute review consumes two minutes under stress.
   def simulate(tasks, plan)
+    ordered = tasks.sort_by { |t| sort_key(t, plan[:order]) }
+    durations = ordered.map { |task| plan.fetch(task[:kind].to_sym) }
+    result = schedule(ordered, durations, plan)
+    stress = schedule(ordered, durations.map { |n| (n * 5 + 3) / 4 }, plan, details: false)
+    plan.merge(result, stress: stress.slice(:completed, :missed, :finish),
+      minimum_staff: minimum_staff(durations, plan[:hours] * 60))
+  end
+
+  def minimum_staff(durations, limit)
+    return 0 if durations.empty?
+    return if durations.max > limit
+    # Start at the total work lower bound. Test every candidate because
+    # uneven task lengths can leave unused time on individual lanes.
+    (durations.sum.ceildiv(limit)..24).find do |staff|
+      lanes = Array.new(staff, 0)
+      durations.all? { |minutes| assign(lanes, minutes) <= limit }
+    end
+  end
+
+  def assign(lanes, minutes)
+    lane = lanes.index(lanes.min)
+    lanes[lane] += minutes
+  end
+
+  def schedule(ordered, durations, plan, details: true)
     available = Array.new(plan[:staff], 0)
     limit = plan[:hours] * 60
+    shift_end = @now + limit.minutes
     schedule = {}
     bins = Array.new(plan[:hours], 0)
-    tasks.sort_by { |t| sort_key(t, plan[:order]) }.each do |task|
-      lane = available.each_index.min_by { |i| available[i] }
-      finish = available[lane] += plan.fetch(task[:kind].to_sym)
+    risks = 0
+    ordered.each_with_index do |task, index|
+      finish = assign(available, durations[index])
       within = finish <= limit
-      missed = !!(task[:due] && task[:due] >= @now && task[:due] < @now + finish.minutes && task[:due] <= @now + limit.minutes)
+      due = task[:due]
+      missed = !!(due && due >= @now && due <= shift_end && due < @now + finish.minutes)
+      risks += 1 if missed
       bins[(finish - 1) / 60] += 1 if within
-      schedule[task[:id]] = { finish: finish, within: within, missed: missed }
+      schedule[task[:id]] = { finish: finish, within: within, missed: missed } if details
     end
-    plan.merge(schedule: schedule, minutes: available.sum, finish: available.max, completed: bins.sum, hourly: bins,
-      remaining: tasks.size - bins.sum, missed: schedule.values.count { |s| s[:missed] })
+    { schedule: schedule, minutes: available.sum, finish: available.max, completed: bins.sum, hourly: bins,
+      remaining: ordered.size - bins.sum, missed: risks }
   end
 
   def matches?(filter, task, a, b)

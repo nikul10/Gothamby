@@ -104,6 +104,12 @@ const snapshot = fields("at watermark roster counts plans", {
       hourly: array(int),
       remaining: int,
       missed: int,
+      minimum_staff: { type: ["integer", "null"], minimum: 0, maximum: 24 },
+      stress: fields("completed missed finish", {
+        completed: int,
+        missed: int,
+        finish: int,
+      }),
     }),
   ),
 });

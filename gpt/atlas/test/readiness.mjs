@@ -71,6 +71,12 @@ try {
     await page.getByLabel("Plan B Shift hours").selectOption("2");
     await page.locator(".rp-hours").waitFor();
     await inspect("planner-" + portal);
+    assert.equal(await page.getByText("25% longer per item").count(), 2);
+    if (portal === "Police") {
+      await button("Use minimum for Plan A").click();
+      assert.equal(await page.getByLabel("Plan A Reviewers").inputValue(), "2");
+      await page.locator(".rp-meter").first().waitFor();
+    }
     await page.getByLabel("Simulate roster outage").check();
     await page.getByText(/Partial results · Roster offline/).waitFor();
     await page.locator(".rp-meter").first().waitFor();

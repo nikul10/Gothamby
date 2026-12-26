@@ -108,6 +108,45 @@ export default function Compare({
                 {duration(result.minutes)} of work
               </small>
             </div>
+            {result.stress && (
+              <div className="rp-stress">
+                <div className="row wrap">
+                  <b>25% longer per item</b>
+                  <small>Rounded up to whole minutes</small>
+                </div>
+                <small>
+                  {result.stress.completed} in shift · {result.stress.missed} at
+                  risk · Clears in {duration(result.stress.finish)}
+                </small>
+                {result.minimum_staff === null ? (
+                  <small className="rp-warn">
+                    Even 24 reviewers cannot clear this shift. Try more hours.
+                  </small>
+                ) : (
+                  !!result.minimum_staff && (
+                    <div className="row wrap">
+                      <small>
+                        Minimum to clear at normal pace ·{" "}
+                        <b>{result.minimum_staff}</b>
+                        {roster != null && result.minimum_staff > roster
+                          ? " · Above roster"
+                          : ""}
+                      </small>
+                      {result.minimum_staff !== plan.staff && (
+                        <button
+                          aria-label={"Use minimum for Plan " + label}
+                          onClick={() =>
+                            change({ ...plan, staff: result.minimum_staff! })
+                          }
+                        >
+                          Use minimum
+                        </button>
+                      )}
+                    </div>
+                  )
+                )}
+              </div>
+            )}
             {plan.hours > 1 && (
               <div>
                 <small>Completions per hour</small>

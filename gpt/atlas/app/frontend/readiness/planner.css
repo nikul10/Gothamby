@@ -200,3 +200,18 @@
 .rp-baseline small {
   display: block;
 }
+.rp-stress {
+  border: 1px solid var(--line);
+  padding: 12px;
+  display: grid;
+  gap: 6px;
+  border-radius: 8px;
+  background: #0c1523;
+}
+.rp-stress button {
+  padding: 5px 9px;
+  font-size: 13px;
+}
+.rp-stress b {
+  color: var(--accent);
+}

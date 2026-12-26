@@ -158,6 +158,25 @@ paths:
                               type: integer
                             missed:
                               type: integer
+                            minimum_staff:
+                              type:
+                                - integer
+                                - "null"
+                              minimum: 0
+                              maximum: 24
+                            stress:
+                              type: object
+                              required:
+                                - completed
+                                - missed
+                                - finish
+                              properties:
+                                completed:
+                                  type: integer
+                                missed:
+                                  type: integer
+                                finish:
+                                  type: integer
                         minItems: 2
                         maxItems: 2
                   token:
@@ -415,6 +434,25 @@ paths:
                                 type: integer
                               missed:
                                 type: integer
+                              minimum_staff:
+                                type:
+                                  - integer
+                                  - "null"
+                                minimum: 0
+                                maximum: 24
+                              stress:
+                                type: object
+                                required:
+                                  - completed
+                                  - missed
+                                  - finish
+                                properties:
+                                  completed:
+                                    type: integer
+                                  missed:
+                                    type: integer
+                                  finish:
+                                    type: integer
                           minItems: 2
                           maxItems: 2
                     actor:
