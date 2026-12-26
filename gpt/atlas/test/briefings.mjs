@@ -100,6 +100,14 @@ try {
     await button("Find actions").click();
     await page.getByRole("heading", { name: /Due in 24h · [0-9]+/ }).waitFor();
     await inspect("actions-" + portal);
+    await button("After-action review").click();
+    await page.getByLabel("Review window").selectOption("14");
+    await page.getByText(/14 days ending/).waitFor();
+    await page.getByRole("button", { name: /^Overdue/ }).click();
+    await page.getByLabel("Results period").selectOption("previous");
+    await page.getByRole("heading", { name: /Overdue · [0-9]+/ }).waitFor();
+    assert.equal(await button("Save report").count(), 0);
+    await inspect("review-" + portal);
     await page.setViewportSize({ width: 1440, height: 960 });
   }
   await button("Sign out").click();

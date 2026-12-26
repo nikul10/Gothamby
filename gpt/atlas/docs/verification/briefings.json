@@ -50,6 +50,30 @@
       "violations": []
     },
     {
+      "label": "review-Police",
+      "width": 1440,
+      "actual": 1440,
+      "violations": []
+    },
+    {
+      "label": "review-Police",
+      "width": 1024,
+      "actual": 1024,
+      "violations": []
+    },
+    {
+      "label": "review-Police",
+      "width": 768,
+      "actual": 768,
+      "violations": []
+    },
+    {
+      "label": "review-Police",
+      "width": 360,
+      "actual": 360,
+      "violations": []
+    },
+    {
       "label": "studio-CID",
       "width": 1440,
       "actual": 1440,
@@ -98,6 +122,30 @@
       "violations": []
     },
     {
+      "label": "review-CID",
+      "width": 1440,
+      "actual": 1440,
+      "violations": []
+    },
+    {
+      "label": "review-CID",
+      "width": 1024,
+      "actual": 1024,
+      "violations": []
+    },
+    {
+      "label": "review-CID",
+      "width": 768,
+      "actual": 768,
+      "violations": []
+    },
+    {
+      "label": "review-CID",
+      "width": 360,
+      "actual": 360,
+      "violations": []
+    },
+    {
       "label": "studio-Defence",
       "width": 1440,
       "actual": 1440,
@@ -141,6 +189,30 @@
     },
     {
       "label": "actions-Defence",
+      "width": 360,
+      "actual": 360,
+      "violations": []
+    },
+    {
+      "label": "review-Defence",
+      "width": 1440,
+      "actual": 1440,
+      "violations": []
+    },
+    {
+      "label": "review-Defence",
+      "width": 1024,
+      "actual": 1024,
+      "violations": []
+    },
+    {
+      "label": "review-Defence",
+      "width": 768,
+      "actual": 768,
+      "violations": []
+    },
+    {
+      "label": "review-Defence",
       "width": 360,
       "actual": 360,
       "violations": []

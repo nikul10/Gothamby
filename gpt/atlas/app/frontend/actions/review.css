@@ -1,0 +1,122 @@
+.aar-overview,
+.aar-bottom {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+}
+.aar-bottom {
+  align-items: start;
+  grid-template-columns: minmax(0, 1.75fr) minmax(290px, 1fr);
+}
+.aar-tools select {
+  min-width: 0;
+  max-width: 100%;
+}
+.aar-tools h2 {
+  margin: 0;
+}
+.aar-stats.ba-stats,
+.aar-rates {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.aar-stats button {
+  height: 100%;
+}
+.aar-rates div {
+  display: grid;
+  gap: 4px;
+}
+.aar-rates strong {
+  font-size: clamp(18px, 2vw, 26px);
+  font-weight: 550;
+  color: var(--agency);
+}
+.aar-trend,
+.aar-item {
+  border-top: 1px solid var(--line);
+  padding-top: 13px;
+}
+.aar-item div {
+  min-width: 0;
+}
+.aar-trend input {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--agency);
+  cursor: pointer;
+}
+.aar-bars {
+  display: flex;
+  height: 92px;
+  align-items: end;
+  margin-top: 10px;
+  border-bottom: 1px solid var(--line);
+  background: repeating-linear-gradient(
+    to top,
+    transparent 0 24%,
+    var(--line) 24% 25%
+  );
+}
+.aar-bars span {
+  flex: 1;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  height: 100%;
+  cursor: pointer;
+}
+.aar-bars [data-selected="true"] {
+  background: var(--tint);
+  outline: 1px solid var(--agency);
+}
+.aar-bars i {
+  width: 41%;
+  max-width: 18px;
+}
+.aar-bars i:first-child,
+.aar-new::before {
+  background: var(--agency);
+}
+.aar-bars i:last-child,
+.aar-done::before {
+  background: #ffbd75;
+}
+.aar-new::before,
+.aar-done::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+}
+.aar .aar-quiet {
+  margin-top: 12px;
+  padding: 28px 15px;
+  text-align: center;
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+}
+@media (max-width: 1050px) {
+  .aar-overview,
+  .aar-bottom {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 590px) {
+  .aar-tools .right {
+    margin-left: 0;
+  }
+  .aar-stats.ba-stats button {
+    padding: 9px 6px;
+  }
+  .aar .aar-stats small {
+    font-size: 12px;
+  }
+  .aar-stats .row {
+    gap: 5px;
+  }
+  .aar-rates {
+    gap: 7px;
+  }
+}

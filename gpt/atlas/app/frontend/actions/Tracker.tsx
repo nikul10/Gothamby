@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   ClipboardCheck,
+  ChartNoAxesCombined,
   History,
   Presentation,
   RefreshCw,
@@ -27,6 +28,7 @@ import { Create, Respond } from "./Forms";
 import "../review/review.css";
 import "../briefings/studio.css";
 import "./tracker.css";
+import { Review } from "./Review";
 
 type Props = {
   book: Book;
@@ -193,6 +195,7 @@ function Inspector({
 }
 export default function Tracker(props: Props) {
   const { book, publisher, initial, refresh, studio, portal } = props;
+  const [reviewing, review] = useState(false);
   const [seed, prepare] = useState(initial);
   const [id, select] = useState("");
   const [group, filter] = useState<Group>("open");
@@ -207,6 +210,7 @@ export default function Tracker(props: Props) {
     "?" +
     new URLSearchParams({ group, owner, order, q, page: String(page) });
   const list = useQuery({
+    enabled: !reviewing,
     queryKey: ["action-queue", book.member, url],
     queryFn: () => api<Queue>(url),
     refetchInterval: 30000,
@@ -220,6 +224,7 @@ export default function Tracker(props: Props) {
     announce("");
   }
   function saved(next: string, view: Group, status: string) {
+    review(false);
     prepare(undefined);
     select(next);
     filter(view);
@@ -231,6 +236,18 @@ export default function Tracker(props: Props) {
     refresh();
     void list.refetch();
   }
+  if (reviewing)
+    return (
+      <Review
+        book={book}
+        publisher={publisher}
+        refresh={refresh}
+        back={() => review(false)}
+        inspect={(action) => (
+          <Inspector key={action} {...props} id={action} saved={saved} />
+        )}
+      />
+    );
   if (list.isError)
     return (
       <div role="alert">
@@ -257,6 +274,13 @@ export default function Tracker(props: Props) {
         </div>
       ) : (
         <>
+          <div className="row wrap">
+            <h2>Work queues</h2>
+            <button className="right" onClick={() => review(true)}>
+              <ChartNoAxesCombined size={16} />
+              After-action review
+            </button>
+          </div>
           <div className="ba-stats">
             {(Object.keys(groups) as Group[]).map((k) => (
               <button
