@@ -135,7 +135,7 @@ class AgencyAccessTest < ActionDispatch::IntegrationTest
       post "#{path}/reports", params: input, headers: fresh.merge("If-Match" => %("#{ws.reload.watermark}")), as: :json
       assert_response :unprocessable_content
       get "#{path}/reports", headers: headers
-      assert_includes response.parsed_body.pluck("id"), id
+      assert_equal id, response.parsed_body.first.fetch("id")
       reader = login("reader", "Defence", "192.0.2.89")
       get "#{path}/reports", headers: reader
       assert_response :forbidden

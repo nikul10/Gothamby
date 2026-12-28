@@ -53,7 +53,6 @@ class AfterActionReviewTest < ActiveSupport::TestCase
       assert_equal 1, report[:items].size
       input = { note: "Check deadlines", token: report[:token], reviewed: true }
       saved = @review.save(input)
-      assert_equal saved.id, @review.history.first[:id]
       action(1.hour.from_now, [ 10.minutes.from_now, "Assign" ])
       travel 1.hour
       assert_equal 14, @review.report({})[:total]

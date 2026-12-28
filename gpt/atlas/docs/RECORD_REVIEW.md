@@ -4,6 +4,8 @@ Open **Record review** in Police, CID or Defence. You can also start from a reco
 
 [Knowledge graph](screens/review-graph.png) · [Phone layout](screens/review-mobile.png) · [Timeline](screens/review-timeline.png) · [Generated report](screens/review-report.png)
 
+Use [Hypotheses](HYPOTHESES.md) to compare alternative explanations, check sensitivity to a source and save a judgment with supporting citations.
+
 ## Try a review
 
 | Agency | Focus record in the training demo | What to check | Report |

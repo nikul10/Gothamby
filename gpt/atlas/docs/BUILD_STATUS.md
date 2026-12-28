@@ -8,6 +8,12 @@ The working directory is `/workspace/Gothamby/gpt/atlas` on local branch `work`,
 
 From `gpt/atlas`, run `bin/setup`, `bin/demo`, then `bin/dev`. Use the printed URL, normally http://127.0.0.1:3000 on the Docker host. Sign in as `analyst@example.invalid` using the analyst entry in the private file `tmp/demo-development.json`. The web and Solid Queue worker share the local database. Stop bin/dev with Ctrl+C and stop remaining services with `docker compose stop`. See the [runbook](RUNBOOK.md), [walkthrough](WALKTHROUGH.md), [decisions](DECISIONS.md) and [scenario matrix](TRACEABILITY.md).
 
+## Phase 9 competing hypotheses · 2026-12-28
+
+[Record review → Hypotheses](HYPOTHESES.md) adds an evidence matrix with citations, grouped conflict counts, sensitivity checks and permanent assessments in Police, CID and Defence. The [desktop](screens/hypotheses.png) and [phone](screens/hypotheses-mobile.png) examples use a fictional CID file.
+
+Cloud verification covered 108 API contracts, 123 Rails tests with 2,404 assertions, 48 frontend tests, type checking, frontend lint and Brakeman. The focused Chromium scenario checked draft retention, saving, source inspection and reader access. The [layout audit](verification/record-review.json) found no automated accessibility violations or horizontal overflow in 36 views. The [restore drill](verification/restore.json) verified 84 agency artifacts including a saved assessment. The Phase 8 ordering check now uses a current save so later browser fixtures can coexist with the historical cutoff test.
+
 ## Phase 7 blockers and Phase 8 after-action review · 2026-12-26
 
 Owners can pause and resume work with reasons in the [action tracker](ACTIONS.md). The deadline survives both transitions. Analysts and publishers can compare rolling periods, trace previous queue states and open the latest action from [After-action review](AFTER_ACTION.md). Publishers can save a signed-off summary and note.

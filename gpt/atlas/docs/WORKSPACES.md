@@ -8,6 +8,8 @@ Open [AI Copilot](COPILOT.md) for source-linked reports, universal search and on
 
 Open [Record review](RECORD_REVIEW.md) to inspect links, trace events and save a reviewed report with citations.
 
+Choose [Hypotheses](HYPOTHESES.md) inside Record review to weigh alternative explanations and test the effect of removing one source group.
+
 Use [Alerts](ALERTS.md) to filter current conditions, claim a review and record a decision for your team.
 
 Open [Handovers](HANDOVERS.md) from Alerts or Shift brief to send a colleague a set of open alerts for acknowledgement.

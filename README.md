@@ -19,6 +19,12 @@ Open **AI Copilot** in Police, CID or Defence. Ask a supported question, search 
 
 ![ATLAS AI Copilot](gpt/atlas/docs/screens/copilot.png)
 
+## Competing hypotheses
+
+In **Record review → Hypotheses**, compare up to four possible explanations against pinned record revisions and linked documents. Test the result without one source group, then record what evidence is still missing. The [Phase 9 guide](gpt/atlas/docs/HYPOTHESES.md) explains the calculation and the limits of the comparison.
+
+![Saved assessment with source citations](gpt/atlas/docs/screens/hypotheses.png)
+
 ## Record review
 
 Open **Record review** in Police, CID or Defence to explore record connections, filter a timeline and prepare a handover, custody review or equipment service brief. Follow a saved report's citations back to the original revisions. See the [Phase 2 guide](gpt/atlas/docs/RECORD_REVIEW.md) for training exercises and export permissions.
