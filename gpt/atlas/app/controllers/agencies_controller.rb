@@ -138,6 +138,16 @@ class AgenciesController < WorkspaceController
     render json: AgencyReview.new(@member, params[:stream]).overview
   end
 
+  def assessments
+    authorize @workspace, :read?
+    render json: AgencyAssessments.new(@member, params[:stream]).list(params)
+  end
+
+  def save_assessment
+    authorize @workspace, :publish?
+    write("agency.assessment_saved") { { id: AgencyAssessments.new(@member, params[:stream]).save(params).id } }
+  end
+
   def compare
     authorize @workspace, :read?
     render json: AgencyReview.new(@member, params[:stream]).compare(params)

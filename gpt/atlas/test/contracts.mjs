@@ -171,7 +171,57 @@ const totals = fields(groups + " median_minutes", {
   ...Object.fromEntries(groups.split(" ").map((k) => [k, int])),
   median_minutes: { type: ["number", "null"] },
 });
+const requiredText = (maxLength) => ({ ...str, minLength: 1, maxLength });
+const assessment = {
+  question: requiredText(180),
+  hypotheses: {
+    ...array(requiredText(100)),
+    minItems: 2,
+    maxItems: 4,
+    uniqueItems: true,
+  },
+  judgment: requiredText(1200),
+  gap: requiredText(600),
+  confidence: { enum: ["Low", "Moderate", "High"] },
+};
+const assessmentFields =
+  "question hypotheses record_id judgment gap confidence rows";
+const evidenceRows = (saved) => ({
+  ...array(
+    fields(
+      "id note ratings" +
+        (saved ? " title stream_id revision action document" : ""),
+      {
+        note: requiredText(400),
+        ratings: {
+          ...array({ enum: ["Supports", "Conflicts", "Neutral", "Unclear"] }),
+          minItems: 2,
+          maxItems: 4,
+        },
+        ...(saved ? { revision: int, document: bool } : {}),
+      },
+    ),
+  ),
+  minItems: 1,
+  maxItems: 12,
+});
 const schema = {
+  "agencies#assessments": [
+    null,
+    fields("total page items", {
+      total: int,
+      page: int,
+      items: array(
+        fields("id created_at body", {
+          body: fields(assessmentFields + " stream actor revision", {
+            ...assessment,
+            revision: int,
+            rows: evidenceRows(true),
+          }),
+        }),
+      ),
+    }),
+  ],
   "agencies#action_metrics": [
     fields("", {
       days,
@@ -761,6 +811,11 @@ const schema = {
   ],
 };
 const writes = {
+  "agencies#save_assessment": fields(assessmentFields + " reviewed", {
+    ...assessment,
+    reviewed: { const: true },
+    rows: evidenceRows(false),
+  }),
   "agencies#save_action_report": fields("token note reviewed", {
     note: { ...str, minLength: 1, maxLength: 1000 },
     reviewed: { const: true },
@@ -1012,6 +1067,8 @@ for (const [, verb, route, action] of source.matchAll(
     add("page", "query", false, "Page number starting at 1");
     add("q", "query", false, "Record title substring");
   }
+  if (action === "agencies#assessments")
+    add("page", "query", false, "Page number starting at 1");
   if (action === "agencies#compare") {
     add("from", "query", true, "Earlier revision");
     add("to", "query", true, "Later revision");

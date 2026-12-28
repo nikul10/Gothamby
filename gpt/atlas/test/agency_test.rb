@@ -87,6 +87,34 @@ class AgencyTest < ActiveSupport::TestCase
 end
 
 class AgencyAccessTest < ActionDispatch::IntegrationTest
+  test "review assessments use the command lock and share only read access with readers" do
+    headers = login("analyst", "Defence", "192.0.2.93")
+    actor = member("analyst", "Defence")
+    actor.within do |ws|
+      item = AgencyRegister.new(actor).create(title: "Pump", family: "Water", note: "Check")
+      path = "/api/v1/agency/review/#{item.stream_id}/assessments"
+      cmd = headers.merge("If-Match" => %("#{ws.watermark}"), "Idempotency-Key" => SecureRandom.uuid)
+      input = { reviewed: true, record_id: item.id, question: "What delayed service?", hypotheses: [ "Parts", "Queue" ],
+        confidence: "Low", judgment: "Both remain possible", gap: "Check schedule",
+        rows: [ { id: item.id, note: "Received", ratings: %w[Neutral Unclear] } ] }
+      post path, params: input, headers: cmd, as: :json
+      assert_response :created
+      id = response.parsed_body.fetch("id")
+      post path, params: input, headers: cmd, as: :json
+      assert response.parsed_body["replay"]
+      assert_equal 1, Event.where(action: "agency.assessment_saved", resource_id: id).count
+      post path, params: input, headers: cmd.merge("Idempotency-Key" => SecureRandom.uuid), as: :json
+      assert_response :conflict
+      reader = login("reader", "Defence", "192.0.2.93")
+      get path, headers: reader
+      assert_response :success
+      assert_equal [ id ], response.parsed_body.fetch("items").pluck("id")
+      post path, params: input, headers: reader, as: :json
+      assert_response :forbidden
+      raise ActiveRecord::Rollback
+    end
+  end
+
   test "review reports require a current snapshot and a unique command" do
     headers = login("publisher", "Defence", "192.0.2.89")
     member("publisher", "Defence").within do |ws|

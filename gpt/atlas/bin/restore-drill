@@ -50,6 +50,7 @@ BEGIN
     LEFT JOIN events e ON e.resource_id=a.id AND e.workspace_id=a.workspace_id
       AND e.tenant_id=a.tenant_id AND e.actor_id=a.author_id
       AND e.action=CASE WHEN a.kind='agency_plan' THEN 'agency.plan_saved'
+        WHEN a.kind='agency_assessment' THEN 'agency.assessment_saved'
         WHEN a.kind='after_action_review' THEN 'agency.after_action_saved'
         WHEN a.kind='briefing_action' AND a.revision=1 THEN 'agency.action_assigned'
         WHEN a.kind='briefing_action' THEN 'agency.action_changed'
@@ -59,8 +60,28 @@ BEGIN
         WHEN a.kind='briefing_stage' THEN 'agency.briefing_shared'
         WHEN a.body->>'state'='Pending' THEN 'agency.handover_sent'
         ELSE 'agency.handover_responded' END
-    WHERE a.kind IN ('agency_handover','agency_plan','after_action_review','briefing_action','agency_briefing','briefing_comment','briefing_stage') AND (e.id IS NULL OR m.id IS NULL)
+    WHERE a.kind IN ('agency_handover','agency_plan','agency_assessment','after_action_review','briefing_action','agency_briefing','briefing_comment','briefing_stage') AND (e.id IS NULL OR m.id IS NULL)
   ) THEN RAISE EXCEPTION 'Missing agency author or audit event'; END IF;
+  IF EXISTS (
+    SELECT FROM artifacts a
+    LEFT JOIN artifacts focus ON focus.id=(a.body->>'record_id')::uuid
+      AND focus.workspace_id=a.workspace_id AND focus.tenant_id=a.tenant_id
+    WHERE a.kind='agency_assessment' AND (
+      focus.id IS NULL OR focus.stream_id IS DISTINCT FROM (a.body->>'stream')::uuid OR
+      focus.revision IS DISTINCT FROM (a.body->>'revision')::integer OR
+      coalesce(jsonb_array_length(a.body->'rows'),0) NOT BETWEEN 1 AND 12 OR
+      EXISTS (
+        SELECT FROM jsonb_array_elements(a.body->'rows') entry
+        LEFT JOIN artifacts src ON src.id=(entry->>'id')::uuid AND src.workspace_id=a.workspace_id
+        LEFT JOIN artifacts parent ON parent.id=(src.body->>'record_id')::uuid AND parent.workspace_id=a.workspace_id
+        WHERE src.id IS NULL OR src.stream_id IS DISTINCT FROM (entry->>'stream_id')::uuid OR
+          src.revision IS DISTINCT FROM (entry->>'revision')::integer OR
+          jsonb_array_length(entry->'ratings') IS DISTINCT FROM jsonb_array_length(a.body->'hypotheses') OR
+          CASE WHEN src.kind='agency_document' THEN parent.stream_id IS DISTINCT FROM focus.stream_id OR src.body->>'format'='ATLAS report'
+               ELSE src.stream_id IS DISTINCT FROM focus.stream_id END
+      )
+    )
+  ) THEN RAISE EXCEPTION 'Broken assessment citation'; END IF;
   IF EXISTS (
     SELECT FROM artifacts deck
     LEFT JOIN artifacts plan ON plan.id=(deck.body->>'plan_id')::uuid
@@ -221,7 +242,7 @@ BEGIN
   IF EXISTS(SELECT FROM entities) THEN RAISE EXCEPTION 'Revocation not applied'; END IF;
 END $check$;
 SQL
-agency_rows=$(sql "$target" -c "SELECT count(*) FROM artifacts WHERE kind IN ('agency_handover','agency_plan','after_action_review','briefing_action','agency_briefing','briefing_comment','briefing_stage')")
+agency_rows=$(sql "$target" -c "SELECT count(*) FROM artifacts WHERE kind IN ('agency_handover','agency_plan','agency_assessment','after_action_review','briefing_action','agency_briefing','briefing_comment','briefing_stage')")
 action_rows=$(sql "$target" -c "SELECT count(*) FROM artifacts WHERE kind='briefing_action'")
 review_rows=$(sql "$target" -c "SELECT count(*) FROM artifacts WHERE kind='after_action_review'")
 # Only remove the directory made by this script under the private drill prefix.

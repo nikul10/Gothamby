@@ -29,6 +29,8 @@ Rails.application.routes.draw do
     get "/agency/alerts/:stream/history" => "agencies#alert_history"
     post "/agency/alerts/:id" => "agencies#update_alert"
     get "/agency/review/:stream" => "agencies#review"
+    get "/agency/review/:stream/assessments" => "agencies#assessments"
+    post "/agency/review/:stream/assessments" => "agencies#save_assessment"
     get "/agency/review/:stream/compare" => "agencies#compare"
     get "/agency/review/:stream/timeline" => "agencies#timeline"
     post "/agency/review/:stream/reports" => "agencies#save_report"

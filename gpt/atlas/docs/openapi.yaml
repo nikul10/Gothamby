@@ -3339,6 +3339,296 @@ paths:
                       - "null"
         default:
           $ref: "#/components/responses/Problem"
+  /agency/review/{stream}/assessments:
+    get:
+      operationId: agencies_assessments
+      tags:
+        - agencies
+      parameters:
+        - name: stream
+          in: path
+          required: true
+          description: stream
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          description: Page number starting at 1
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - total
+                  - page
+                  - items
+                properties:
+                  total:
+                    type: integer
+                  page:
+                    type: integer
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - id
+                        - created_at
+                        - body
+                      properties:
+                        id:
+                          type: string
+                        created_at:
+                          type: string
+                        body:
+                          type: object
+                          required:
+                            - question
+                            - hypotheses
+                            - record_id
+                            - judgment
+                            - gap
+                            - confidence
+                            - rows
+                            - stream
+                            - actor
+                            - revision
+                          properties:
+                            question:
+                              type: string
+                              minLength: 1
+                              maxLength: 180
+                            hypotheses:
+                              type: array
+                              items:
+                                type: string
+                                minLength: 1
+                                maxLength: 100
+                              minItems: 2
+                              maxItems: 4
+                              uniqueItems: true
+                            record_id:
+                              type: string
+                            judgment:
+                              type: string
+                              minLength: 1
+                              maxLength: 1200
+                            gap:
+                              type: string
+                              minLength: 1
+                              maxLength: 600
+                            confidence:
+                              enum:
+                                - Low
+                                - Moderate
+                                - High
+                            rows:
+                              type: array
+                              items:
+                                type: object
+                                required:
+                                  - id
+                                  - note
+                                  - ratings
+                                  - title
+                                  - stream_id
+                                  - revision
+                                  - action
+                                  - document
+                                properties:
+                                  id:
+                                    type: string
+                                  note:
+                                    type: string
+                                    minLength: 1
+                                    maxLength: 400
+                                  ratings:
+                                    type: array
+                                    items:
+                                      enum:
+                                        - Supports
+                                        - Conflicts
+                                        - Neutral
+                                        - Unclear
+                                    minItems: 2
+                                    maxItems: 4
+                                  title:
+                                    type: string
+                                  stream_id:
+                                    type: string
+                                  revision:
+                                    type: integer
+                                  action:
+                                    type: string
+                                  document:
+                                    type: boolean
+                              minItems: 1
+                              maxItems: 12
+                            stream:
+                              type: string
+                            actor:
+                              type: string
+                            revision:
+                              type: integer
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: agencies_save_assessment
+      tags:
+        - agencies
+      parameters:
+        - name: stream
+          in: path
+          required: true
+          description: stream
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - question
+                - hypotheses
+                - record_id
+                - judgment
+                - gap
+                - confidence
+                - rows
+                - reviewed
+              properties:
+                question:
+                  type: string
+                  minLength: 1
+                  maxLength: 180
+                hypotheses:
+                  type: array
+                  items:
+                    type: string
+                    minLength: 1
+                    maxLength: 100
+                  minItems: 2
+                  maxItems: 4
+                  uniqueItems: true
+                record_id:
+                  type: string
+                judgment:
+                  type: string
+                  minLength: 1
+                  maxLength: 1200
+                gap:
+                  type: string
+                  minLength: 1
+                  maxLength: 600
+                confidence:
+                  enum:
+                    - Low
+                    - Moderate
+                    - High
+                rows:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - id
+                      - note
+                      - ratings
+                    properties:
+                      id:
+                        type: string
+                      note:
+                        type: string
+                        minLength: 1
+                        maxLength: 400
+                      ratings:
+                        type: array
+                        items:
+                          enum:
+                            - Supports
+                            - Conflicts
+                            - Neutral
+                            - Unclear
+                        minItems: 2
+                        maxItems: 4
+                  minItems: 1
+                  maxItems: 12
+                reviewed:
+                  const: true
   /agency/review/{stream}/compare:
     get:
       operationId: agencies_compare
