@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { Activity, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Network,
+  Columns3,
   History,
   GitCompareArrows,
   Clock3,
@@ -19,6 +20,7 @@ import { utc } from "../insights/shared";
 import Compare from "./Compare";
 import AlertLog from "../alerts/AlertLog";
 import Graph from "./Graph";
+import Hypotheses from "./Hypotheses";
 import {
   reviewPath,
   type Open,
@@ -331,6 +333,7 @@ const tabs = [
   ["Knowledge graph", Network],
   ["Timeline", Clock3],
   ["Compare", GitCompareArrows],
+  ["Hypotheses", Columns3],
   ["Report", FileText],
   ["Alert history", History],
 ] as const;
@@ -353,6 +356,7 @@ export default function Review({
   pick: (r: Entry) => void;
   refresh: () => void;
 }) {
+  const [matrixRecord, keepMatrix] = useState("");
   const [tab, show] = useState("Knowledge graph");
   const [source, inspect] = useState<Ref>();
   const [trail, track] = useState<string[]>([]);
@@ -366,6 +370,7 @@ export default function Review({
   });
   const data = query.data;
   function navigate(next: string) {
+    keepMatrix("");
     focus(next);
     show("Knowledge graph");
     inspect(undefined);
@@ -433,7 +438,10 @@ export default function Review({
           <button
             key={name}
             aria-pressed={tab === name}
-            onClick={() => show(name)}
+            onClick={() => {
+              if (name === "Hypotheses") keepMatrix(id);
+              show(name);
+            }}
           >
             <Icon size={16} />
             {name}
@@ -458,7 +466,7 @@ export default function Review({
         <Timeline data={data} member={book.member} open={open} key={id} />
       ) : tab === "Compare" ? (
         <Compare data={data} book={book} open={open} key={id} />
-      ) : tab === "Report" ? (
+      ) : tab === "Hypotheses" ? null : tab === "Report" ? (
         <Report
           data={data}
           open={open}
@@ -468,6 +476,19 @@ export default function Review({
         />
       ) : (
         <Graph data={data} open={open} follow={follow} key={id} />
+      )}
+      {data && matrixRecord === id && !query.isError && (
+        <Activity mode={tab === "Hypotheses" ? "visible" : "hidden"}>
+          <Hypotheses
+            key={id}
+            data={data}
+            book={book}
+            portal={portal}
+            canEdit={canEdit}
+            refresh={refresh}
+            open={open}
+          />
+        </Activity>
       )}
       {source && (
         <Citation

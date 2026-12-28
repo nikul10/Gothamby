@@ -116,6 +116,23 @@ try {
       await page.locator(".cp-source").waitFor();
       await page.keyboard.press("Escape");
     }
+    await button("Hypotheses").click();
+    await page.getByLabel("E1 against H1").selectOption("Conflicts");
+    await page.getByLabel("E1 against H2").selectOption("Supports");
+    await page
+      .getByLabel("Reason for E1")
+      .fill(
+        "Training comparison. Check the original entry before drawing conclusions.",
+      );
+    await page.locator(".hx-readout strong", { hasText: "H2" }).waitFor();
+    await inspect("hypotheses-" + portal);
+    await page.getByRole("button", { name: /Without E1/ }).click();
+    await page
+      .locator(".hx-readout strong", { hasText: "Awaiting evidence" })
+      .waitFor();
+    await button("Choose sources").click();
+    await page.locator(".hx-source").first().waitFor();
+    await button("Close sources").click();
     await button("Report").click();
     assert(await button("Save report").isDisabled());
     if (portal === "Defence") await inspect("service-report");
