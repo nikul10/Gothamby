@@ -29,3 +29,7 @@ Defence readers, stewards, analysts and publishers can run comparisons and inspe
 ## Limits
 
 The exercise assumes identical output per ready unit, steady demand and a single tank. It omits treatment quality, distribution constraints, weather, transport reliability and live telemetry. Use it for fictional humanitarian training only. National standards, security accreditation and operational readiness require independent validation.
+
+## Reserve check
+
+The hourly forecast groups consecutive hours of unmet demand. Select any gap to move the chart to its first hour. The reserve check works backwards through the disruption to find the smallest whole number of starting litres that meets every hour. At each step the required water after delivery has to fit in the tank. A large delivery cannot compensate for insufficient storage at that point. If the check fails, even a full starting tank leaves a shortage with that schedule.

@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowUpRight, Clock3, Droplets, Wrench } from "lucide-react";
 import { Facts, Pages, clampPage, pageSize } from "../insights/shared";
 import {
   events,
   firstGap,
+  shortages,
+  startingReserve,
   pathFor,
   timeAt,
   volume,
@@ -26,6 +28,13 @@ export default function Projection({
   const offset = clampPage(equipment.length, page);
   const time = (h: number) => timeAt(at, h, zone);
   const changes = events(snapshot);
+  const reserve = startingReserve(s, disruption);
+  const gaps = shortages(disruption);
+  const slider = useRef<HTMLInputElement>(null);
+  function jump(hour: number) {
+    focus(hour);
+    slider.current?.focus();
+  }
   const x = ((index + 1) * 1000) / s.hours;
   const actual = disruption.points[index];
   return (
@@ -108,6 +117,7 @@ export default function Projection({
               />
             </svg>
             <input
+              ref={slider}
               type="range"
               aria-label="Inspect exercise hour"
               min={0}
@@ -163,6 +173,49 @@ export default function Projection({
       </section>
       <section className="panel rv-panel">
         <header>
+          <Droplets size={17} />
+          <h2>Reserve check</h2>
+        </header>
+        <div className="rv-block">
+          {reserve === null ? (
+            <p className="rc-warning">
+              Even a full tank cannot cover every hour. Test a different
+              delivery time or power outage.
+            </p>
+          ) : (
+            <p>
+              Minimum starting stock to meet every hour of the disruption{" "}
+              <b>{volume(reserve)}</b> ·{" "}
+              {reserve > s.stock
+                ? volume(reserve - s.stock) + " extra needed"
+                : volume(s.stock - reserve) + " above minimum"}
+            </p>
+          )}
+          <small>
+            Whole litres, with the same delivery and production schedule. Select
+            a shortage to inspect its first hour.
+          </small>
+          {gaps.length > 0 && (
+            <div className="rc-events">
+              {gaps.map(({ start, end, missing }) => (
+                <button
+                  key={start}
+                  onClick={() => jump(start)}
+                  aria-pressed={index >= start && index < end}
+                >
+                  <b>
+                    +{start} to +{end} h · {end - start} h short
+                  </b>
+                  <span>{volume(missing)} unmet</span>
+                  <small>{time(start)}</small>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+      <section className="panel rv-panel">
+        <header>
           <Clock3 size={17} />
           <h2>Disruption timeline</h2>
         </header>
@@ -183,7 +236,7 @@ export default function Projection({
             {changes.map(({ hour, label }) => (
               <button
                 key={hour + label}
-                onClick={() => focus(hour)}
+                onClick={() => jump(hour)}
                 aria-pressed={index === hour}
               >
                 <b>+{hour} h</b>

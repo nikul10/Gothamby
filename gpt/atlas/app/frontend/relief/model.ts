@@ -102,3 +102,34 @@ export function pathFor(points: Point[], stock: number, capacity: number) {
     )
     .join(" ");
 }
+
+// Work backwards in 24ths of a litre. Before deducting a delivery, the
+// required stored volume must fit in the tank, even if the truck is larger.
+export function startingReserve(s: Settings, forecast: Forecast) {
+  let needed = 0;
+  for (let i = forecast.points.length - 1; i >= 0; i--) {
+    const point = forecast.points[i];
+    const stored = Math.max(
+      0,
+      needed + s.people * s.litres - point.production * 24,
+    );
+    if (stored > s.capacity * 24) return null;
+    needed = Math.max(0, stored - point.delivered * 24);
+  }
+  return Math.ceil(needed / 24);
+}
+
+export function shortages(forecast: Forecast) {
+  const gaps: { start: number; end: number; missing: number }[] = [];
+  forecast.points.forEach(({ missing }, hour) => {
+    if (!missing) return;
+    const last = gaps[gaps.length - 1];
+    // Recover the server's integer ticks from its two-decimal display value.
+    const ticks = Math.round(missing * 24);
+    if (last?.end === hour) {
+      last.end++;
+      last.missing += ticks;
+    } else gaps.push({ start: hour, end: hour + 1, missing: ticks });
+  });
+  return gaps.map((gap) => ({ ...gap, missing: gap.missing / 24 }));
+}

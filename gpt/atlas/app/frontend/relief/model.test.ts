@@ -1,5 +1,13 @@
 import { expect, it } from "vitest";
-import { defaults, events, firstGap, pathFor, timeAt } from "./model";
+import {
+  startingReserve,
+  shortages,
+  defaults,
+  events,
+  firstGap,
+  pathFor,
+  timeAt,
+} from "./model";
 const point = { stock: 0, production: 0, missing: 0, delivered: 0, ready: 1 };
 const forecast = {
   points: [
@@ -41,4 +49,30 @@ it("draws the starting level before the first interval and plots the final stock
   expect(pathFor([point, { ...point, stock: 100 }], 50, 100)).toEqual(
     "M0 100 L500 200 L1000 0",
   );
+});
+
+it("finds the minimum whole starting litres and rejects bottlenecks even with a large delivery", () => {
+  const s = { ...defaults, people: 24, litres: 5, capacity: 10 };
+  const supplied = {
+    ...forecast,
+    points: [point, { ...point, delivered: 6 }, point],
+  };
+  expect(startingReserve(s, supplied)).toBe(9);
+  expect(startingReserve({ ...s, people: 1, litres: 1 }, supplied)).toBe(1);
+  expect(startingReserve({ ...s, capacity: 9 }, supplied)).toBeNull();
+  expect(
+    startingReserve(s, {
+      ...forecast,
+      points: [{ ...point, production: 15 }, point, point],
+    }),
+  ).toBe(0);
+});
+it("groups separate gaps and restores fractional precision before summing", () => {
+  const gap = { ...point, missing: 0.04 };
+  expect(
+    shortages({ ...forecast, points: [gap, gap, gap, gap, point, gap] }),
+  ).toEqual([
+    { start: 0, end: 4, missing: 4 / 24 },
+    { start: 5, end: 6, missing: 1 / 24 },
+  ]);
 });
