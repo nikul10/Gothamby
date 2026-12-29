@@ -1,5 +1,7 @@
 export const endpoint = "agency/relief";
+export const safeguards = { backup: 6, buffer: 0, step: 6 };
 export const defaults = {
+  ...safeguards,
   people: 480,
   litres: 15,
   capacity: 6000,
@@ -12,7 +14,15 @@ export const defaults = {
   delay: 12,
   hours: 48,
 };
-export type Settings = typeof defaults;
+export type Settings = Omit<typeof defaults, keyof typeof safeguards> &
+  Partial<typeof safeguards>;
+export type StressResult = Omit<Forecast, "points"> & { gaps: number[] };
+export type Scenario = {
+  outage: number;
+  delay: number;
+  original: StressResult;
+  contingency: StressResult;
+};
 export type Point = {
   stock: number;
   missing: number;
@@ -30,6 +40,7 @@ export type Snapshot = {
   at: string;
   watermark: number;
   settings: Settings;
+  stress?: Scenario[];
   baseline: Forecast;
   disruption: Forecast;
   equipment: {

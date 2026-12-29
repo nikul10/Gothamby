@@ -4,6 +4,8 @@ In the Defence training workspace, open **Relief exercise**. Use fictional recor
 
 [Desktop example](screens/relief.png) · [Phone example](screens/relief-mobile.png)
 
+Open the [Phase 11 stress lab](STRESS_LAB.md) to test backup power and extra starting stock across up to 25 different timing combinations.
+
 ## Try a disruption
 
 1. Start with 480 people, 15 litres per person per day, 2,400 litres in a 6,000-litre tank and a 48-hour duration. These figures are examples for arithmetic practice. They carry no public health recommendation.

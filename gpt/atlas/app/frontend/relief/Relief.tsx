@@ -8,11 +8,13 @@ import Citation, { type Ref } from "../copilot/Source";
 import {
   endpoint,
   defaults,
+  safeguards,
   timeAt,
   type Settings,
   type Result,
   type HistoryItem,
 } from "./model";
+import StressLab from "./StressLab";
 import Projection from "./Projection";
 import "../copilot/copilot.css";
 import "../review/review.css";
@@ -94,6 +96,10 @@ function SettingsForm({
             fail("Starting stock exceeds tank capacity.");
             return;
           }
+          if (s.stock + (s.buffer ?? 0) > s.capacity) {
+            fail("Starting stock plus extra stock exceeds tank capacity.");
+            return;
+          }
           run(s);
         }}
       >
@@ -124,6 +130,54 @@ function SettingsForm({
             </label>
           ))}
         </div>
+        {(!locked || settings.step !== undefined) && (
+          <div className="rv-stack sl-inputs">
+            <b>Stress lab safeguards</b>
+            <div className="rc-grid">
+              <label>
+                Backup power (h)
+                <input
+                  name="backup"
+                  type="number"
+                  min={0}
+                  max={72}
+                  required
+                  disabled={locked}
+                  defaultValue={settings.backup ?? safeguards.backup}
+                />
+              </label>
+              <label>
+                Extra stock (L)
+                <input
+                  name="buffer"
+                  type="number"
+                  min={0}
+                  max={10000000}
+                  required
+                  disabled={locked}
+                  defaultValue={settings.buffer ?? safeguards.buffer}
+                />
+              </label>
+            </div>
+            <label>
+              Timing step
+              <select
+                name="step"
+                defaultValue={settings.step ?? safeguards.step}
+                disabled={locked}
+              >
+                {[2, 4, 6, 12].map((n) => (
+                  <option value={n} key={n}>
+                    {n} hours
+                  </option>
+                ))}
+              </select>
+            </label>
+            <small>
+              These safeguards affect only the stress lab comparison.
+            </small>
+          </div>
+        )}
         {error && <p role="alert">{error}</p>}
         {!locked && (
           <button className="agency-primary">
@@ -215,7 +269,7 @@ function Signoff({
               )
             }
           />
-          I reviewed both scenarios and the source records.
+          I reviewed both scenarios, the stress lab and the source records.
         </label>
         {error && <p role="alert">{error}</p>}
         <button disabled={busy || !approved || !note.trim()} onClick={submit}>
@@ -244,7 +298,11 @@ export default function Relief({
   const [note, edit] = useState("");
   const [zone, setZone] = useState(systemZone);
   const [active, select] = useState("");
-  const [request, run] = useState({ settings: defaults, sequence: 0 });
+  const [request, run] = useState<{ settings: Settings; sequence: number }>({
+    settings: defaults,
+    sequence: 0,
+  });
+  const [lab, showLab] = useState(false);
   const [changed, dirty] = useState(false);
   const [source, inspect] = useState<Ref>();
   const history = useQuery({
@@ -315,7 +373,7 @@ export default function Relief({
               onClick={() => {
                 edit("");
                 run({
-                  settings: report.snapshot.settings,
+                  settings: { ...safeguards, ...report.snapshot.settings },
                   sequence: request.sequence + 1,
                 });
                 select("");
@@ -378,6 +436,21 @@ export default function Relief({
             <p role="status">Calculating hourly demand…</p>
           ) : (
             <>
+              {report.snapshot.stress ? (
+                <div className="row wrap rv-tabs">
+                  <button aria-pressed={!lab} onClick={() => showLab(false)}>
+                    Hourly forecast
+                  </button>
+                  <button aria-pressed={lab} onClick={() => showLab(true)}>
+                    Stress lab · {report.snapshot.stress.length} cases
+                  </button>
+                </div>
+              ) : (
+                <small>
+                  This saved exercise predates the stress lab. Recalculate to
+                  test safeguards with current equipment.
+                </small>
+              )}
               <p>
                 {report.snapshot.settings.hours} hours from{" "}
                 {timeAt(report.snapshot.at, 0, zone)} ·{" "}
@@ -388,12 +461,21 @@ export default function Relief({
                 ).toLocaleString()}{" "}
                 L per day
               </p>
-              <Projection
-                snapshot={report.snapshot}
-                key={active || request.sequence}
-                zone={zone}
-                inspect={(id) => inspect({ id })}
-              />
+              {lab && report.snapshot.stress ? (
+                <StressLab
+                  key={active || request.sequence}
+                  snapshot={report.snapshot}
+                  grid={report.snapshot.stress}
+                  zone={zone}
+                />
+              ) : (
+                <Projection
+                  snapshot={report.snapshot}
+                  key={active || request.sequence}
+                  zone={zone}
+                  inspect={(id) => inspect({ id })}
+                />
+              )}
               <details className="panel rv-block">
                 <summary>Model assumptions</summary>
                 <p>

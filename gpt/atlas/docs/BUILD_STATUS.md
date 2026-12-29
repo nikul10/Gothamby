@@ -8,6 +8,12 @@ The working directory is `/workspace/Gothamby/gpt/atlas` on local branch `work`,
 
 From `gpt/atlas`, run `bin/setup`, `bin/demo`, then `bin/dev`. Use the printed URL, normally http://127.0.0.1:3000 on the Docker host. Sign in as `analyst@example.invalid` using the analyst entry in the private file `tmp/demo-development.json`. The web and Solid Queue worker share the local database. Stop bin/dev with Ctrl+C and stop remaining services with `docker compose stop`. See the [runbook](RUNBOOK.md), [walkthrough](WALKTHROUGH.md), [decisions](DECISIONS.md) and [scenario matrix](TRACEABILITY.md).
 
+## Phase 11 shelter water stress lab · 2026-12-29
+
+The [hourly forecast](RELIEF.md) now groups shortage intervals and calculates the minimum feasible starting reserve. In **Defence → Relief exercise → [Stress lab](STRESS_LAB.md)**, compare original supply with backup power and extra stock for up to 25 outage and delivery combinations. Each saved comparison preserves the affected hours for both outcomes. See the [desktop](screens/stress.png) and [phone](screens/stress-mobile.png) examples.
+
+Cloud verification covered 112 API operations, 130 Rails tests with 2,577 assertions, 55 frontend tests, type checking, frontend lint, Ruby lint on the changed files and Brakeman. The focused Chromium test covered timing selection, keyboard navigation, saving, reopening as a reader and switching to Police. Both forecast and stress views passed automated accessibility and width checks at 360, 768, 1,024 and 1,440 pixels. The [restore drill](verification/restore.json) recovered 89 agency records including five shelter exercises, two with stress grids, with zero lost fixture rows.
+
 ## Phase 10 shelter water continuity · 2026-12-29
 
 In [Defence → Relief exercise](RELIEF.md), compare normal supply with a power outage and delayed delivery. Inspect shortages, trace water equipment revisions and save a reviewed comparison. The [desktop](screens/relief.png) and [phone](screens/relief-mobile.png) examples show the same fictional shelter in Kolkata time.

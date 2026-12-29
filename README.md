@@ -67,6 +67,12 @@ In **Alerts → Action tracker**, owners can record blockers and resolutions wit
 
 ![After-action review](gpt/atlas/docs/screens/after-action.png)
 
+## Shelter water stress lab
+
+In **Defence → Relief exercise → Stress lab**, compare backup power and extra stored water across up to 25 combinations of outage duration and delivery delay. Select a cell to compare shortage intervals. See the [Phase 11 guide](gpt/atlas/docs/STRESS_LAB.md) and [phone layout](gpt/atlas/docs/screens/stress-mobile.png).
+
+![Shelter water stress lab](gpt/atlas/docs/screens/stress.png)
+
 ## Shelter water continuity
 
 In **Defence → Relief exercise**, compare a power outage and delayed water delivery against normal supply. Inspect shortages hour by hour, check equipment records and save a reviewed exercise. See the [Phase 10 guide](gpt/atlas/docs/RELIEF.md) and [phone layout](gpt/atlas/docs/screens/relief-mobile.png).

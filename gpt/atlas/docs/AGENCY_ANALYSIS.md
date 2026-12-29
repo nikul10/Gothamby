@@ -10,7 +10,7 @@ Enter a training workspace from the [interface picker](WORKSPACES.md). Select th
 
 Analysts, publishers, readers and stewards can inspect these views. Opening a record keeps the existing permissions on changes. The views use up to 500 current records from the active register, with active follow-ups first. A warning indicates partial coverage. The planner requires the complete fleet.
 
-Defence also offers a separate [Relief exercise](RELIEF.md). Compare hourly shelter water supply with and without an outage and delivery delay. Its dedicated repair bays operate independently of Bay planner scenarios.
+Defence also offers a separate [Relief exercise](RELIEF.md). Compare hourly shelter water supply with and without an outage and delivery delay. Its dedicated repair bays operate independently of Bay planner scenarios. Select [Stress lab](STRESS_LAB.md) inside the exercise to compare safeguards over multiple disruption timings.
 
 ## Police · Desk timing
 
