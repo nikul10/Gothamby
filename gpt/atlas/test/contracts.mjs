@@ -205,7 +205,64 @@ const evidenceRows = (saved) => ({
   minItems: 1,
   maxItems: 12,
 });
+const zeroTo = (maximum) => ({ ...int, minimum: 0, maximum });
+const exercise = fields(
+  "people litres capacity stock output bays outage delivery arrival delay hours",
+  {
+    people: range(100000),
+    litres: range(100),
+    capacity: range(10000000),
+    stock: zeroTo(10000000),
+    output: zeroTo(10000),
+    bays: zeroTo(6),
+    outage: zeroTo(72),
+    delivery: zeroTo(10000000),
+    arrival: range(72),
+    delay: zeroTo(72),
+    hours: { enum: [24, 48, 72] },
+  },
+);
+const amount = { type: "number", minimum: 0 };
+const forecast = fields("points unmet overflow shortage_hours", {
+  unmet: amount,
+  overflow: amount,
+  shortage_hours: int,
+  points: array(
+    fields("stock missing production ready delivered", {
+      stock: amount,
+      missing: amount,
+      production: int,
+      ready: int,
+      delivered: int,
+    }),
+  ),
+});
+const water = fields("settings at watermark equipment baseline disruption", {
+  settings: exercise,
+  watermark: int,
+  baseline: forecast,
+  disruption: forecast,
+  equipment: array(
+    fields("id title revision hours finish", {
+      revision: int,
+      hours: int,
+      finish: { type: ["integer", "null"] },
+    }),
+  ),
+});
 const schema = {
+  "agencies#relief_preview": [
+    exercise,
+    fields("snapshot token", {
+      snapshot: water,
+      token: { type: ["string", "null"] },
+    }),
+  ],
+  "agencies#relief_history": [null, array(fields("id created_at actor"))],
+  "agencies#relief_exercise": [
+    null,
+    fields("snapshot note actor", { snapshot: water }),
+  ],
   "agencies#assessments": [
     null,
     fields("total page items", {
@@ -811,6 +868,10 @@ const schema = {
   ],
 };
 const writes = {
+  "agencies#save_relief": fields("token reviewed note", {
+    reviewed: { const: true },
+    note: requiredText(800),
+  }),
   "agencies#save_assessment": fields(assessmentFields + " reviewed", {
     ...assessment,
     reviewed: { const: true },

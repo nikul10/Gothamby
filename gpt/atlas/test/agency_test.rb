@@ -87,6 +87,35 @@ class AgencyTest < ActiveSupport::TestCase
 end
 
 class AgencyAccessTest < ActionDispatch::IntegrationTest
+  test "relief snapshots enforce workspace and version, save once and log the exercise" do
+    path = "/api/v1/agency/relief"
+    headers = login("publisher", "Defence", "192.0.2.95")
+    member("publisher", "Defence").within do |ws|
+      settings = { people: 150, litres: 15, capacity: 3000, stock: 2000, output: 50, bays: 2, outage: 6,
+        delivery: 500, arrival: 12, delay: 8, hours: 48 }
+      post "#{path}/preview", params: settings, headers: headers, as: :json
+      assert_response :success
+      preview = response.parsed_body
+      input = { reviewed: true, note: "Rehearsal", token: preview.fetch("token") }
+      cmd = headers.merge("If-Match" => %("#{ws.watermark}"), "Idempotency-Key" => SecureRandom.uuid)
+      post path, params: input, headers: cmd, as: :json
+      assert_response :created
+      id = response.parsed_body.fetch("id")
+      post path, params: input, headers: cmd, as: :json
+      assert response.parsed_body["replay"]
+      assert_equal 1, Event.where(action: "agency.relief_saved", resource_id: id).count
+      post path, params: input, headers: cmd.merge("Idempotency-Key" => SecureRandom.uuid), as: :json
+      assert_response :conflict
+      get path, headers: headers
+      assert_equal id, response.parsed_body.first.fetch("id")
+      get "#{path}/#{id}", headers: headers
+      assert_equal preview["snapshot"], response.parsed_body.fetch("snapshot")
+      get "#{path}/#{id}", headers: login("analyst", "Police", "192.0.2.95")
+      assert_response :forbidden
+      raise ActiveRecord::Rollback
+    end
+  end
+
   test "review assessments use the command lock and share only read access with readers" do
     headers = login("analyst", "Defence", "192.0.2.93")
     actor = member("analyst", "Defence")

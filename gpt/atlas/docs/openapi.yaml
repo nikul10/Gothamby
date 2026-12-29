@@ -32,6 +32,622 @@ components:
 security:
   - session: []
 paths:
+  /agency/relief/preview:
+    post:
+      operationId: agencies_relief_preview
+      tags:
+        - agencies
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - snapshot
+                  - token
+                properties:
+                  snapshot:
+                    type: object
+                    required:
+                      - settings
+                      - at
+                      - watermark
+                      - equipment
+                      - baseline
+                      - disruption
+                    properties:
+                      settings:
+                        type: object
+                        required:
+                          - people
+                          - litres
+                          - capacity
+                          - stock
+                          - output
+                          - bays
+                          - outage
+                          - delivery
+                          - arrival
+                          - delay
+                          - hours
+                        properties:
+                          people:
+                            type: integer
+                            minimum: 1
+                            maximum: 100000
+                          litres:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          capacity:
+                            type: integer
+                            minimum: 1
+                            maximum: 10000000
+                          stock:
+                            type: integer
+                            minimum: 0
+                            maximum: 10000000
+                          output:
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          bays:
+                            type: integer
+                            minimum: 0
+                            maximum: 6
+                          outage:
+                            type: integer
+                            minimum: 0
+                            maximum: 72
+                          delivery:
+                            type: integer
+                            minimum: 0
+                            maximum: 10000000
+                          arrival:
+                            type: integer
+                            minimum: 1
+                            maximum: 72
+                          delay:
+                            type: integer
+                            minimum: 0
+                            maximum: 72
+                          hours:
+                            enum:
+                              - 24
+                              - 48
+                              - 72
+                      at:
+                        type: string
+                      watermark:
+                        type: integer
+                      equipment:
+                        type: array
+                        items:
+                          type: object
+                          required:
+                            - id
+                            - title
+                            - revision
+                            - hours
+                            - finish
+                          properties:
+                            id:
+                              type: string
+                            title:
+                              type: string
+                            revision:
+                              type: integer
+                            hours:
+                              type: integer
+                            finish:
+                              type:
+                                - integer
+                                - "null"
+                      baseline:
+                        type: object
+                        required:
+                          - points
+                          - unmet
+                          - overflow
+                          - shortage_hours
+                        properties:
+                          points:
+                            type: array
+                            items:
+                              type: object
+                              required:
+                                - stock
+                                - missing
+                                - production
+                                - ready
+                                - delivered
+                              properties:
+                                stock:
+                                  type: number
+                                  minimum: 0
+                                missing:
+                                  type: number
+                                  minimum: 0
+                                production:
+                                  type: integer
+                                ready:
+                                  type: integer
+                                delivered:
+                                  type: integer
+                          unmet:
+                            type: number
+                            minimum: 0
+                          overflow:
+                            type: number
+                            minimum: 0
+                          shortage_hours:
+                            type: integer
+                      disruption:
+                        type: object
+                        required:
+                          - points
+                          - unmet
+                          - overflow
+                          - shortage_hours
+                        properties:
+                          points:
+                            type: array
+                            items:
+                              type: object
+                              required:
+                                - stock
+                                - missing
+                                - production
+                                - ready
+                                - delivered
+                              properties:
+                                stock:
+                                  type: number
+                                  minimum: 0
+                                missing:
+                                  type: number
+                                  minimum: 0
+                                production:
+                                  type: integer
+                                ready:
+                                  type: integer
+                                delivered:
+                                  type: integer
+                          unmet:
+                            type: number
+                            minimum: 0
+                          overflow:
+                            type: number
+                            minimum: 0
+                          shortage_hours:
+                            type: integer
+                  token:
+                    type:
+                      - string
+                      - "null"
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - people
+                - litres
+                - capacity
+                - stock
+                - output
+                - bays
+                - outage
+                - delivery
+                - arrival
+                - delay
+                - hours
+              properties:
+                people:
+                  type: integer
+                  minimum: 1
+                  maximum: 100000
+                litres:
+                  type: integer
+                  minimum: 1
+                  maximum: 100
+                capacity:
+                  type: integer
+                  minimum: 1
+                  maximum: 10000000
+                stock:
+                  type: integer
+                  minimum: 0
+                  maximum: 10000000
+                output:
+                  type: integer
+                  minimum: 0
+                  maximum: 10000
+                bays:
+                  type: integer
+                  minimum: 0
+                  maximum: 6
+                outage:
+                  type: integer
+                  minimum: 0
+                  maximum: 72
+                delivery:
+                  type: integer
+                  minimum: 0
+                  maximum: 10000000
+                arrival:
+                  type: integer
+                  minimum: 1
+                  maximum: 72
+                delay:
+                  type: integer
+                  minimum: 0
+                  maximum: 72
+                hours:
+                  enum:
+                    - 24
+                    - 48
+                    - 72
+  /agency/relief:
+    get:
+      operationId: agencies_relief_history
+      tags:
+        - agencies
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required:
+                    - id
+                    - created_at
+                    - actor
+                  properties:
+                    id:
+                      type: string
+                    created_at:
+                      type: string
+                    actor:
+                      type: string
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: agencies_save_relief
+      tags:
+        - agencies
+      parameters:
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: X-CSRF-Token
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Idempotency-Key
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Quoted workspace watermark
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Replay or unchanged data
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - token
+                - reviewed
+                - note
+              properties:
+                token:
+                  type: string
+                reviewed:
+                  const: true
+                note:
+                  type: string
+                  minLength: 1
+                  maxLength: 800
+  /agency/relief/{id}:
+    get:
+      operationId: agencies_relief_exercise
+      tags:
+        - agencies
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: id
+          schema:
+            type: string
+        - name: X-Workspace
+          in: header
+          required: true
+          description: X-Workspace
+          schema:
+            type: string
+        - name: X-Access-Epoch
+          in: header
+          required: false
+          description: X-Access-Epoch
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - snapshot
+                  - note
+                  - actor
+                properties:
+                  snapshot:
+                    type: object
+                    required:
+                      - settings
+                      - at
+                      - watermark
+                      - equipment
+                      - baseline
+                      - disruption
+                    properties:
+                      settings:
+                        type: object
+                        required:
+                          - people
+                          - litres
+                          - capacity
+                          - stock
+                          - output
+                          - bays
+                          - outage
+                          - delivery
+                          - arrival
+                          - delay
+                          - hours
+                        properties:
+                          people:
+                            type: integer
+                            minimum: 1
+                            maximum: 100000
+                          litres:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          capacity:
+                            type: integer
+                            minimum: 1
+                            maximum: 10000000
+                          stock:
+                            type: integer
+                            minimum: 0
+                            maximum: 10000000
+                          output:
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          bays:
+                            type: integer
+                            minimum: 0
+                            maximum: 6
+                          outage:
+                            type: integer
+                            minimum: 0
+                            maximum: 72
+                          delivery:
+                            type: integer
+                            minimum: 0
+                            maximum: 10000000
+                          arrival:
+                            type: integer
+                            minimum: 1
+                            maximum: 72
+                          delay:
+                            type: integer
+                            minimum: 0
+                            maximum: 72
+                          hours:
+                            enum:
+                              - 24
+                              - 48
+                              - 72
+                      at:
+                        type: string
+                      watermark:
+                        type: integer
+                      equipment:
+                        type: array
+                        items:
+                          type: object
+                          required:
+                            - id
+                            - title
+                            - revision
+                            - hours
+                            - finish
+                          properties:
+                            id:
+                              type: string
+                            title:
+                              type: string
+                            revision:
+                              type: integer
+                            hours:
+                              type: integer
+                            finish:
+                              type:
+                                - integer
+                                - "null"
+                      baseline:
+                        type: object
+                        required:
+                          - points
+                          - unmet
+                          - overflow
+                          - shortage_hours
+                        properties:
+                          points:
+                            type: array
+                            items:
+                              type: object
+                              required:
+                                - stock
+                                - missing
+                                - production
+                                - ready
+                                - delivered
+                              properties:
+                                stock:
+                                  type: number
+                                  minimum: 0
+                                missing:
+                                  type: number
+                                  minimum: 0
+                                production:
+                                  type: integer
+                                ready:
+                                  type: integer
+                                delivered:
+                                  type: integer
+                          unmet:
+                            type: number
+                            minimum: 0
+                          overflow:
+                            type: number
+                            minimum: 0
+                          shortage_hours:
+                            type: integer
+                      disruption:
+                        type: object
+                        required:
+                          - points
+                          - unmet
+                          - overflow
+                          - shortage_hours
+                        properties:
+                          points:
+                            type: array
+                            items:
+                              type: object
+                              required:
+                                - stock
+                                - missing
+                                - production
+                                - ready
+                                - delivered
+                              properties:
+                                stock:
+                                  type: number
+                                  minimum: 0
+                                missing:
+                                  type: number
+                                  minimum: 0
+                                production:
+                                  type: integer
+                                ready:
+                                  type: integer
+                                delivered:
+                                  type: integer
+                          unmet:
+                            type: number
+                            minimum: 0
+                          overflow:
+                            type: number
+                            minimum: 0
+                          shortage_hours:
+                            type: integer
+                  note:
+                    type: string
+                  actor:
+                    type: string
+        default:
+          $ref: "#/components/responses/Problem"
   /agency/after-action:
     post:
       operationId: agencies_action_metrics

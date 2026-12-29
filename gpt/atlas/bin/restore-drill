@@ -50,6 +50,7 @@ BEGIN
     LEFT JOIN events e ON e.resource_id=a.id AND e.workspace_id=a.workspace_id
       AND e.tenant_id=a.tenant_id AND e.actor_id=a.author_id
       AND e.action=CASE WHEN a.kind='agency_plan' THEN 'agency.plan_saved'
+        WHEN a.kind='relief_exercise' THEN 'agency.relief_saved'
         WHEN a.kind='agency_assessment' THEN 'agency.assessment_saved'
         WHEN a.kind='after_action_review' THEN 'agency.after_action_saved'
         WHEN a.kind='briefing_action' AND a.revision=1 THEN 'agency.action_assigned'
@@ -60,8 +61,25 @@ BEGIN
         WHEN a.kind='briefing_stage' THEN 'agency.briefing_shared'
         WHEN a.body->>'state'='Pending' THEN 'agency.handover_sent'
         ELSE 'agency.handover_responded' END
-    WHERE a.kind IN ('agency_handover','agency_plan','agency_assessment','after_action_review','briefing_action','agency_briefing','briefing_comment','briefing_stage') AND (e.id IS NULL OR m.id IS NULL)
+    WHERE a.kind IN ('agency_handover','agency_plan','relief_exercise','agency_assessment','after_action_review','briefing_action','agency_briefing','briefing_comment','briefing_stage') AND (e.id IS NULL OR m.id IS NULL)
   ) THEN RAISE EXCEPTION 'Missing agency author or audit event'; END IF;
+  IF EXISTS (
+    SELECT FROM artifacts a
+    WHERE a.kind='relief_exercise' AND (
+      (a.body#>>'{snapshot,watermark}')::bigint IS DISTINCT FROM a.watermark OR
+      coalesce((a.body#>>'{snapshot,settings,hours}')::int,0) NOT IN (24,48,72) OR
+      jsonb_array_length(a.body#>'{snapshot,baseline,points}') IS DISTINCT FROM (a.body#>>'{snapshot,settings,hours}')::int OR
+      jsonb_array_length(a.body#>'{snapshot,disruption,points}') IS DISTINCT FROM (a.body#>>'{snapshot,settings,hours}')::int OR
+      a.body#>'{snapshot,equipment}' IS NULL OR EXISTS (
+        SELECT FROM jsonb_array_elements(a.body#>'{snapshot,equipment}') unit
+        LEFT JOIN artifacts src ON src.id=(unit->>'id')::uuid AND src.workspace_id=a.workspace_id
+          AND src.tenant_id=a.tenant_id AND src.kind='equipment'
+        WHERE src.id IS NULL OR src.body->>'family' IS DISTINCT FROM 'Water'
+          OR src.revision IS DISTINCT FROM (unit->>'revision')::int
+          OR coalesce((src.body->>'hours')::int,0) IS DISTINCT FROM (unit->>'hours')::int
+      )
+    )
+  ) THEN RAISE EXCEPTION 'Broken shelter exercise or missing water equipment'; END IF;
   IF EXISTS (
     SELECT FROM artifacts a
     LEFT JOIN artifacts focus ON focus.id=(a.body->>'record_id')::uuid
@@ -242,12 +260,13 @@ BEGIN
   IF EXISTS(SELECT FROM entities) THEN RAISE EXCEPTION 'Revocation not applied'; END IF;
 END $check$;
 SQL
-agency_rows=$(sql "$target" -c "SELECT count(*) FROM artifacts WHERE kind IN ('agency_handover','agency_plan','agency_assessment','after_action_review','briefing_action','agency_briefing','briefing_comment','briefing_stage')")
+agency_rows=$(sql "$target" -c "SELECT count(*) FROM artifacts WHERE kind IN ('agency_handover','agency_plan','relief_exercise','agency_assessment','after_action_review','briefing_action','agency_briefing','briefing_comment','briefing_stage')")
 action_rows=$(sql "$target" -c "SELECT count(*) FROM artifacts WHERE kind='briefing_action'")
 review_rows=$(sql "$target" -c "SELECT count(*) FROM artifacts WHERE kind='after_action_review'")
 assessment_rows=$(sql "$target" -c "SELECT count(*) FROM artifacts WHERE kind='agency_assessment'")
+relief_rows=$(sql "$target" -c "SELECT count(*) FROM artifacts WHERE kind='relief_exercise'")
 # Only remove the directory made by this script under the private drill prefix.
 if [[ "$work" =~ ^tmp/drill\.[a-zA-Z0-9]{8}$ ]]; then
   find "$work" -depth -delete
 fi
-printf '{"status":"verified","elapsed_seconds":%d,"lost_fixture_rows":0,"stock_reconstructed":true,"groups_reconstructed":true,"agency_records_checked":%d,"action_revisions_checked":%d,"reviews_checked":%d,"assessments_checked":%d,"completed":"%s"}\n' "$((SECONDS-started))" "$agency_rows" "$action_rows" "$review_rows" "$assessment_rows" "$(date -u +%FT%TZ)" | tee tmp/restore.json
+printf '{"status":"verified","elapsed_seconds":%d,"lost_fixture_rows":0,"stock_reconstructed":true,"groups_reconstructed":true,"agency_records_checked":%d,"action_revisions_checked":%d,"reviews_checked":%d,"assessments_checked":%d,"relief_exercises_checked":%d,"completed":"%s"}\n' "$((SECONDS-started))" "$agency_rows" "$action_rows" "$review_rows" "$assessment_rows" "$relief_rows" "$(date -u +%FT%TZ)" | tee tmp/restore.json

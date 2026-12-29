@@ -1,4 +1,24 @@
 class AgenciesController < WorkspaceController
+  def relief_preview
+    authorize @workspace, :read?
+    render json: ReliefExercise.new(@member).preview(params)
+  end
+
+  def relief_history
+    authorize @workspace, :read?
+    render json: ReliefExercise.new(@member).history
+  end
+
+  def relief_exercise
+    authorize @workspace, :read?
+    render json: ReliefExercise.new(@member).read(params[:id])
+  end
+
+  def save_relief
+    authorize @workspace, :publish?
+    write("agency.relief_saved") { { id: ReliefExercise.new(@member).save(params).id } }
+  end
+
   def action_metrics
     authorize @workspace, :publish?
     render json: AfterActionReview.new(@member).report(params)

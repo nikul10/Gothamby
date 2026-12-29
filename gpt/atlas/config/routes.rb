@@ -2,6 +2,10 @@ Rails.application.routes.draw do
   get "/up" => "rails/health#show"
   get "/ready" => "shell#ready"
   scope "/api/v1" do
+    post "/agency/relief/preview" => "agencies#relief_preview"
+    get "/agency/relief" => "agencies#relief_history"
+    get "/agency/relief/:id" => "agencies#relief_exercise"
+    post "/agency/relief" => "agencies#save_relief"
     post "/agency/after-action" => "agencies#action_metrics"
     get "/agency/after-action/reports" => "agencies#action_reports"
     post "/agency/after-action/reports" => "agencies#save_action_report"
