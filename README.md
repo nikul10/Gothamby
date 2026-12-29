@@ -67,6 +67,12 @@ In **Alerts → Action tracker**, owners can record blockers and resolutions wit
 
 ![After-action review](gpt/atlas/docs/screens/after-action.png)
 
+## Shelter water continuity
+
+In **Defence → Relief exercise**, compare a power outage and delayed water delivery against normal supply. Inspect shortages hour by hour, check equipment records and save a reviewed exercise. See the [Phase 10 guide](gpt/atlas/docs/RELIEF.md) and [phone layout](gpt/atlas/docs/screens/relief-mobile.png).
+
+![Shelter water exercise](gpt/atlas/docs/screens/relief.png)
+
 ## Agency analysis
 
 Open [Desk timing](gpt/atlas/docs/screens/desk-timing.png) in Police to check how long reports waited for assignment. Use the [Custody ledger](gpt/atlas/docs/screens/custody-ledger.png) in CID to trace a single seal. In Defence, compare three relief equipment repair schedules in the [Bay planner](gpt/atlas/docs/screens/bay-planner.png). The [analysis guide](gpt/atlas/docs/AGENCY_ANALYSIS.md) covers the calculations, assumptions and training exercises.

@@ -10,6 +10,8 @@ Enter a training workspace from the [interface picker](WORKSPACES.md). Select th
 
 Analysts, publishers, readers and stewards can inspect these views. Opening a record keeps the existing permissions on changes. The views use up to 500 current records from the active register, with active follow-ups first. A warning indicates partial coverage. The planner requires the complete fleet.
 
+Defence also offers a separate [Relief exercise](RELIEF.md). Compare hourly shelter water supply with and without an outage and delivery delay. Its dedicated repair bays operate independently of Bay planner scenarios.
+
 ## Police · Desk timing
 
 1. Change **Practice target** from 30 to 15 minutes. Use **Urgent only** to narrow the entire view. This is a training target for first desk assignment. It measures neither travel time nor emergency response.

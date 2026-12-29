@@ -8,6 +8,12 @@ The working directory is `/workspace/Gothamby/gpt/atlas` on local branch `work`,
 
 From `gpt/atlas`, run `bin/setup`, `bin/demo`, then `bin/dev`. Use the printed URL, normally http://127.0.0.1:3000 on the Docker host. Sign in as `analyst@example.invalid` using the analyst entry in the private file `tmp/demo-development.json`. The web and Solid Queue worker share the local database. Stop bin/dev with Ctrl+C and stop remaining services with `docker compose stop`. See the [runbook](RUNBOOK.md), [walkthrough](WALKTHROUGH.md), [decisions](DECISIONS.md) and [scenario matrix](TRACEABILITY.md).
 
+## Phase 10 shelter water continuity · 2026-12-29
+
+In [Defence → Relief exercise](RELIEF.md), compare normal supply with a power outage and delayed delivery. Inspect shortages, trace water equipment revisions and save a reviewed comparison. The [desktop](screens/relief.png) and [phone](screens/relief-mobile.png) examples show the same fictional shelter in Kolkata time.
+
+Cloud verification covered 112 API operations, 128 Rails tests with 2,455 assertions, 51 frontend tests, type checking, frontend lint and Brakeman. The focused Chromium test checked draft retention, keyboard navigation, time-zone display, analyst saves, reader access and switching to Police. Automated accessibility and horizontal overflow checks passed at widths of 360, 768, 1,024 and 1,440 pixels. The [restore drill](verification/restore.json) checked 86 agency records including two saved exercises with zero lost fixture rows.
+
 ## Phase 9 competing hypotheses · 2026-12-28
 
 [Record review → Hypotheses](HYPOTHESES.md) adds an evidence matrix with citations, grouped conflict counts, sensitivity checks and permanent assessments in Police, CID and Defence. The [desktop](screens/hypotheses.png) and [phone](screens/hypotheses-mobile.png) examples use a fictional CID file.

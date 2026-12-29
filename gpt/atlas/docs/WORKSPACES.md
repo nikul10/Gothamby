@@ -45,6 +45,7 @@ Choose [Field review](FIELD_REVIEW.md) within any agency register to explore a 3
 1. Open [Equipment readiness](screens/defence.png). Review ready units, units in service and the total hours of outstanding work for the relief fleet.
 2. In **Workshop simulator**, vary the hours and switch from **Most units** to a preferred family. Each job restores one unit. Shorter jobs go first within each priority group. Compare the projected changes by family and expand the simulated jobs.
 3. Changing the simulation leaves the register untouched. To record work, open a ready unit, schedule 1–72 hours of service and add a note. To return the unit to ready status, open it again and record completion.
+4. Open [Relief exercise](RELIEF.md) to compare shelter water supply during a power outage and late delivery. Inspect the first shortage and review the source equipment.
 
 ## Pilot boundaries
 

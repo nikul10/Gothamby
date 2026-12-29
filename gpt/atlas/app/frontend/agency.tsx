@@ -8,6 +8,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
+  Droplets,
   ChartNoAxesCombined,
   Presentation,
   Sparkles,
@@ -54,6 +55,7 @@ const insightViews = {
     View: lazy(() => import("./insights/Workshop")),
   },
 };
+const Relief = lazy(() => import("./relief/Relief"));
 const Tracker = lazy(() => import("./actions/Tracker"));
 const Studio = lazy(() => import("./briefings/Studio"));
 const Planner = lazy(() => import("./readiness/Planner"));
@@ -925,11 +927,13 @@ export function Agency({
     | "handovers"
     | "planner"
     | "studio"
+    | "relief"
     | "actions"
   >("register");
   const [stream, focus] = useState("");
   const [seedDecision, seedBriefing] = useState<ReadinessDecision>();
   const [assignment, prepare] = useState<Assignment>();
+  const relief = view === "relief" && portal === "Defence";
   const tracking = view === "actions";
   const studio = view === "studio";
   const planning = view === "planner";
@@ -1089,25 +1093,27 @@ export function Agency({
             <div>
               <small className="mono">{portal} / Training workspace</small>
               <h1>
-                {tracking
-                  ? "Action tracker"
-                  : studio
-                    ? "Briefing studio"
-                    : planning
-                      ? "Readiness planner"
-                      : handovers
-                        ? "Shift handovers"
-                        : alerts
-                          ? "Alerts"
-                          : reviewing
-                            ? "Record review"
-                            : copilot
-                              ? "ATLAS AI Copilot"
-                              : brief
-                                ? "Shift brief"
-                                : insights
-                                  ? insightName
-                                  : p.heading}
+                {relief
+                  ? "Relief exercise"
+                  : tracking
+                    ? "Action tracker"
+                    : studio
+                      ? "Briefing studio"
+                      : planning
+                        ? "Readiness planner"
+                        : handovers
+                          ? "Shift handovers"
+                          : alerts
+                            ? "Alerts"
+                            : reviewing
+                              ? "Record review"
+                              : copilot
+                                ? "ATLAS AI Copilot"
+                                : brief
+                                  ? "Shift brief"
+                                  : insights
+                                    ? insightName
+                                    : p.heading}
               </h1>
             </div>
             <div className="row right wrap">
@@ -1163,6 +1169,19 @@ export function Agency({
                 <ChartNoAxesCombined size={17} />
                 {insights ? "Back to register" : insightName}
               </button>
+              {portal === "Defence" && (
+                <button
+                  aria-pressed={relief}
+                  onClick={() => {
+                    setView(relief ? "register" : "relief");
+                    announce("");
+                    pick("");
+                  }}
+                >
+                  <Droplets size={16} />
+                  {relief ? "Back to register" : "Relief exercise"}
+                </button>
+              )}
               <button
                 aria-label="Refresh records"
                 onClick={() => query.refetch()}
@@ -1200,6 +1219,7 @@ export function Agency({
           ) : (
             <>
               {book.partial &&
+                !relief &&
                 !copilot &&
                 !alerts &&
                 !handovers &&
@@ -1267,7 +1287,18 @@ export function Agency({
                   )}
                 </div>
               )}
-              {tracking && canEdit ? (
+              {relief ? (
+                <Suspense fallback={<p>Opening exercise…</p>}>
+                  <Relief
+                    book={book}
+                    canEdit={canEdit}
+                    canExport={account.can_export}
+                    pick={choose}
+                    review={review}
+                    refresh={() => void query.refetch()}
+                  />
+                </Suspense>
+              ) : tracking && canEdit ? (
                 <Suspense fallback={<p>Opening action tracker…</p>}>
                   <Tracker
                     book={book}
