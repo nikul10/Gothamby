@@ -220,8 +220,16 @@ const exercise = fields(
     arrival: range(72),
     delay: zeroTo(72),
     hours: { enum: [24, 48, 72] },
+    step: { enum: [2, 4, 6, 12] },
+    backup: zeroTo(72),
+    buffer: zeroTo(10000000),
   },
 );
+exercise.dependentRequired = {
+  step: ["backup", "buffer"],
+  backup: ["step", "buffer"],
+  buffer: ["step", "backup"],
+};
 const amount = { type: "number", minimum: 0 };
 const forecast = fields("points unmet overflow shortage_hours", {
   unmet: amount,
@@ -237,8 +245,26 @@ const forecast = fields("points unmet overflow shortage_hours", {
     }),
   ),
 });
+const stressResult = fields("unmet overflow shortage_hours gaps", {
+  unmet: amount,
+  overflow: amount,
+  shortage_hours: zeroTo(72),
+  gaps: { ...array(zeroTo(71)), maxItems: 72, uniqueItems: true },
+});
 const water = fields("settings at watermark equipment baseline disruption", {
   settings: exercise,
+  stress: {
+    ...array(
+      fields("outage delay original contingency", {
+        outage: zeroTo(72),
+        delay: zeroTo(72),
+        original: stressResult,
+        contingency: stressResult,
+      }),
+    ),
+    minItems: 1,
+    maxItems: 25,
+  },
   watermark: int,
   baseline: forecast,
   disruption: forecast,

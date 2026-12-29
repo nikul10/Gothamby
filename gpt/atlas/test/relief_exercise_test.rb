@@ -65,6 +65,48 @@ class ReliefExerciseTest < ActiveSupport::TestCase
     end
   end
 
+  test "stress grid preserves the exercise and compares both safeguards on each timing" do
+    exercise do
+      settings = @settings.merge(outage: 12, delay: 10, step: 4, buffer: 20, backup: 5, output: 10)
+      book = AgencyRegister.new(@member)
+      book.create(title: "Ready water unit", family: "Water", note: "Training")
+      preview = @desk.preview(settings)
+      plan = preview[:snapshot]
+      assert_equal @desk.preview(@settings.merge(outage: 12, delay: 10, output: 10))[:snapshot][:disruption], plan[:disruption]
+      grid = plan[:stress]
+      assert_equal 25, grid.size
+      assert_equal 25, grid.uniq { |cell| cell.values_at(:outage, :delay) }.size
+      center = grid.find { |cell| cell[:outage] == 12 && cell[:delay] == 10 }
+      assert_equal (5...12).to_a, center[:original][:gaps]
+      assert_equal 70, center[:original][:unmet]
+      assert_equal 0, center[:contingency][:unmet]
+      assert_empty center[:contingency][:gaps]
+      grid.each do |cell|
+        assert_operator cell[:contingency][:unmet], :<=, cell[:original][:unmet]
+        assert_operator cell[:contingency][:shortage_hours], :<=, cell[:original][:shortage_hours]
+      end
+      saved = @desk.save(reviewed: true, token: preview[:token], note: "Compare", stress: [])
+      assert_equal plan.as_json, @desk.read(saved.id).fetch("snapshot")
+    end
+  end
+
+  test "stress testing collapses equivalent boundaries and handles legacy and invalid settings" do
+    exercise do
+      refute @desk.preview(@settings)[:snapshot].key?(:stress)
+      options = @settings.merge(outage: 72, arrival: 21, delay: 72, step: 6, buffer: 0, backup: 0)
+      grid = @desk.preview(options)[:snapshot][:stress]
+      assert_equal [ 12, 18, 24 ].product([ 0, 3 ]), grid.map { |c| c.values_at(:outage, :delay) }
+      assert grid.all? { |c| c[:original] == c[:contingency] }
+      dry = @desk.preview(options.merge(delivery: 0))[:snapshot][:stress]
+      assert_equal [ 0 ], dry.pluck(:delay).uniq
+      assert_equal 3, dry.size
+      [ { step: 0 }, { step: 2.5 }, { backup: 73 }, { buffer: 51 }, { buffer: -1 }, { backup: nil } ].each do |edit|
+        assert_raises(WarehouseImport::Invalid) { @desk.preview(options.merge(edit)) }
+      end
+      assert_raises(WarehouseImport::Invalid) { @desk.preview(@settings.merge(step: 6)) }
+    end
+  end
+
   test "validates scope, membership, bounds, signoff and expiration" do
     exercise do
       invalid = WarehouseImport::Invalid

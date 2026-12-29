@@ -92,10 +92,11 @@ class AgencyAccessTest < ActionDispatch::IntegrationTest
     headers = login("publisher", "Defence", "192.0.2.95")
     member("publisher", "Defence").within do |ws|
       settings = { people: 150, litres: 15, capacity: 3000, stock: 2000, output: 50, bays: 2, outage: 6,
-        delivery: 500, arrival: 12, delay: 8, hours: 48 }
+        delivery: 500, arrival: 12, delay: 8, hours: 48, step: 2, backup: 4, buffer: 500 }
       post "#{path}/preview", params: settings, headers: headers, as: :json
       assert_response :success
       preview = response.parsed_body
+      assert_equal 25, preview.dig("snapshot", "stress").length
       input = { reviewed: true, note: "Rehearsal", token: preview.fetch("token") }
       cmd = headers.merge("If-Match" => %("#{ws.watermark}"), "Idempotency-Key" => SecureRandom.uuid)
       post path, params: input, headers: cmd, as: :json

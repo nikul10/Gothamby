@@ -137,6 +137,30 @@ paths:
                               - 24
                               - 48
                               - 72
+                          step:
+                            enum:
+                              - 2
+                              - 4
+                              - 6
+                              - 12
+                          backup:
+                            type: integer
+                            minimum: 0
+                            maximum: 72
+                          buffer:
+                            type: integer
+                            minimum: 0
+                            maximum: 10000000
+                        dependentRequired:
+                          step:
+                            - backup
+                            - buffer
+                          backup:
+                            - step
+                            - buffer
+                          buffer:
+                            - step
+                            - backup
                       at:
                         type: string
                       watermark:
@@ -242,6 +266,78 @@ paths:
                             minimum: 0
                           shortage_hours:
                             type: integer
+                      stress:
+                        type: array
+                        items:
+                          type: object
+                          required:
+                            - outage
+                            - delay
+                            - original
+                            - contingency
+                          properties:
+                            outage:
+                              type: integer
+                              minimum: 0
+                              maximum: 72
+                            delay:
+                              type: integer
+                              minimum: 0
+                              maximum: 72
+                            original:
+                              type: object
+                              required:
+                                - unmet
+                                - overflow
+                                - shortage_hours
+                                - gaps
+                              properties:
+                                unmet:
+                                  type: number
+                                  minimum: 0
+                                overflow:
+                                  type: number
+                                  minimum: 0
+                                shortage_hours:
+                                  type: integer
+                                  minimum: 0
+                                  maximum: 72
+                                gaps:
+                                  type: array
+                                  items:
+                                    type: integer
+                                    minimum: 0
+                                    maximum: 71
+                                  maxItems: 72
+                                  uniqueItems: true
+                            contingency:
+                              type: object
+                              required:
+                                - unmet
+                                - overflow
+                                - shortage_hours
+                                - gaps
+                              properties:
+                                unmet:
+                                  type: number
+                                  minimum: 0
+                                overflow:
+                                  type: number
+                                  minimum: 0
+                                shortage_hours:
+                                  type: integer
+                                  minimum: 0
+                                  maximum: 72
+                                gaps:
+                                  type: array
+                                  items:
+                                    type: integer
+                                    minimum: 0
+                                    maximum: 71
+                                  maxItems: 72
+                                  uniqueItems: true
+                        minItems: 1
+                        maxItems: 25
                   token:
                     type:
                       - string
@@ -312,6 +408,30 @@ paths:
                     - 24
                     - 48
                     - 72
+                step:
+                  enum:
+                    - 2
+                    - 4
+                    - 6
+                    - 12
+                backup:
+                  type: integer
+                  minimum: 0
+                  maximum: 72
+                buffer:
+                  type: integer
+                  minimum: 0
+                  maximum: 10000000
+              dependentRequired:
+                step:
+                  - backup
+                  - buffer
+                backup:
+                  - step
+                  - buffer
+                buffer:
+                  - step
+                  - backup
   /agency/relief:
     get:
       operationId: agencies_relief_history
@@ -537,6 +657,30 @@ paths:
                               - 24
                               - 48
                               - 72
+                          step:
+                            enum:
+                              - 2
+                              - 4
+                              - 6
+                              - 12
+                          backup:
+                            type: integer
+                            minimum: 0
+                            maximum: 72
+                          buffer:
+                            type: integer
+                            minimum: 0
+                            maximum: 10000000
+                        dependentRequired:
+                          step:
+                            - backup
+                            - buffer
+                          backup:
+                            - step
+                            - buffer
+                          buffer:
+                            - step
+                            - backup
                       at:
                         type: string
                       watermark:
@@ -642,6 +786,78 @@ paths:
                             minimum: 0
                           shortage_hours:
                             type: integer
+                      stress:
+                        type: array
+                        items:
+                          type: object
+                          required:
+                            - outage
+                            - delay
+                            - original
+                            - contingency
+                          properties:
+                            outage:
+                              type: integer
+                              minimum: 0
+                              maximum: 72
+                            delay:
+                              type: integer
+                              minimum: 0
+                              maximum: 72
+                            original:
+                              type: object
+                              required:
+                                - unmet
+                                - overflow
+                                - shortage_hours
+                                - gaps
+                              properties:
+                                unmet:
+                                  type: number
+                                  minimum: 0
+                                overflow:
+                                  type: number
+                                  minimum: 0
+                                shortage_hours:
+                                  type: integer
+                                  minimum: 0
+                                  maximum: 72
+                                gaps:
+                                  type: array
+                                  items:
+                                    type: integer
+                                    minimum: 0
+                                    maximum: 71
+                                  maxItems: 72
+                                  uniqueItems: true
+                            contingency:
+                              type: object
+                              required:
+                                - unmet
+                                - overflow
+                                - shortage_hours
+                                - gaps
+                              properties:
+                                unmet:
+                                  type: number
+                                  minimum: 0
+                                overflow:
+                                  type: number
+                                  minimum: 0
+                                shortage_hours:
+                                  type: integer
+                                  minimum: 0
+                                  maximum: 72
+                                gaps:
+                                  type: array
+                                  items:
+                                    type: integer
+                                    minimum: 0
+                                    maximum: 71
+                                  maxItems: 72
+                                  uniqueItems: true
+                        minItems: 1
+                        maxItems: 25
                   note:
                     type: string
                   actor:
